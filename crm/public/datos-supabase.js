@@ -39,9 +39,24 @@ const ok = ({ data, error }) => {
   return data
 }
 
-export function crearSupabase({ url, anon }) {
-  const sb = createClient(url, anon, { auth: { persistSession: true, autoRefreshToken: true } })
+// "Ver como" (solo Eduardo): la sesión de la otra persona vive solo en esa
+// pestaña (sessionStorage, con otro nombre), nunca pisa la suya, y en ese modo
+// la página solo lee: todo lo que guardaría algo se detiene antes de salir.
+const LECTURA = new Set(['sesion', 'empresas', 'gente', 'clientes', 'tareas', 'carpetas', 'biblioteca', 'catalogos', 'leads', 'plan', 'fiesta', 'fiestaEmpresas', 'anuncios', 'webLeads', 'contenidos', 'url', 'usuarios', 'bitacora', 'enlaces', 'mapaAbuelito', 'mapaPuntos', 'piezas', 'urlPieza', 'pedidosContenido', 'ranking', 'usos', 'salir'])
+const SIN_EFECTO = new Set(['anotar', 'anotarUso', 'anotarEntrada'])
+const SIN_ULTRON = new Set(['ultron', 'ultronVivo', 'transcribir'])
+export const CLAVE_VER_COMO = 'crm-ver-como'
+
+export function crearSupabase({ url, anon }, { verComo = null } = {}) {
+  const sb = createClient(
+    url,
+    anon,
+    verComo
+      ? { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: CLAVE_VER_COMO, storage: window.sessionStorage } }
+      : { auth: { persistSession: true, autoRefreshToken: true } },
+  )
   let yo = null
+  let listo = !verComo?.access_token
 
   async function miPerfil() {
     const { data } = await sb.auth.getUser()
@@ -86,8 +101,12 @@ export function crearSupabase({ url, anon }) {
     return r
   }
 
-  return {
+  const api = {
     async sesion() {
+      if (!listo) {
+        ok(await sb.auth.setSession({ access_token: verComo.access_token, refresh_token: verComo.refresh_token }))
+        listo = true
+      }
       return miPerfil()
     },
     // Se entra con el usuario ("senen"); el admin también con su correo.
@@ -403,5 +422,117 @@ export function crearSupabase({ url, anon }) {
     async bitacora() {
       return ok(await sb.from('bitacora').select('*').order('cuando', { ascending: false }).limit(300))
     },
+
+    // -- la puerta a todo ---------------------------------------------------
+    async enlaces() {
+      const r = await sb.from('enlaces').select('clave, url')
+      if (r.error) return {}
+      return Object.fromEntries(r.data.map((x) => [x.clave, x.url]))
+    },
+    async guardarEnlace(clave, url) {
+      const filas = ok(await sb.from('enlaces').update({ url, actualizado: new Date().toISOString() }).eq('clave', clave).select('clave'))
+      if (!filas.length) throw new Error('No tienes permiso para hacer eso')
+    },
+    // Abuelito GO o el Inventario, ya con la sesión puesta: { url }.
+    async pase(sistema, ruta = '/') {
+      return funcion('pase', { sistema, ruta })
+    },
+    async mapaAbuelito() {
+      return funcion('mapa', {})
+    },
+    async mapaPuntos() {
+      const r = await sb.from('mapa_puntos').select('*').order('nombre')
+      return r.error ? [] : r.data
+    },
+    async agregarPunto(p) {
+      return ok(await sb.from('mapa_puntos').insert(p).select().single())
+    },
+    async borrarPunto(id) {
+      ok(await sb.from('mapa_puntos').delete().eq('id', id))
+    },
+    async piezas() {
+      const [piezas, archivos] = await Promise.all([
+        sb.from('piezas').select('*').order('creada', { ascending: false }).limit(2000),
+        sb.from('piezas_archivos').select('*').limit(5000),
+      ])
+      if (piezas.error) return []
+      const arch = archivos.error ? [] : archivos.data
+      return piezas.data.map((x) => ({ ...x, archivos: arch.filter((a) => a.pieza_id === x.id) }))
+    },
+    async subirPieza({ archivos = [], ...p }) {
+      const pieza = ok(await sb.from('piezas').insert(p).select().single())
+      for (const f of archivos) {
+        const ruta = `${pieza.id}/${crypto.randomUUID()}-${nombreSeguro(f.name)}`
+        ok(await sb.storage.from('piezas').upload(ruta, f, { contentType: f.type || 'application/octet-stream', upsert: false }))
+        ok(await sb.from('piezas_archivos').insert({ pieza_id: pieza.id, ruta, nombre: f.name, tipo_mime: f.type || '', tamano: f.size }))
+      }
+      return pieza
+    },
+    async cambiarPieza(id, cambios) {
+      const filas = ok(await sb.from('piezas').update(cambios).eq('id', id).select('id'))
+      if (!filas.length) throw new Error('No tienes permiso para hacer eso')
+    },
+    async borrarPieza(x) {
+      ok(await sb.from('piezas').delete().eq('id', x.id))
+      const rutas = (x.archivos ?? []).map((a) => a.ruta)
+      if (rutas.length) await sb.storage.from('piezas').remove(rutas)
+    },
+    async urlPieza(a, { descargar = false } = {}) {
+      const r = ok(await sb.storage.from('piezas').createSignedUrl(a.ruta, 3600, descargar ? { download: a.nombre } : undefined))
+      return r.signedUrl
+    },
+    anotarUso(pieza_id, accion) {
+      sb.from('pieza_usos').insert({ pieza_id, accion }).then(
+        () => {},
+        () => {},
+      )
+    },
+    anotarEntrada() {
+      sb.from('entradas').insert({}).then(
+        () => {},
+        () => {},
+      )
+    },
+    async pedidosContenido() {
+      const r = await sb.from('pedidos_contenido').select('*').order('creado', { ascending: false }).limit(1000)
+      return r.error ? [] : r.data
+    },
+    async pedirContenido({ empresa_id = null, tipo, que, para_cuando }) {
+      if (String(que || '').trim().length < 3) throw new Error('Escribe qué necesitas')
+      return ok(await sb.from('pedidos_contenido').insert({ empresa_id, tipo, que: que.trim(), para_cuando: String(para_cuando || '').trim() }).select().single())
+    },
+    async moverPedido(id, cambios) {
+      const filas = ok(await sb.from('pedidos_contenido').update(cambios).eq('id', id).select('id'))
+      if (!filas.length) throw new Error('No tienes permiso para hacer eso')
+    },
+    async ranking() {
+      const r = await sb.rpc('vendedoras_ranking')
+      return r.error ? [] : r.data
+    },
+    async usos() {
+      const r = await sb.from('pieza_usos').select('*').order('cuando', { ascending: false }).limit(500)
+      return r.error ? [] : r.data
+    },
+    // Solo el administrador principal: { nombre, access_token, refresh_token } de esa persona.
+    async verComo(id) {
+      return funcion('ver-como', { id })
+    },
   }
+
+  if (!verComo) return api
+  // Modo "ver como": solo leer. Lo que guardaría algo se detiene aquí.
+  const soloVer = () => Promise.reject(new Error('Estás en "ver como": aquí solo se ve, no se guarda nada.'))
+  for (const k of Object.keys(api)) {
+    if (SIN_ULTRON.has(k)) delete api[k]
+    else if (SIN_EFECTO.has(k)) api[k] = () => {}
+    else if (!LECTURA.has(k)) api[k] = soloVer
+  }
+  api.salir = async () => {
+    await sb.auth.signOut({ scope: 'local' }).catch(() => {})
+    try {
+      sessionStorage.clear()
+    } catch {}
+  }
+  api.verComoActivo = true
+  return api
 }

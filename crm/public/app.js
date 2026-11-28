@@ -54,6 +54,9 @@ ICONOS.leads = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 ICONOS.fiesta = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l5-14 9 9-14 5z"/><path d="M13 6c1-2 3-2 4-3M17 11c2-1 3 0 4-1M15 3l1 1M20 7l1 1M19 3l.5.5"/></svg>'
 ICONOS.anuncios = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>'
 ICONOS.web = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg>'
+ICONOS.accesos = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>'
+ICONOS.mapa = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>'
+ICONOS.contenido = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l15-6v14L3 13z"/><path d="M7 12.5V18a2 2 0 0 0 4 0v-4"/><path d="M21 9v6"/></svg>'
 const CARPETAS_SUGERIDAS = ['Labels', 'Logotipos', 'Diseños', 'Estructuras de label', 'Documentos']
 
 import { CLAVE_MINIMA, normalizarUsuario } from './acceso.js'
@@ -61,11 +64,25 @@ import { fraseDelDia } from './frases.js'
 import { guardarObjetivo, vistaAnuncios } from './anuncios.js'
 import { desmontarUltron, montarUltron } from './ultron.js'
 import { descargar, excel } from './excel.js'
+import * as Vender from './vender.js'
+import * as Mapa from './mapa.js'
 
 let D // los datos
 let MUESTRA = false
+let VER_COMO = false // "ver como" (solo Eduardo): pestaña de solo ver
+const marcaGuardada = (() => {
+  try {
+    return localStorage.getItem('crm-marca') || ''
+  } catch {
+    return ''
+  }
+})()
 const S = {
   yo: null,
+  // Qué empresa se está viendo (el selector de arriba): '' = todas, 'mi-semago' o 'abuelito'.
+  marca: ['mi-semago', 'abuelito'].includes(marcaGuardada) ? marcaGuardada : '',
+  enlaces: {},
+  verComoMuestra: null,
   empresas: [],
   clientes: [],
   tareas: [],
@@ -95,7 +112,7 @@ const S = {
   parrillaEmpresa: '',
   parrillaMarca: '',
   parrillaTipo: '',
-  vista: 'tareas',
+  vista: '',
   mes: 'pendientes',
   hoja: null,
   anio: new Date().getFullYear(),
@@ -142,6 +159,19 @@ const color = (id) => COLORES[id] ?? '#8a8178'
 const esEquipo = () => S.yo && (S.yo.rol === 'equipo' || S.yo.rol === 'admin')
 const esAdmin = () => S.yo?.rol === 'admin'
 const esCliente = () => S.yo?.rol === 'cliente'
+const esVendedora = () => S.yo?.rol === 'vendedora'
+/** Un acceso de la puerta (Usuarios → Accesos). El admin, todos; la vendedora, ninguno. */
+const tengo = (a) => Boolean(S.yo) && !esVendedora() && (esAdmin() || (S.yo.accesos ?? []).includes(a))
+const marcaDeEmpresa = (id) => S.empresas.find((e) => e.id === id)?.marca ?? (String(id).startsWith('abuelito') ? 'abuelito' : id)
+/** Si una empresa entra en lo que se está viendo (selector de arriba). */
+const enMarca = (id) => !S.marca || marcaDeEmpresa(id) === S.marca
+const NOMBRE_MARCA = { '': 'Todas', 'mi-semago': 'Mi Semago', abuelito: 'El Abuelito INC' }
+/** Las marcas que esta persona trabaja (para saber si enseñar el selector). */
+function marcasMias() {
+  if (esVendedora()) return []
+  const ms = new Set(S.empresas.filter((e) => e.activa && (esAdmin() || !S.yo.empresas || S.yo.empresas.includes(e.id))).map((e) => e.marca).filter((m) => m === 'mi-semago' || m === 'abuelito'))
+  return [...ms]
+}
 const nombreCliente = (id) => S.clientes.find((c) => c.id === id)?.nombre ?? (id === S.yo?.id ? S.yo.nombre : 'Cliente')
 const primerNombre = (s) => String(s || '').split(' ')[0]
 
@@ -159,7 +189,7 @@ const veoEmpresa = (id, seccion) => esAdmin() || ((!S.yo.empresas || S.yo.empres
 /** Las empresas que veo en una sección, activas y en orden. */
 function misEmpresas(seccion) {
   return S.empresas
-    .filter((e) => e.activa)
+    .filter((e) => e.activa && enMarca(e.id))
     .filter((e) => veoEmpresa(e.id, seccion))
     .sort((a, b) => a.orden - b.orden)
 }
@@ -213,6 +243,14 @@ async function ocupado(boton, trabajo) {
 // -- cargar ------------------------------------------------------------------
 
 async function cargarTodo() {
+  if (esVendedora()) {
+    // La vendedora solo tiene su contenido (la base de datos tampoco le deja ver otra cosa).
+    S.empresas = await D.empresas()
+    Object.assign(S, { tareas: [], carpetas: [], biblioteca: [], catalogos: [], clientes: [], contenidos: [], plan: [], fiesta: [], web: [], leads: [], usuarios: [] })
+    S.personas = [S.yo]
+    await Vender.cargar()
+    return
+  }
   const [empresas, tareas, carpetas, biblioteca, catalogos, clientes, contenidos, plan] = await Promise.all([
     D.empresas(),
     S.yo.ve_tareas !== false || esAdmin() ? D.tareas() : [],
@@ -229,11 +267,13 @@ async function cargarTodo() {
   S.web = D.webLeads && veoLeads() ? await D.webLeads().catch(() => null) : []
   S.leads = D.leads && veoLeads() ? await D.leads() : []
   if (esAdmin()) S.usuarios = await D.usuarios()
+  S.enlaces = D.enlaces ? await D.enlaces().catch(() => ({})) : {}
+  if (D.piezas && (tengo('contenido') || tengo('vendedoras'))) await Vender.cargar().catch(() => {})
   S.personas = (D.gente ? await D.gente().catch(() => null) : null) ?? [...(S.usuarios ?? []), ...S.clientes.map((c) => ({ ...c, rol: 'cliente' })), S.yo]
 }
 
 // -- quién es quién (para la página y para Ultron) ----------------------------
-const PAPEL = { cliente: 'cliente', equipo: 'equipo', admin: 'administrador' }
+const PAPEL = { cliente: 'cliente', equipo: 'equipo', admin: 'administrador', vendedora: 'vendedora' }
 const personaDe = (id) => (S.personas ?? []).find((p) => p.id === id) ?? (id === S.yo?.id ? S.yo : null)
 /** "Senen (cliente)", "Diseñador 1 (equipo)"; "tú" si es quien mira. */
 function quienEs(id, { tu = true } = {}) {
@@ -354,10 +394,11 @@ async function empezar() {
   await cargarTodo()
   const vistas = vistasPermitidas()
   if (!vistas.includes(S.vista)) S.vista = vistas[0] ?? 'tareas'
+  if (!VER_COMO && !S.verComoMuestra) D.anotarEntrada?.()
   pintar()
-  ofrecerCambiarClave()
+  if (!VER_COMO && !S.verComoMuestra) ofrecerCambiarClave()
   // Ultron, solo para la dirección (y el admin), cuando el sistema lo tiene.
-  if (D.ultron && (S.yo.ultron || esAdmin())) {
+  if (D.ultron && !esVendedora() && !S.verComoMuestra && (S.yo.ultron || esAdmin())) {
     montarUltron({
       yo: S.yo,
       preguntar: (t, opciones) => D.ultron(t, 'crm', opciones),
@@ -409,18 +450,27 @@ async function empezar() {
 }
 
 function vistasPermitidas() {
+  // La vendedora: solo su contenido para vender.
+  if (esVendedora()) return ['contenido']
   const v = []
+  // La puerta a todo: Abuelito GO, inventarios, etiquetas, mapa y websites.
+  if (accesosVisibles().length) v.push('accesos')
   if (esAdmin() || S.yo.ve_tareas !== false) v.push('tareas')
   // La parrilla: quien tenga el permiso; solo el equipo la llena.
   if (esAdmin() || S.yo.ve_parrilla !== false) v.push('parrilla')
   if (esAdmin() || S.yo.ve_biblioteca !== false) v.push('biblioteca')
   if (esAdmin() || S.yo.ve_catalogos !== false) v.push('catalogos')
   // Los leads de Mi Semago que llama Ana Sofi: el admin y quien tenga el permiso.
-  if (veoLeads()) v.push('leads')
+  // (Leads, website leads y anuncios son de Mi Semago: no salen cuando se ve solo El Abuelito.)
+  const semago = S.marca !== 'abuelito'
+  if (veoLeads() && semago) v.push('leads')
   // Website leads: las solicitudes del formulario de misemago.com. Los ve quien ve Leads.
-  if (veoLeads()) v.push('web')
+  if (veoLeads() && semago) v.push('web')
   // Anuncios de Mi Semago (Meta + leads + lo aprendido): SOLO el creador del sistema.
-  if (veoAnuncios()) v.push('anuncios')
+  if (veoAnuncios() && semago) v.push('anuncios')
+  // El mapa de cada empresa y el contenido para vender (según sus accesos).
+  if (tengo('mapa')) v.push('mapa')
+  if (D.piezas && (tengo('contenido') || tengo('vendedoras'))) v.push('contenido')
   // La fiesta de empleados: todos los usuarios del centro ven quién confirmó.
   v.push('fiesta')
   if (esAdmin()) v.push('usuarios', 'bitacora')
@@ -429,31 +479,47 @@ function vistasPermitidas() {
 
 // -- marco -------------------------------------------------------------------
 
-const NOMBRES_VISTA = { tareas: 'Tareas', parrilla: 'Parrilla', biblioteca: 'Biblioteca', catalogos: 'Catálogos', leads: 'Leads', web: 'WEBSITE LEADS', anuncios: 'Anuncios', fiesta: 'Fiesta', usuarios: 'Usuarios', bitacora: 'Bitácora' }
-const ROLES = { admin: 'Administrador', equipo: 'Equipo', cliente: 'Cliente' }
+const NOMBRES_VISTA = { accesos: 'Accesos', mapa: 'Mapa', contenido: 'Contenido', tareas: 'Tareas', parrilla: 'Parrilla', biblioteca: 'Biblioteca', catalogos: 'Catálogos', leads: 'Leads', web: 'WEBSITE LEADS', anuncios: 'Anuncios', fiesta: 'Fiesta', usuarios: 'Usuarios', bitacora: 'Bitácora' }
+const ROLES = { admin: 'Administrador', equipo: 'Equipo', cliente: 'Cliente', vendedora: 'Vendedora' }
 
 function pintar() {
   const app = $('#app')
   app.innerHTML = `
+    ${avisoVerComo()}
     <header class="cabeza">
-      ${MUESTRA ? `<div class="franja-muestra">Muestra con datos de ejemplo · nada se guarda de verdad <button class="btn chico" data-accion="cambiar-muestra">Cambiar de persona</button></div>` : ''}
+      ${MUESTRA && !S.verComoMuestra ? `<div class="franja-muestra">Muestra con datos de ejemplo · nada se guarda de verdad <button class="btn chico" data-accion="cambiar-muestra">Cambiar de persona</button></div>` : ''}
       <div class="cabeza-fila">
         <div class="marca">${logo()}<div><b>MI SEMAGO · ABUELITO</b><span>Centro de trabajo · NXUS AI</span></div></div>
+        ${selectorMarca()}
         <div class="quien"><b>${h(S.yo.nombre)}</b><span>${ROLES[S.yo.rol]}</span></div>
-        <button class="btn chico" data-accion="mi-clave" title="Cambiar mi contraseña" aria-label="Cambiar mi contraseña">🔑<span class="solo-ancho"> Contraseña</span></button>
-        <button class="btn chico" data-accion="salir">Salir</button>
+        ${esVendedora() || VER_COMO || S.verComoMuestra ? '' : '<button class="btn chico" data-accion="mi-clave" title="Cambiar mi contraseña" aria-label="Cambiar mi contraseña">🔑<span class="solo-ancho"> Contraseña</span></button>'}
+        ${VER_COMO || S.verComoMuestra ? '' : '<button class="btn chico" data-accion="salir">Salir</button>'}
       </div>
       <nav class="pestanas">
         ${vistasPermitidas()
+          .filter((v) => v !== 'mapa' || S.vista === 'mapa')
           .map((v) => `<button class="pestana ${S.vista === v ? 'activa' : ''}" data-vista="${v}">${ICONOS[v]}${NOMBRES_VISTA[v]}${v === 'web' && webNuevos() ? `<span class="pestana-num">${webNuevos()}</span>` : ''}</button>`)
           .join('')}
       </nav>
     </header>
     ${cabezaMovil()}
-    <main id="vista"></main>
+    <main id="vista" class="vista-${S.vista}"></main>
     ${esCliente() ? `<footer class="frase"><span>Frase del día</span><p>${fraseDelDia(datosFrase())}</p></footer>` : ''}
     ${barraMovil()}`
   pintarVista()
+}
+
+/** "Viendo: Todas · Mi Semago · El Abuelito INC" (solo si trabaja las dos). */
+function selectorMarca(movil = false) {
+  if (marcasMias().length < 2) return ''
+  return `<div class="ver-marca ${movil ? 'movil' : ''}" role="group" aria-label="Qué empresa ves">${['', 'mi-semago', 'abuelito']
+    .map((m) => `<button class="${S.marca === m ? 'on' : ''} vm-${m || 'todas'}" data-ver-marca="${m}">${NOMBRE_MARCA[m]}</button>`)
+    .join('')}</div>`
+}
+/** La franja de "ver como" (solo Eduardo, en la pestaña de solo ver). */
+function avisoVerComo() {
+  if (!VER_COMO && !S.verComoMuestra) return ''
+  return `<div class="franja-ver-como">👁 Estás viendo como <b>${h(S.yo.nombre)}</b> (${ROLES[S.yo.rol] ?? S.yo.rol}) · solo para ver, nada se guarda <button class="btn chico" data-accion="terminar-ver-como">Terminar</button></div>`
 }
 
 // -- celular ------------------------------------------------------------------
@@ -480,20 +546,27 @@ const tieneUltron = () => Boolean(D.ultron && (S.yo.ultron || esAdmin()))
 /** Las 3 secciones que van en la barra de abajo; las demás, en "Más". */
 function pestanasMovil() {
   const v = vistasPermitidas()
-  return ['tareas', 'parrilla', 'leads', 'biblioteca', 'catalogos', 'web', 'anuncios', 'fiesta', 'usuarios'].filter((x) => v.includes(x)).slice(0, 3)
+  return ['accesos', 'tareas', 'parrilla', 'leads', 'biblioteca', 'catalogos', 'web', 'anuncios', 'fiesta', 'usuarios', 'contenido', 'mapa'].filter((x) => v.includes(x)).slice(0, 3)
 }
 
 function cabezaMovil() {
-  const titulo = S.vista === 'mas' ? 'Más' : S.vista === 'web' ? 'Website leads' : NOMBRES_VISTA[S.vista] || ''
+  const titulo = esVendedora() ? 'Contenido para vender' : S.vista === 'mas' ? 'Más' : S.vista === 'web' ? 'Website leads' : NOMBRES_VISTA[S.vista] || ''
   const hoy = new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'short' })
   return `<div class="m-cab">
     <div class="m-fila"><button class="m-menu" data-accion="menu-movil" aria-label="Menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span class="m-fecha">${S.vista === 'leads' ? 'Mi Semago · WhatsApp' : h(hoy)}</span></div>
     <h1 class="m-titulo">${titulo}</h1>
+    ${selectorMarca(true)}
     ${esCliente() && S.vista === 'tareas' ? `<p class="m-frase">${fraseDelDia(datosFrase())}</p>` : ''}
   </div>`
 }
 
 function barraMovil() {
+  if (esVendedora()) {
+    // La vendedora: Contenido · Pedir · Mis pedidos (y Más para salir).
+    const t = Vender.pestanas().map(([k, n, i]) => `<button class="m-tab ${S.cTab === k ? 'on' : ''}" data-v-tab="${k}"><span class="m-emoji">${i}</span><span>${n}</span></button>`)
+    t.push(`<button class="m-tab" data-accion="menu-movil">${ICONO_MAS}<span>Más</span></button>`)
+    return `<nav class="m-tabs" aria-label="Secciones">${t.join('')}</nav>`
+  }
   const tabs = pestanasMovil().map((v) => `<button class="m-tab ${S.vista === v ? 'on' : ''}" data-vista="${v}">${ICONOS[v]}<span>${v === 'web' ? 'Web' : NOMBRES_VISTA[v]}</span>${v === 'web' && webNuevos() ? `<i class="m-num">${webNuevos()}</i>` : ''}</button>`)
   if (tieneUltron()) tabs.splice(Math.min(2, tabs.length), 0, '<button class="m-tab" data-accion="ultron-movil" aria-label="Ultron"><span class="m-orbe"></span><span>Ultron</span></button>')
   const enMas = vistasPermitidas().filter((v) => !pestanasMovil().includes(v))
@@ -505,13 +578,13 @@ function barraMovil() {
 /** "Más": lo que se usa poco, ordenado como Ajustes del iPhone. */
 function vistaMas() {
   const enMas = vistasPermitidas().filter((v) => !pestanasMovil().includes(v))
-  const ICO = { biblioteca: ['📁', '#e8eefc'], catalogos: ['📘', '#fbf1e0'], web: ['🌐', '#e7f4ec'], fiesta: ['🎉', '#fbe9e1'], leads: ['📞', '#e8eefc'], anuncios: ['📈', '#efe9fb'], parrilla: ['📅', '#efe9fb'], tareas: ['✅', '#e7f4ec'], usuarios: ['👥', '#efefec'], bitacora: ['📜', '#efefec'] }
+  const ICO = { accesos: ['🔓', '#e8eefc'], mapa: ['🗺️', '#e7f4ec'], contenido: ['📣', '#fbf1e0'], biblioteca: ['📁', '#e8eefc'], catalogos: ['📘', '#fbf1e0'], web: ['🌐', '#e7f4ec'], fiesta: ['🎉', '#fbe9e1'], leads: ['📞', '#e8eefc'], anuncios: ['📈', '#efe9fb'], parrilla: ['📅', '#efe9fb'], tareas: ['✅', '#e7f4ec'], usuarios: ['👥', '#efefec'], bitacora: ['📜', '#efefec'] }
   const fila = (attrs, ico, fondo, texto, extra = '') => `<button class="m-fila-l" ${attrs}><span class="m-ic" style="background:${fondo}">${ico}</span><span class="m-txt">${texto}</span>${extra}<span class="m-flecha">›</span></button>`
   return `
-    <div class="m-perfil"><span class="m-av grande">${h(primerNombre(S.yo.nombre).slice(0, 1).toUpperCase())}</span><div><b>${h(S.yo.nombre)}</b><span>${ROLES[S.yo.rol]} · Mi Semago · Abuelito</span></div></div>
+    <div class="m-perfil"><span class="m-av grande">${h(primerNombre(S.yo.nombre).slice(0, 1).toUpperCase())}</span><div><b>${h(S.yo.nombre)}</b><span>${ROLES[S.yo.rol]} · ${esVendedora() ? 'El Abuelito INC' : 'Mi Semago · Abuelito'}</span></div></div>
     ${enMas.length ? `<div class="m-grupo">${enMas.map((v) => fila(`data-vista="${v}"`, ICO[v]?.[0] ?? '•', ICO[v]?.[1] ?? '#efefec', v === 'web' ? 'Website leads' : NOMBRES_VISTA[v], v === 'web' && webNuevos() ? `<i class="m-num fijo">${webNuevos()}</i>` : '')).join('')}</div>` : ''}
     <div class="m-grupo">
-      ${fila('data-accion="mi-clave"', '🔑', '#efefec', 'Cambiar contraseña')}
+      ${esVendedora() || VER_COMO ? '' : fila('data-accion="mi-clave"', '🔑', '#efefec', 'Cambiar contraseña')}
       ${fila('data-accion="ver-fondo"', '🖼️', '#efefec', 'Ver el fondo')}
       ${MUESTRA ? fila('data-accion="cambiar-muestra"', '👤', '#efefec', 'Cambiar de persona (muestra)') : ''}
       <button class="m-fila-l" data-accion="salir"><span class="m-txt m-rojo">Cerrar sesión</span></button>
@@ -546,6 +619,9 @@ function pintarVista() {
   const el = $('#vista')
   if (!el) return
   const v = {
+    accesos: vistaAccesos,
+    mapa: Mapa.vista,
+    contenido: Vender.vista,
     tareas: vistaTareas,
     parrilla: vistaParrilla,
     biblioteca: vistaBiblioteca,
@@ -559,12 +635,151 @@ function pintarVista() {
     mas: vistaMas,
   }[S.vista]
   el.innerHTML = v ? v() : ''
+  if (S.vista === 'mapa') Mapa.despues()
+  if (S.vista === 'contenido') {
+    Vender.despues()
+    Vender.engancharPedir()
+  }
   if (S.vista === 'bitacora') cargarBitacora()
   if (S.vista === 'anuncios') {
     if (!S.anuncios && !S.anunciosError) cargarAnuncios()
     const obj = $('#an-obj')
     if (obj) obj.onchange = () => { guardarObjetivo(Math.max(1, Number(obj.value) || 100)); pintarVista() }
   }
+}
+
+// -- accesos: la puerta a todo -------------------------------------------------
+// Cada botón abre otro sistema o sección. Abuelito GO y el Inventario se abren
+// ya con la sesión de la persona (función "pase"): sin usuario ni contraseña.
+// Quién ve cada botón lo decide Eduardo en Usuarios → Accesos.
+const ACCESOS = [
+  { k: 'abuelito_go', marca: 'abuelito', ico: '🚚', titulo: 'Abuelito GO', sub: 'Pedidos, rutas, clientes, cobranza y en vivo', pase: 'abuelito-go', ruta: '/' },
+  { k: 'inv_abuelito', o: 'abuelito_go', marca: 'abuelito', ico: '📦', titulo: 'Inventario El Abuelito', sub: 'Existencias, lotes y caducidades (Abuelito GO)', pase: 'abuelito-go', ruta: '/inventario' },
+  { k: 'mapa', marca: 'abuelito', ico: '🗺️', titulo: 'Mapa El Abuelito INC', sub: 'Dónde están sus clientes y prospectos', vista: 'mapa', mapaMarca: 'abuelito' },
+  { k: 'webs', marca: 'abuelito', ico: '🌐', titulo: 'Website El Abuelito', enlace: 'web_abuelito' },
+  { k: 'inv_semago', marca: 'mi-semago', ico: '📦', titulo: 'Inventario Mi Semago', sub: 'Recepciones, existencias por lote y correcciones', pase: 'inventario' },
+  { k: 'etiquetas', marca: 'mi-semago', ico: '🏷️', titulo: 'Etiquetas Zebra', sub: 'El programa de etiquetas 4×4 (lo cuida Ana Sofi)', enlace: 'etiquetas' },
+  { k: 'mapa', marca: 'mi-semago', ico: '🗺️', titulo: 'Mapa Mi Semago', sub: 'Clientes, distribuidores y leads por estado', vista: 'mapa', mapaMarca: 'mi-semago' },
+  { k: 'webs', marca: 'mi-semago', ico: '🌐', titulo: 'Website Mi Semago', enlace: 'web_semago' },
+  { k: 'contenido', o: 'vendedoras', marca: '', ico: '📣', titulo: 'Contenido para vender', sub: 'El material de las vendedoras y quién lo usa', vista: 'contenido' },
+]
+const NOMBRE_ACCESO = { abuelito_go: 'Abuelito GO', inv_abuelito: 'Inventario El Abuelito', inv_semago: 'Inventario Mi Semago', etiquetas: 'Etiquetas Zebra', mapa: 'Mapa', webs: 'Websites', contenido: 'Contenido para vender (subir y ver)', vendedoras: 'Vendedoras: ranking e historial' }
+const NOMBRE_ENLACE = { abuelito_go: 'Abuelito GO', inv_semago: 'Inventario Mi Semago', etiquetas: 'Etiquetas Zebra (link de la carpeta o del programa)', web_semago: 'Website Mi Semago', web_abuelito: 'Website El Abuelito' }
+const hostDe = (u) => {
+  try {
+    return new URL(u).host.replace(/^www\./, '')
+  } catch {
+    return ''
+  }
+}
+function accesosVisibles() {
+  return ACCESOS.map((a, i) => ({ ...a, i })).filter((a) => (tengo(a.k) || (a.o && tengo(a.o))) && (!a.marca || !S.marca || a.marca === S.marca) && (a.vista !== 'contenido' || D.piezas) && (a.k !== 'mapa' || D.mapaAbuelito))
+}
+function vistaAccesos() {
+  const lista = accesosVisibles()
+  const grupos = [
+    ['abuelito', 'El Abuelito INC'],
+    ['mi-semago', 'Mi Semago'],
+    ['', 'Las dos empresas'],
+  ].filter(([m]) => lista.some((a) => a.marca === m))
+  const nota = (a) => {
+    if (a.pase === 'abuelito-go' && !S.yo.ag_usuario) return '<em class="acc-falta">Falta ligar tu cuenta (Eduardo)</em>'
+    if (a.pase === 'inventario' && !S.yo.inv_correo) return '<em class="acc-falta">Falta ligar tu cuenta (Eduardo)</em>'
+    if (a.pase) return '<small>Entra directo, sin contraseña ↗</small>'
+    if (a.enlace) return S.enlaces[a.enlace] ? `<small>${h(hostDe(S.enlaces[a.enlace]))} ↗</small>` : '<em class="acc-falta">Falta el link</em>'
+    return ''
+  }
+  const revisar = S.tareas.filter((t) => t.estatus === 'entregada' && enMarca(t.empresa_id) && (esEquipo() ? false : t.cliente_id === S.yo.id)).length
+  const abiertas = S.tareas.filter((t) => t.estatus !== 'aprobada' && enMarca(t.empresa_id)).length
+  const pedidos = (S.pedidosC ?? []).filter((p) => p.estado === 'pedido').length
+  const hora = new Date().getHours()
+  const cifras = [
+    S.yo.ve_tareas !== false || esAdmin() ? [`${abiertas}`, 'tareas abiertas', 'tareas'] : null,
+    revisar ? [`${revisar}`, 'para revisar', 'tareas'] : null,
+    veoLeads() && S.marca !== 'abuelito' && webNuevos() ? [`${webNuevos()}`, 'website leads nuevos', 'web'] : null,
+    pedidos && (tengo('contenido') || tengo('vendedoras')) ? [`${pedidos}`, 'pedidos de vendedoras', 'contenido'] : null,
+  ].filter(Boolean)
+  return `
+    <div class="acc-hola"><div><h2>${hora < 12 ? 'Buenos días' : hora < 19 ? 'Buenas tardes' : 'Buenas noches'}, ${h(primerNombre(S.yo.nombre))}</h2><p class="ayuda">Todo lo de ${S.marca ? `<b>${NOMBRE_MARCA[S.marca]}</b>` : 'tus empresas'} en un solo lugar.</p></div>
+      ${esAdmin() ? '<button class="btn chico" data-accion="editar-enlaces">✏️ Links de los botones</button>' : ''}</div>
+    ${cifras.length ? `<div class="acc-cifras">${cifras.map(([n, t, v]) => `<button class="acc-cifra" data-vista="${v}"><b>${n}</b><span>${t}</span></button>`).join('')}</div>` : ''}
+    ${grupos
+      .map(
+        ([m, nombre]) => `<section class="acc-grupo acc-${m || 'dos'}"><h3>${nombre}</h3><div class="acc-rejilla">${lista
+          .filter((a) => a.marca === m)
+          .map((a) => `<button class="acc-card" data-acceso="${a.i}"><span class="acc-ico">${a.ico}</span><span class="acc-txt"><b>${h(a.titulo)}</b>${a.sub ? `<span>${h(a.sub)}</span>` : ''}${nota(a)}</span></button>`)
+          .join('')}</div></section>`,
+      )
+      .join('')}
+    ${!lista.length ? '<div class="vacio-msg">Todavía no tienes accesos. Pídeselos a Eduardo.</div>' : ''}`
+}
+async function abrirAcceso(i, boton) {
+  const a = ACCESOS[i]
+  if (!a) return
+  if (a.vista) {
+    if (a.mapaMarca) S.mapaMarca = a.mapaMarca
+    S.vista = a.vista
+    pintar()
+    scrollTo(0, 0)
+    return
+  }
+  if (a.enlace) {
+    const url = S.enlaces[a.enlace]
+    if (!url) return esAdmin() ? formEnlaces() : avisar('Todavía no está el link. Pídeselo a Eduardo.', true)
+    window.open(url, '_blank', 'noopener')
+    return
+  }
+  // Abuelito GO / Inventario: la pestaña se abre en el mismo toque (si no, el iPhone la bloquea).
+  if (VER_COMO) return avisar('En “ver como” no se abren los otros sistemas.', true)
+  const w = MUESTRA ? null : window.open('about:blank', '_blank')
+  await ocupado(boton, async () => {
+    try {
+      const r = await D.pase(a.pase, a.ruta || '/')
+      if (r.muestra) {
+        avisar(`En el sistema real se abre ${a.titulo} ya con tu sesión.`)
+        window.open(r.url, '_blank', 'noopener')
+        return
+      }
+      if (w) {
+        w.opener = null
+        w.location.href = r.url
+      } else location.href = r.url
+    } catch (err) {
+      w?.close()
+      falla(err)
+    }
+  })
+}
+function formEnlaces() {
+  abrirVentana(
+    'Links de los botones',
+    `<form id="form-enlaces">
+      <p class="ayuda" style="margin-top:0">A dónde lleva cada botón de Accesos. Deben empezar con https://</p>
+      ${Object.entries(NOMBRE_ENLACE)
+        .map(([k, n]) => `<div class="campo"><label for="en-${k}">${h(n)}</label><input id="en-${k}" data-enlace="${k}" type="url" value="${h(S.enlaces[k] ?? '')}" placeholder="https://…"></div>`)
+        .join('')}
+      <button class="btn principal" data-ocupado="Guardando…">Guardar</button>
+    </form>`,
+    { chica: true },
+  )
+  $('#form-enlaces').addEventListener('submit', async (e) => {
+    e.preventDefault()
+    await ocupado(e.submitter, async () => {
+      try {
+        for (const el of document.querySelectorAll('[data-enlace]')) {
+          const url = el.value.trim()
+          if (url && !/^https:\/\//.test(url)) throw new Error(`${NOMBRE_ENLACE[el.dataset.enlace]}: el link debe empezar con https://`)
+          if (url !== (S.enlaces[el.dataset.enlace] ?? '')) await D.guardarEnlace(el.dataset.enlace, url)
+        }
+        S.enlaces = await D.enlaces()
+        cerrarVentana()
+        avisar('Guardado')
+        pintarVista()
+      } catch (err) {
+        falla(err)
+      }
+    })
+  })
 }
 
 // -- anuncios de Mi Semago ------------------------------------------------------
@@ -716,8 +931,9 @@ function empresasFiesta() {
 
 function invitadosFiltrados() {
   const q = S.fiestaBusca.trim().toLowerCase()
+  const marcaFiesta = (e) => (/^ABUELITO/.test(e) ? 'abuelito' : /^MI SEMAGO/.test(e) ? 'mi-semago' : '')
   return (S.fiesta || []).filter(
-    (x) => (!S.fiestaEmpresa || x.empresa === S.fiestaEmpresa) && (!q || x.nombre.toLowerCase().includes(q) || String(x.telefono || '').includes(q.replace(/\D/g, '') || '~')),
+    (x) => (!S.marca || !marcaFiesta(x.empresa) || marcaFiesta(x.empresa) === S.marca) && (!S.fiestaEmpresa || x.empresa === S.fiestaEmpresa) && (!q || x.nombre.toLowerCase().includes(q) || String(x.telefono || '').includes(q.replace(/\D/g, '') || '~')),
   )
 }
 
@@ -849,7 +1065,7 @@ function textoTarea(t) {
 }
 
 function tareasFiltradas() {
-  let l = S.tareas
+  let l = S.tareas.filter((t) => enMarca(t.empresa_id))
   if (S.filtroCliente) l = l.filter((t) => t.cliente_id === S.filtroCliente)
   if (S.filtroEmpresa) l = l.filter((t) => t.empresa_id === S.filtroEmpresa)
   return l
@@ -1709,7 +1925,7 @@ const mesISO = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2,
 const mesDe = (fechaISO) => `${String(fechaISO).slice(0, 7)}-01`
 const nombreMes = (iso) => aFecha(iso).toLocaleDateString('es-MX', { month: 'long' })
 /** Las marcas cuya parrilla puedo ver. */
-const marcasParrilla = () => Object.keys(MARCAS).filter((m) => S.empresas.some((e) => e.activa && e.marca === m && veoEmpresa(e.id, 'parrilla')))
+const marcasParrilla = () => Object.keys(MARCAS).filter((m) => (!S.marca || m === S.marca) && S.empresas.some((e) => e.activa && e.marca === m && veoEmpresa(e.id, 'parrilla')))
 function marcaActual() {
   const ms = marcasParrilla()
   if (!ms.includes(S.parrillaMarca)) S.parrillaMarca = ms[0] ?? ''
@@ -2313,7 +2529,10 @@ function abrirLead(id) {
 
 function vistaUsuarios() {
   const orden = { admin: 0, equipo: 1, cliente: 2 }
-  const lista = S.usuarios.filter((u) => !u.eliminado).sort((a, b) => orden[a.rol] - orden[b.rol] || a.nombre.localeCompare(b.nombre, 'es'))
+  const lista = S.usuarios.filter((u) => !u.eliminado && u.rol !== 'vendedora').sort((a, b) => orden[a.rol] - orden[b.rol] || a.nombre.localeCompare(b.nombre, 'es'))
+  const vendedoras = S.usuarios.filter((u) => !u.eliminado && u.rol === 'vendedora').sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+  const accesosDe = (u) => (u.rol === 'admin' ? 'Todos' : (u.accesos ?? []).map((a) => NOMBRE_ACCESO[a]?.split(' (')[0].split(':')[0]).filter(Boolean).join(', ') || '—')
+  const botonesDueno = (u) => (S.yo.dueno ? ` <button class="btn chico" data-accesos-usuario="${u.id}">🔓 Accesos</button>${u.id !== S.yo.id && u.activo ? ` <button class="btn chico" data-ver-como="${u.id}">👁 Ver como</button>` : ''}` : '')
   const eliminados = S.usuarios.filter((u) => u.eliminado).length
   const nombresEmp = (u) => (u.rol === 'admin' || !u.empresas ? 'Todas' : u.empresas.map((id) => empresa(id).nombre).join(', ') || 'Ninguna')
   const ve = (u) =>
@@ -2323,17 +2542,31 @@ function vistaUsuarios() {
   return `
     <div class="barra"><button class="btn principal" data-accion="nuevo-usuario">+ Nuevo usuario</button></div>
     <div class="tabla-envoltura"><table class="tabla">
-      <thead><tr><th>Nombre</th><th>Rol</th><th>Empresas</th><th>Puede ver</th><th></th></tr></thead>
+      <thead><tr><th>Nombre</th><th>Rol</th><th>Empresas</th><th>Puede ver</th><th>Accesos</th><th></th></tr></thead>
       <tbody>${lista
         .map(
           (u) => `<tr class="${u.activo ? '' : 'apagado'}">
             <td><b>${h(u.nombre || '(sin nombre)')}</b><br><span class="ayuda">${u.usuario ? `Usuario: <b>${h(u.usuario)}</b>` : u.dueno ? h(u.correo) : 'Sin usuario: ponle uno en Editar'}</span>${u.usuario && u.correo ? `<br><span class="ayuda">${h(u.correo)}</span>` : ''}${u.activo ? '' : '<br><span class="chip urgente">Apagado</span>'}${u.activo && u.clave_temporal ? '<br><span class="chip" title="Todavía entra con la contraseña que le diste">Contraseña temporal</span>' : ''}</td>
-            <td>${ROLES[u.rol]}${u.dueno ? ' principal' : ''}</td><td>${h(nombresEmp(u))}</td><td>${h(ve(u))}</td>
-            <td style="white-space:nowrap">${u.id === S.yo.id ? '<span class="ayuda">Tú</span>' : u.dueno ? '<span class="ayuda">Solo él lo cambia</span>' : `<button class="btn chico" data-editar-usuario="${u.id}">Editar</button> <button class="btn chico" data-clave-usuario="${u.id}">✉️ Reenviar acceso</button>${S.yo.dueno ? ` <button class="btn chico peligro" data-eliminar-usuario="${u.id}">Eliminar</button>` : ''}`}</td>
+            <td>${ROLES[u.rol]}${u.dueno ? ' principal' : ''}</td><td>${h(nombresEmp(u))}</td><td>${h(ve(u))}</td><td>${h(accesosDe(u))}${u.ag_usuario ? `<br><span class="ayuda">Abuelito GO: ${h(u.ag_usuario)}</span>` : ''}${u.inv_correo ? `<br><span class="ayuda">Inventario: ${h(u.inv_correo)}</span>` : ''}</td>
+            <td class="u-botones">${u.id === S.yo.id ? `<span class="ayuda">Tú</span>${botonesDueno(u)}` : u.dueno ? '<span class="ayuda">Solo él lo cambia</span>' : `<button class="btn chico" data-editar-usuario="${u.id}">Editar</button> <button class="btn chico" data-clave-usuario="${u.id}">✉️ Reenviar acceso</button>${botonesDueno(u)}${S.yo.dueno ? ` <button class="btn chico peligro" data-eliminar-usuario="${u.id}">Eliminar</button>` : ''}`}</td>
           </tr>`,
         )
         .join('')}</tbody>
     </table></div>
+    <div class="seccion" style="margin-top:16px">
+      <h3>Vendedoras</h3>
+      <p class="ayuda" style="margin-top:0">Entran desde su portal de <b>Abuelito GO</b> (“Contenido para vender”) y su cuenta se crea sola la primera vez. Solo ven el contenido para vender. Apágala para que ya no entre.</p>
+      ${
+        vendedoras.length
+          ? `<div class="tabla-envoltura"><table class="tabla"><thead><tr><th>Nombre</th><th>Empresas</th><th></th></tr></thead><tbody>${vendedoras
+              .map(
+                (u) => `<tr class="${u.activo ? '' : 'apagado'}"><td><b>${h(u.nombre)}</b>${u.activo ? '' : '<br><span class="chip urgente">Apagada</span>'}</td><td>${h(nombresEmp(u))}</td>
+                <td class="u-botones"><button class="btn chico ${u.activo ? 'peligro' : 'ok'}" data-vendedora-activa="${u.id}">${u.activo ? 'Apagar' : 'Prender'}</button>${S.yo.dueno && u.activo ? ` <button class="btn chico" data-ver-como="${u.id}">👁 Ver como</button>` : ''}</td></tr>`,
+              )
+              .join('')}</tbody></table></div>`
+          : '<p class="ayuda">Todavía no entra ninguna.</p>'
+      }
+    </div>
     ${eliminados ? `<p class="ayuda">${eliminados} usuario${eliminados === 1 ? '' : 's'} eliminado${eliminados === 1 ? '' : 's'} con historial: ya no pueden entrar, pero sus tareas y archivos siguen diciendo de quién son.</p>` : ''}
     <div class="seccion" style="margin-top:16px">
       <h3>Empresas</h3>
@@ -2454,6 +2687,69 @@ function formUsuario(id) {
         falla(err)
       }
     })
+  })
+}
+
+/** Usuarios → 🔓 Accesos: qué botones de Accesos ve y a qué cuenta entra (solo Eduardo). */
+function formAccesos(id) {
+  const u = S.usuarios.find((x) => x.id === id)
+  if (!u) return
+  const admin = u.rol === 'admin'
+  abrirVentana(
+    `Accesos de ${h(u.nombre)}`,
+    `<form id="form-accesos">
+      ${admin ? '<p class="ayuda" style="margin-top:0">Los administradores ya tienen todos los accesos. Aquí solo se ligan sus cuentas.</p>' : `<div class="etiqueta" style="margin-top:0">Qué puede abrir</div>${Object.entries(NOMBRE_ACCESO)
+        .map(([k, n]) => `<label class="casilla"><input type="checkbox" data-acc="${k}" ${(u.accesos ?? []).includes(k) ? 'checked' : ''}> ${h(n)}</label>`)
+        .join('')}`}
+      <div class="etiqueta" style="margin-top:12px">Sus cuentas (para entrar directo, sin contraseña)</div>
+      <div class="campo"><label for="acc-ag">Su usuario en Abuelito GO</label><input id="acc-ag" type="text" value="${h(u.ag_usuario ?? '')}" autocapitalize="none" spellcheck="false" placeholder="por ejemplo: senen"><span class="ayuda">El mismo con el que entra a Abuelito GO. Allá entra con SUS permisos de allá.</span></div>
+      <div class="campo"><label for="acc-inv">Su correo en el Inventario de Mi Semago</label><input id="acc-inv" type="email" value="${h(u.inv_correo ?? '')}" autocapitalize="none" placeholder="el correo con el que entra al Inventario"></div>
+      <button class="btn principal" style="margin-top:8px" data-ocupado="Guardando…">Guardar</button>
+    </form>`,
+    { chica: true },
+  )
+  $('#form-accesos').addEventListener('submit', async (e) => {
+    e.preventDefault()
+    const ag = $('#acc-ag').value.trim().toLowerCase()
+    const inv = $('#acc-inv').value.trim().toLowerCase()
+    if (ag && !/^[a-z0-9._-]{2,30}$/.test(ag)) return avisar('El usuario de Abuelito GO va sin espacios ni acentos', true)
+    if (inv && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(inv)) return avisar('Ese correo no se ve bien', true)
+    const datos = { ag_usuario: ag || null, inv_correo: inv || null }
+    if (!admin) datos.accesos = [...document.querySelectorAll('[data-acc]:checked')].map((x) => x.dataset.acc)
+    await ocupado(e.submitter, async () => {
+      try {
+        await D.cambiarUsuario(u.id, datos)
+        cerrarVentana()
+        await recargar()
+        avisar('Guardado')
+      } catch (err) {
+        falla(/accesos|ag_usuario|inv_correo|column/i.test(err.message) ? new Error('Falta actualizar la base de datos: corre el bloque nuevo del esquema en Supabase.') : err)
+      }
+    })
+  })
+}
+
+/** 👁 Ver como (solo Eduardo): otra pestaña, con lo que ve esa persona y solo para ver. */
+async function verComo(id, boton) {
+  if (MUESTRA) {
+    S.verComoMuestra = { volver: S.yo.id }
+    S.yo = await D.entrar(id)
+    S.vista = ''
+    return empezar()
+  }
+  const w = window.open('about:blank', '_blank')
+  await ocupado(boton, async () => {
+    try {
+      const r = await D.verComo(id)
+      const q = new URLSearchParams({ access_token: r.access_token, refresh_token: r.refresh_token, nombre: r.nombre || '' })
+      if (w) {
+        w.opener = null
+        w.location.href = `${location.origin}/#vercomo&${q}`
+      } else avisar('Tu navegador bloqueó la pestaña nueva. Permite ventanas emergentes para este sitio.', true)
+    } catch (err) {
+      w?.close()
+      falla(err)
+    }
   })
 }
 
@@ -2595,7 +2891,7 @@ function vistaBitacora() {
   return `<p class="ayuda" style="margin-top:0">Quién hizo qué y cuándo (lo último primero). Nadie la puede borrar ni cambiar.</p><div id="bitacora"><div class="cargando">Cargando…</div></div>`
 }
 
-const NOMBRE_TABLA = { leads: 'lead', leads_notas: 'nota de lead', plan: 'plan de la parrilla', contenidos: 'contenido', tareas: 'tarea', correcciones: 'corrección', notas: 'actualización', archivos: 'archivo', carpetas: 'carpeta', perfiles: 'usuario', empresas: 'empresa' }
+const NOMBRE_TABLA = { piezas: 'contenido para vender', pedidos_contenido: 'pedido de contenido', mapa_puntos: 'punto del mapa', enlaces: 'enlace', leads: 'lead', leads_notas: 'nota de lead', plan: 'plan de la parrilla', contenidos: 'contenido', tareas: 'tarea', correcciones: 'corrección', notas: 'actualización', archivos: 'archivo', carpetas: 'carpeta', perfiles: 'usuario', empresas: 'empresa' }
 async function cargarBitacora() {
   try {
     const filas = await D.bitacora()
@@ -2749,8 +3045,9 @@ async function alClic(e) {
   const d = b.dataset
   try {
     if (d.entrarMuestra) {
+      S.verComoMuestra = null
       S.yo = await D.entrar(d.entrarMuestra)
-      S.vista = 'tareas'
+      S.vista = ''
       S.mes = 'pendientes'
       S.hoja = null
       Object.assign(S, { filtroCliente: '', filtroEmpresa: '', busca: '', bibBusca: '', bibCarpeta: null })
@@ -2764,6 +3061,27 @@ async function alClic(e) {
       pintar()
       if (otra) scrollTo(0, 0)
       if (otra) verFondo()
+      return
+    }
+    if (d.verMarca !== undefined) {
+      S.marca = d.verMarca
+      try {
+        localStorage.setItem('crm-marca', S.marca)
+      } catch {}
+      Object.assign(S, { filtroEmpresa: '', bibEmpresa: null, bibCarpeta: null, parrillaEmpresa: '', fiestaEmpresa: '' })
+      const vistas = vistasPermitidas()
+      if (!vistas.includes(S.vista)) S.vista = vistas[0]
+      pintar()
+      return
+    }
+    if (d.acceso !== undefined) return abrirAcceso(Number(d.acceso), b)
+    if (d.accesosUsuario) return formAccesos(d.accesosUsuario)
+    if (d.verComo) return verComo(d.verComo, b)
+    if (d.vendedoraActiva) {
+      const u = S.usuarios.find((x) => x.id === d.vendedoraActiva)
+      await D.cambiarUsuario(u.id, { activo: !u.activo })
+      await recargar()
+      avisar(u.activo ? `${u.nombre} ya no puede entrar` : `${u.nombre} ya puede entrar`)
       return
     }
     if (d.anCamp || d.anVista || d.anPer) {
@@ -3001,7 +3319,24 @@ async function alClic(e) {
         await D.salir()
         S.yo = null
         return pintarEntrada()
+      case 'editar-enlaces':
+        return formEnlaces()
+      case 'terminar-ver-como':
+        if (S.verComoMuestra) {
+          S.yo = await D.entrar(S.verComoMuestra.volver)
+          S.verComoMuestra = null
+          S.vista = 'usuarios'
+          return empezar()
+        }
+        await D.salir()
+        try {
+          sessionStorage.removeItem('crm-ver-como-activo')
+        } catch {}
+        window.close()
+        $('#app').innerHTML = '<div class="entrada"><div class="entrada-caja"><p style="text-align:center">Listo. Ya puedes cerrar esta pestaña.</p></div></div>'
+        return
       case 'cambiar-muestra':
+        S.verComoMuestra = null
         desmontarUltron()
         S.yo = null
         return pintarEntrada()
@@ -3137,6 +3472,7 @@ async function alClic(e) {
 async function alCambiar(e) {
   const el = e.target
   const d = el.dataset
+  if (e.type === 'change' && (await Vender.alCambiar(e))) return
   try {
     if (d.filtro) {
       if (d.filtro === 'anio') {
@@ -3210,9 +3546,41 @@ function arrastrar() {
 
 // -- arranque ------------------------------------------------------------------
 
-export async function iniciar(datos, { muestra = false } = {}) {
+export async function iniciar(datos, { muestra = false, verComo = false } = {}) {
   D = datos
   MUESTRA = muestra
+  VER_COMO = verComo
+  if (VER_COMO) document.title = `👁 Ver como · ${document.title}`
+  // Las secciones nuevas (contenido para vender y el mapa) reciben lo que necesitan de aquí.
+  const herramientas = {
+    S,
+    D: () => D,
+    h,
+    avisar,
+    falla,
+    abrirVentana,
+    cerrarVentana,
+    ocupado,
+    preguntar,
+    elegirArchivos,
+    opcionesEmpresa,
+    fecha,
+    empresa,
+    color,
+    esAdmin,
+    esEquipo,
+    esVendedora,
+    tengo,
+    enMarca,
+    esMovil,
+    primerNombre,
+    pintar,
+    pintarVista,
+    quien: (id) => personaDe(id)?.nombre ?? S.rankingV?.find((r) => r.id === id)?.nombre ?? S.usuarios?.find((u) => u.id === id)?.nombre ?? 'Alguien',
+    empresasActivas: () => S.empresas.filter((e) => e.activa).sort((a, b) => a.orden - b.orden),
+  }
+  Vender.montar(herramientas)
+  Mapa.montar(herramientas)
   // En la muestra, para revisar lo que lee Ultron: window.__ultron()
   if (MUESTRA) Object.assign(window, { __ultron: () => resumenParaUltron(), __ultronH: () => herramientasUltron() })
   document.addEventListener('click', alClic)

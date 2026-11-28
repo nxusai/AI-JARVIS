@@ -40,7 +40,7 @@ Para revisar el cerebro: `cd ~/Desktop/nexy && node scripts/cerebro.mjs estado` 
 - `bridge/nucleo` y `bridge/cerebro` van al cliente: nunca pueden contener "nexy", "nex", "jarvis", "nxus", "ramos & co" ni "contacto@". Revisar con `node scripts/nucleo.mjs` antes de subir.
 - El cerebro no tiene nada de NEX ni de otros clientes, y no debe poder alcanzarlos.
 - Solo Eduardo cambia el cerebro: todo va firmado con su llave y por la puerta (`scripts/cerebro.mjs`). Nunca proponer otra vía.
-- Senen y Gerardo no deben ver las tareas del otro. Solo Eduardo borra. Las vendedoras no entran al CRM.
+- Senen y Gerardo no deben ver las tareas del otro. Solo Eduardo borra. Las vendedoras solo entran a "Contenido para vender" del Centro de trabajo (desde su portal de Abuelito GO) y no ven nada más.
 - La consola de voz del Mac mini (http://127.0.0.1:8790) habla como Senen y nunca como administrador.
 - Emergencia: en Telegram, "corta todo" o el botón 🛑 de una alarma (o `node scripts/cerebro.mjs borrar-llaves mi-semago`) apaga el cerebro y borra sus llaves.
 

@@ -76,7 +76,7 @@ Columnas: `id, manychat_id, origen ('manychat'|'web'), nombre, negocio, ciudad, 
 
 Etapas: `nuevo` → `programada` → `no_contesto` → `hablo` → `meet` → `cerrado`, más `no_califica` y `no_llamar`.
 
-Permisos (RLS): ven Leads el admin y quien tenga **"Ve Leads"** en Usuarios (Senen). **Solo Eduardo** (`es_dueno`) cambia etapa o borra; los demás agregan notas. Las vendedoras no entran al CRM. El cerebro escribe con la llave de servicio (escrita en el Mac mini con `llaves.mjs`).
+Permisos (RLS): ven Leads el admin y quien tenga **"Ve Leads"** en Usuarios (Senen). **Solo Eduardo** (`es_dueno`) cambia etapa o borra; los demás agregan notas. Las vendedoras solo entran a "Contenido para vender" (no ven Leads). El cerebro escribe con la llave de servicio (escrita en el Mac mini con `llaves.mjs`).
 
 ## 5. Ana Sofi y la línea de ventas (en el cerebro)
 

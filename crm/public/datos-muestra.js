@@ -35,7 +35,21 @@ const PERSONAS = [
   { id: 'u-miguel', nombre: 'Miguel', correo: 'miguel@ejemplo.com', rol: 'cliente', explica: 'Cabeza (puesto por definir): habla con Ultron' },
   { id: 'u-equipo1', nombre: 'Diseñador 1', correo: 'equipo1@ejemplo.com', rol: 'equipo', explica: 'Tu equipo: ve todo, mueve estatus, sube PDFs' },
   { id: 'u-admin', nombre: 'Eduardo', correo: 'admin@ejemplo.com', rol: 'admin', explica: 'Tú (admin): todo, más usuarios y bitácora' },
+  { id: 'u-lupita', nombre: 'Lupita', correo: '', rol: 'vendedora', explica: 'Vendedora (entra desde Abuelito GO): solo ve Contenido para vender' },
 ]
+// Las otras vendedoras de ejemplo (para el ranking).
+const VENDEDORAS = [
+  ['u-lupita', 'Lupita'],
+  ['u-karla', 'Karla'],
+  ['u-marta', 'Marta'],
+  ['u-rosa', 'Rosa'],
+]
+// Accesos de ejemplo (Usuarios → Accesos).
+const ACCESOS = {
+  'u-senen': ['abuelito_go', 'inv_abuelito', 'inv_semago', 'etiquetas', 'mapa', 'webs', 'contenido', 'vendedoras'],
+  'u-gerardo': ['abuelito_go', 'mapa', 'webs'],
+  'u-equipo1': ['contenido', 'mapa'],
+}
 
 let n = 0
 const uid = () => `m-${(++n).toString(36)}-${Math.random().toString(36).slice(2, 8)}`
@@ -79,7 +93,7 @@ export function crearMuestra() {
     { id: 'w2', folio: 2, creada: haceWeb(2), nombre: 'Rosa Alvarado', empresa: 'Alvarado Foods', correo: 'rosa@alvaradofoods.example', telefono: '(713) 555-0199', tipo: 'Distribuidor', intereses: ['Panela', 'Canastón'], mensaje: 'We distribute in Houston and need panela and canastón for food service.', propuesta: '', idioma: 'en', origen: 'misemago.com', estatus: 'contactado', notas: 'Le llamé el martes. Manda muestras a Houston.', actualizada: haceWeb(1) },
     { id: 'w1', folio: 1, creada: haceWeb(6), nombre: 'Luis Ortega', empresa: 'Sabor Catracho', correo: 'luis@saborcatracho.example', telefono: '', tipo: 'Marca propia nueva', intereses: ['Fresco'], mensaje: 'Quiero lanzar mi marca de queso hondureño.', propuesta: '', idioma: 'es', origen: 'misemago.com', estatus: 'cotizado', notas: 'Cotización enviada el lunes.', actualizada: haceWeb(3) },
   ]
-  const db = { web, empresas: copia(EMPRESAS), perfiles: [], tareas: [], correcciones: [], notas: [], carpetas: [], archivos: [], bitacora: [], contenidos: [], plan: [], leads: [], leads_notas: [], fiesta: [
+  const db = { web, empresas: copia(EMPRESAS), perfiles: [], piezas: [], piezas_archivos: [], usos: [], pedidos: [], puntos: [], entradas: [], enlaces: { abuelito_go: 'https://abuelito-go.netlify.app', inv_semago: 'https://inventario-mi-semago.netlify.app', etiquetas: '', web_semago: 'https://misemago.com', web_abuelito: 'https://abuelitocheese.com' }, tareas: [], correcciones: [], notas: [], carpetas: [], archivos: [], bitacora: [], contenidos: [], plan: [], leads: [], leads_notas: [], fiesta: [
     { id: 'f1', nombre: 'María López', telefono: '9735550123', empresa: 'MI SEMAGO', creada: ahora(), actualizada: ahora() },
     { id: 'f2', nombre: 'José Hernández', telefono: '2015550188', empresa: 'ABUELITO MEAT', creada: ahora(), actualizada: ahora() },
     { id: 'f3', nombre: 'Ana Martínez', telefono: '9735550144', empresa: 'ABUELITO CHEESE', creada: ahora(), actualizada: ahora() },
@@ -137,7 +151,8 @@ export function crearMuestra() {
   let folio = 0
 
   const CABEZAS = ['u-senen', 'u-gerardo', 'u-marisol', 'u-miguel']
-  for (const p of PERSONAS) db.perfiles.push({ id: p.id, nombre: p.nombre, usuario: p.id === 'u-admin' ? null : normalizarUsuario(p.nombre), correo: p.correo, rol: p.rol, activo: true, empresas: null, ve_tareas: true, ve_biblioteca: true, ve_catalogos: true, ve_parrilla: true, pide_extras: ['u-senen', 'u-gerardo'].includes(p.id), ve_leads: p.id === 'u-senen', ultron: CABEZAS.includes(p.id) })
+  for (const p of PERSONAS.filter((x) => x.rol !== 'vendedora')) db.perfiles.push({ id: p.id, nombre: p.nombre, usuario: p.id === 'u-admin' ? null : normalizarUsuario(p.nombre), correo: p.correo, rol: p.rol, activo: true, empresas: null, ve_tareas: true, ve_biblioteca: true, ve_catalogos: true, ve_parrilla: true, pide_extras: ['u-senen', 'u-gerardo'].includes(p.id), ve_leads: p.id === 'u-senen', ultron: CABEZAS.includes(p.id), accesos: ACCESOS[p.id] ?? [], ag_usuario: { 'u-senen': 'senen', 'u-gerardo': 'gerardo' }[p.id] ?? null, inv_correo: p.id === 'u-senen' ? 'senen@misemago.com' : null })
+  for (const [id, nombre] of VENDEDORAS) db.perfiles.push({ id, nombre, usuario: `vend.${normalizarUsuario(nombre)}`, correo: '', rol: 'vendedora', activo: true, empresas: ['abuelito-cheese', 'abuelito-meat', 'abuelito-corn'], ve_tareas: false, ve_biblioteca: false, ve_catalogos: false, ve_parrilla: false, pide_extras: false, ve_leads: false, ultron: false, accesos: [], ag_id: uid() })
   db.perfiles.find((p) => p.id === 'u-admin').dueno = true
   // Un extra que pidió Senen para este mes.
   {
@@ -156,10 +171,20 @@ export function crearMuestra() {
   // El admin ve todo; el equipo y los clientes según sus empresas y secciones.
   const veo = (seccion, empresa) => {
     const p = perfil()
-    if (!p) return false
+    if (!p || p.rol === 'vendedora') return false
     if (admin()) return true
     return (!p.empresas || p.empresas.includes(empresa)) && p[`ve_${seccion}`] !== false
   }
+  const vendedora = () => rol() === 'vendedora'
+  const tengo = (a) => Boolean(perfil()) && !vendedora() && (admin() || (perfil().accesos ?? []).includes(a))
+  const hoyEste = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' })
+  const veoPieza = (x) => {
+    const p = perfil()
+    if (!p) return false
+    if (!vendedora()) return admin() || (p.accesos ?? []).includes('contenido') || (p.accesos ?? []).includes('vendedoras')
+    return x.activa && ['vendedoras', 'ambas'].includes(x.para) && (!x.vence || x.vence >= hoyEste()) && (!p.empresas || p.empresas.includes(x.empresa_id))
+  }
+  const suboContenido = () => admin() || (equipo() && tengo('contenido'))
   const veoTarea = (t) => veo('tareas', t.empresa_id) && (equipo() || t.cliente_id === yo)
   const marcaDe = (empresa) => db.empresas.find((e) => e.id === empresa)?.marca
   const veoMarca = (marca) => db.empresas.some((e) => e.marca === marca && e.activa && veo('parrilla', e.id))
@@ -330,6 +355,51 @@ export function crearMuestra() {
   nuevoArchivo({ tipo: 'catalogo', empresa_id: 'abuelito-cheese', nombre: 'Catálogo Abuelito Cheese 2026.pdf', anterior_id: c1.id }, pdf(['Catalogo Abuelito Cheese 2026', '(archivo de ejemplo)']), hace(40))
   nuevoArchivo({ tipo: 'catalogo', empresa_id: 'abuelito-meat', nombre: 'Catálogo Abuelito Meat 2026.pdf' }, pdf(['Catalogo Abuelito Meat 2026', '(archivo de ejemplo)']), hace(50))
   nuevoArchivo({ tipo: 'catalogo', empresa_id: 'mi-semago', nombre: 'Catálogo Mi Semago 2026.pdf' }, pdf(['Catalogo Mi Semago 2026', '(archivo de ejemplo)']), hace(25))
+  // -- Contenido para vender, mapa y vendedoras (ejemplos) ----------------------
+  const tarjeta = (titulo, sub, fondo, tinta = '#fff') =>
+    new Blob([`<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${fondo[0]}"/><stop offset="1" stop-color="${fondo[1]}"/></linearGradient></defs><rect width="1080" height="1350" fill="url(#g)"/><circle cx="880" cy="260" r="220" fill="#ffffff" opacity=".12"/><circle cx="160" cy="1180" r="300" fill="#000" opacity=".08"/><text x="80" y="640" font-family="Georgia, serif" font-size="96" font-weight="700" fill="${tinta}">${titulo}</text><text x="80" y="740" font-family="Helvetica, Arial" font-size="46" fill="${tinta}" opacity=".9">${sub}</text><text x="80" y="1260" font-family="Helvetica, Arial" font-size="34" fill="${tinta}" opacity=".7">ejemplo · Centro de trabajo</text></svg>`], { type: 'image/svg+xml' })
+  const pieza = (o, blob) => {
+    const x = { id: uid(), activa: true, vence: null, pedido_id: null, texto: '', creado_por: 'u-equipo1', ...o }
+    db.piezas.push(x)
+    if (blob) db.piezas_archivos.push({ id: uid(), pieza_id: x.id, ruta: guardarBlob(blob), nombre: `${sinTilde(x.titulo).replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.svg`, tipo_mime: 'image/svg+xml', tamano: blob.size })
+    return x
+  }
+  const enDias = (d) => {
+    const x = new Date()
+    x.setDate(x.getDate() + d)
+    return x.toLocaleDateString('en-CA')
+  }
+  const p1 = pieza({ empresa_id: 'abuelito-cheese', titulo: 'Promo fin de mes: quesillo', tipo: 'promo', para: 'vendedoras', vence: enDias(5), creada: hace(1), texto: '🧀 Promo de fin de mes\nQuesillo Abuelito 5 lb: lleva 10 cajas y la 11 va de regalo.\nVálido hasta el domingo. Pídelo con tu vendedora.' }, tarjeta('Quesillo 10 + 1', 'Promo de fin de mes', ['#c2410c', '#7c2d12']))
+  const p2 = pieza({ empresa_id: 'abuelito-cheese', titulo: 'Lista de precios noviembre', tipo: 'precio', para: 'vendedoras', creada: hace(3), texto: 'Lista de precios de noviembre para tiendas. Precios por caja, entrega en ruta.' }, tarjeta('Precios', 'Noviembre · tiendas', ['#1d4ed8', '#1e3a8a']))
+  pieza({ empresa_id: 'abuelito-meat', titulo: 'Chorizo salvadoreño (foto de producto)', tipo: 'producto', para: 'ambas', creada: hace(4), texto: 'Chorizo salvadoreño Abuelito, empaque nuevo. Ideal para pupuserías y taquerías.' }, tarjeta('Chorizo', 'Abuelito Meat', ['#b91c1c', '#450a0a']))
+  pieza({ empresa_id: 'abuelito-corn', titulo: 'Video: tortillas recién hechas', tipo: 'video', para: 'ambas', creada: hace(6), texto: 'Tortillas de maíz Abuelito. Pregunta por el paquete de 30.' }, tarjeta('▶ Tortillas', 'Video de 20 segundos', ['#a16207', '#422006']))
+  pieza({ empresa_id: 'abuelito-cheese', titulo: 'Post de Instagram: carne asada', tipo: 'promo', para: 'redes', creada: hace(2), texto: '¿Carne asada este fin? No olvides el queso fresco Abuelito.' }, tarjeta('Fin de semana', 'Solo redes', ['#047857', '#022c22']))
+  pieza({ empresa_id: 'abuelito-cheese', titulo: 'Promo de octubre (vencida)', tipo: 'promo', para: 'vendedoras', vence: enDias(-20), creada: hace(40), texto: 'Ya venció.' }, tarjeta('Octubre', 'Vencida', ['#57534e', '#1c1917']))
+  pieza({ empresa_id: 'mi-semago', titulo: 'Catálogo de quesos para distribuidores', tipo: 'producto', para: 'ambas', creada: hace(5), texto: 'Catálogo Mi Semago para distribuidores: queso fresco, quesillo, cuajada y crema.' }, tarjeta('Mi Semago', 'Catálogo distribuidores', ['#0f766e', '#042f2e']))
+  // Lo que hicieron las vendedoras con el contenido (la prueba, con fecha y hora).
+  const uso = (quien, x, accion, dias, hora) => db.usos.push({ id: db.usos.length + 1, pieza_id: x.id, quien, accion, cuando: hace(dias, hora) })
+  for (let i = 0; i < 9; i++) uso('u-lupita', i % 2 ? p1 : p2, ['vio', 'descargo', 'compartio'][i % 3], i % 4, 9 + i)
+  uso('u-lupita', p1, 'sirvio', 0, 12)
+  for (let i = 0; i < 5; i++) uso('u-karla', i % 2 ? p2 : p1, ['vio', 'compartio'][i % 2], 1 + (i % 3), 10 + i)
+  uso('u-marta', p2, 'vio', 12, 16)
+  for (const [q, d] of [['u-lupita', 0], ['u-lupita', 1], ['u-karla', 1], ['u-marta', 12]]) db.entradas.push({ id: db.entradas.length + 1, quien: q, cuando: hace(d, 8) })
+  db.pedidos.push(
+    { id: uid(), pedido_por: 'u-lupita', empresa_id: 'abuelito-cheese', tipo: 'video', que: 'Video del queso Oaxaca para enseñar en tiendas', para_cuando: 'Este viernes', estado: 'pedido', respuesta: '', pieza_id: null, creado: hace(0, 11), actualizado: hace(0, 11) },
+    { id: uid(), pedido_por: 'u-karla', empresa_id: 'abuelito-cheese', tipo: 'precio', que: 'Precio de panela para restaurantes', para_cuando: 'El jueves', estado: 'en_proceso', respuesta: 'Lo estamos armando', pieza_id: null, creado: hace(2, 10), actualizado: hace(1, 9) },
+    { id: uid(), pedido_por: 'u-lupita', empresa_id: 'abuelito-cheese', tipo: 'promo', que: 'Promo de fin de mes', para_cuando: '', estado: 'listo', respuesta: 'Ya está en Contenido', pieza_id: p1.id, creado: hace(4, 10), actualizado: hace(1, 15) },
+  )
+  // Mapa de Mi Semago: clientes y distribuidores agregados a mano.
+  for (const [nombre, ciudad, estado, lat, lng, tipo] of [
+    ['Distribuidora El Sol', 'Atlanta', 'GA', 33.75, -84.39, 'distribuidor'],
+    ['Quesería La Texana', 'Houston', 'TX', 29.76, -95.37, 'cliente'],
+    ['Mercado Latino JP', 'Charlotte', 'NC', 35.23, -80.84, 'cliente'],
+    ['Lácteos del Valle', 'Los Angeles', 'CA', 34.05, -118.24, 'distribuidor'],
+    ['Abarrotes Chicago', 'Chicago', 'IL', 41.88, -87.63, 'cliente'],
+    ['Super Fiesta', 'Miami', 'FL', 25.76, -80.19, 'cliente'],
+    ['El Abuelito INC', 'Paterson', 'NJ', 40.92, -74.17, 'distribuidor'],
+    ['Tienda La Esperanza', 'Dallas', 'TX', 32.78, -96.8, 'prospecto'],
+  ]) db.puntos.push({ id: uid(), marca: 'mi-semago', tipo, nombre, ciudad, estado, lat, lng, notas: '', creado_por: 'u-admin', creado: hace(10) })
+
   yo = null
   db.bitacora.length = 0
 
@@ -353,7 +423,7 @@ export function crearMuestra() {
       return perfil() ? copia(db.empresas) : []
     },
     async gente() {
-      return db.perfiles.filter((p) => !p.eliminado).map((p) => ({ id: p.id, nombre: p.nombre, rol: p.rol, activo: p.activo, creador: Boolean(p.dueno) }))
+      return db.perfiles.filter((p) => !p.eliminado && (!vendedora() || p.id === yo)).map((p) => ({ id: p.id, nombre: p.nombre, rol: p.rol, activo: p.activo, creador: Boolean(p.dueno) }))
     },
     async clientes() {
       return equipo() ? db.perfiles.filter((p) => p.rol === 'cliente').map((p) => ({ id: p.id, nombre: p.nombre, activo: p.activo })) : []
@@ -592,11 +662,11 @@ export function crearMuestra() {
       anota('borró', 'plan', id, { nombre: x.nombre })
     },
     async fiesta() {
-      if (!perfil()) return []
+      if (!perfil() || vendedora()) return []
       return copia(db.fiesta)
     },
     async fiestaEmpresas() {
-      if (!perfil()) return []
+      if (!perfil() || vendedora()) return []
       db.fiestaEmpresas ??= ['MI SEMAGO', 'ABUELITO CORN', 'ABUELITO MEAT', 'ABUELITO CHEESE']
       return copia(db.fiestaEmpresas)
     },
@@ -899,6 +969,139 @@ export function crearMuestra() {
         }
       }
       return { texto: 'Aquí te ayudo con el Centro de trabajo: “Resumen de hoy”, “¿Qué está atrasado?”, “Mándame el label de pupusas de frijol”, “Crea una tarea: …” o “Agrégale a la tarea #4: …”.' }
+    },
+    // -- la puerta a todo ----------------------------------------------------
+    async enlaces() {
+      if (!perfil() || vendedora()) return {}
+      return copia(db.enlaces)
+    },
+    async guardarEnlace(clave, url) {
+      if (!admin()) no('No tienes permiso para hacer eso')
+      if (url && !/^https:\/\//.test(url)) no('El link debe empezar con https://')
+      db.enlaces[clave] = url
+    },
+    async pase(sistema, ruta = '/') {
+      await espera(500)
+      const p = perfil()
+      const a = sistema === 'inventario' ? 'inv_semago' : ruta === '/inventario' ? 'inv_abuelito' : 'abuelito_go'
+      if (!tengo(a) && !(sistema === 'abuelito-go' && tengo('abuelito_go'))) no('No tienes ese acceso. Pídeselo a Eduardo.')
+      if (sistema === 'abuelito-go' && !p.ag_usuario) no('Tu cuenta de Abuelito GO todavía no está ligada. Pídeselo a Eduardo (Usuarios → Accesos).')
+      if (sistema === 'inventario' && !p.inv_correo) no('Tu cuenta del Inventario todavía no está ligada. Pídeselo a Eduardo (Usuarios → Accesos).')
+      return { muestra: true, url: sistema === 'inventario' ? db.enlaces.inv_semago : `${db.enlaces.abuelito_go}${ruta}` }
+    },
+    async mapaAbuelito() {
+      await espera(400)
+      if (!tengo('mapa')) no('No tienes el acceso al mapa')
+      // Clientes de ejemplo alrededor de New Jersey (en el sistema real salen de Abuelito GO).
+      const lugares = [
+        ['Paterson', 'NJ', 40.916, -74.172, 14], ['Newark', 'NJ', 40.735, -74.172, 12], ['Elizabeth', 'NJ', 40.664, -74.211, 9], ['Passaic', 'NJ', 40.857, -74.128, 8],
+        ['Union City', 'NJ', 40.779, -74.024, 8], ['New Brunswick', 'NJ', 40.486, -74.452, 6], ['Trenton', 'NJ', 40.217, -74.743, 5], ['Plainfield', 'NJ', 40.634, -74.407, 5],
+        ['Perth Amboy', 'NJ', 40.507, -74.265, 4], ['Vineland', 'NJ', 39.486, -75.026, 3], ['Lakewood', 'NJ', 40.098, -74.218, 3], ['Morristown', 'NJ', 40.797, -74.481, 3],
+        ['Bronx', 'NY', 40.845, -73.865, 7], ['Queens', 'NY', 40.728, -73.794, 6], ['Yonkers', 'NY', 40.931, -73.899, 3], ['Brentwood', 'NY', 40.781, -73.246, 3],
+        ['Allentown', 'PA', 40.608, -75.49, 5], ['Philadelphia', 'PA', 39.952, -75.165, 4], ['Reading', 'PA', 40.336, -75.927, 2],
+        ['Bridgeport', 'CT', 41.187, -73.195, 2], ['Wilmington', 'DE', 39.739, -75.54, 1],
+      ]
+      let k = 0
+      const puntos = []
+      const r = (i) => ((Math.sin(i * 12.9898) * 43758.5453) % 1 + 1) % 1
+      for (const [ciudad, estado, lat, lng, n] of lugares) {
+        for (let i = 0; i < n; i++) {
+          k++
+          const tipo = k % 23 === 0 ? 'dejo' : k % 17 === 0 ? 'prospecto' : 'cliente'
+          puntos.push({ id: `ag-${k}`, tipo, nombre: `${['Tienda', 'Carnicería', 'Pupusería', 'Supermercado', 'Taquería', 'Panadería'][k % 6]} ${['La Esperanza', 'El Sol', 'San Miguel', 'Guadalupe', 'La Placita', 'El Buen Precio', 'Los Primos'][k % 7]}`, ciudad, estado, lat: lat + (r(k) - 0.5) * 0.08, lng: lng + (r(k + 99) - 0.5) * 0.1 })
+        }
+      }
+      return { ok: true, puntos, al: ahora(), muestra: true }
+    },
+    async mapaPuntos() {
+      if (!tengo('mapa')) return []
+      return copia(db.puntos)
+    },
+    async agregarPunto(x) {
+      if (!tengo('mapa') || !equipo()) no('No tienes permiso para hacer eso')
+      if (!/^[A-Z]{2}$/.test(x.estado || '')) no('El estado va en 2 letras (TX, NJ…)')
+      const n = { id: uid(), tipo: 'cliente', ciudad: '', notas: '', lat: null, lng: null, ...x, creado_por: yo, creado: ahora() }
+      db.puntos.push(n)
+      anota('creó', 'mapa_puntos', n.id, { nombre: n.nombre })
+      return copia(n)
+    },
+    async borrarPunto(id) {
+      if (!admin()) no('Solo el administrador borra')
+      db.puntos = db.puntos.filter((x) => x.id !== id)
+      anota('borró', 'mapa_puntos', id)
+    },
+    async piezas() {
+      return copia(db.piezas.filter(veoPieza).map((x) => ({ ...x, archivos: db.piezas_archivos.filter((a) => a.pieza_id === x.id) })).sort((a, b) => String(b.creada).localeCompare(String(a.creada))))
+    },
+    async subirPieza({ archivos = [], ...x }) {
+      await espera(500)
+      if (!suboContenido()) no('No tienes permiso para hacer eso')
+      if (!String(x.titulo || '').trim()) no('Ponle un título')
+      const n = pieza({ ...x, creada: ahora(), creado_por: yo })
+      for (const f of archivos) db.piezas_archivos.push({ id: uid(), pieza_id: n.id, ruta: guardarBlob(f), nombre: f.name, tipo_mime: f.type || '', tamano: f.size })
+      anota('creó', 'piezas', n.id, { titulo: n.titulo })
+      return copia(n)
+    },
+    async cambiarPieza(id, cambios) {
+      if (!suboContenido()) no('No tienes permiso para hacer eso')
+      Object.assign(db.piezas.find((x) => x.id === id), cambios)
+      anota('cambió', 'piezas', id, cambios)
+    },
+    async borrarPieza(x) {
+      if (!admin()) no('Solo el administrador borra')
+      db.piezas = db.piezas.filter((y) => y.id !== x.id)
+      anota('borró', 'piezas', x.id)
+    },
+    async urlPieza(a) {
+      const real = db.piezas_archivos.find((x) => x.id === a.id)
+      const x = real && db.piezas.find((y) => y.id === real.pieza_id)
+      if (!x || !veoPieza(x)) no('No puedes ver ese archivo')
+      return URL.createObjectURL(blobs.get(real.ruta))
+    },
+    anotarUso(pieza_id, accion) {
+      const x = db.piezas.find((y) => y.id === pieza_id)
+      if (x && veoPieza(x)) db.usos.unshift({ id: db.usos.length + 1, pieza_id, quien: yo, accion, cuando: ahora() })
+    },
+    anotarEntrada() {
+      if (perfil()) db.entradas.unshift({ id: db.entradas.length + 1, quien: yo, cuando: ahora() })
+    },
+    async pedidosContenido() {
+      if (!perfil()) return []
+      return copia(db.pedidos.filter((x) => x.pedido_por === yo || suboContenido() || tengo('vendedoras')))
+    },
+    async pedirContenido({ empresa_id = null, tipo, que, para_cuando }) {
+      await espera(400)
+      if (!vendedora()) no('Solo las vendedoras piden contenido aquí')
+      if (String(que || '').trim().length < 3) no('Escribe qué necesitas')
+      const n = { id: uid(), pedido_por: yo, empresa_id, tipo: tipo || 'otro', que: que.trim(), para_cuando: String(para_cuando || '').trim(), estado: 'pedido', respuesta: '', pieza_id: null, creado: ahora(), actualizado: ahora() }
+      db.pedidos.unshift(n)
+      return copia(n)
+    },
+    async moverPedido(id, cambios) {
+      if (!suboContenido()) no('No tienes permiso para hacer eso')
+      const x = db.pedidos.find((y) => y.id === id)
+      for (const k of ['estado', 'respuesta', 'pieza_id']) if (k in cambios) x[k] = cambios[k]
+      x.actualizado = ahora()
+    },
+    async ranking() {
+      if (!tengo('vendedoras')) return []
+      return db.perfiles
+        .filter((p) => p.rol === 'vendedora' && !p.eliminado)
+        .map((p) => {
+          const u = db.usos.filter((x) => x.quien === p.id)
+          const n = (a) => u.filter((x) => x.accion === a).length
+          return { id: p.id, nombre: p.nombre, activo: p.activo, ultimo_acceso: db.entradas.find((e) => e.quien === p.id)?.cuando ?? null, vio: n('vio'), descargo: n('descargo'), compartio: n('compartio'), copio: n('copio'), sirvio: n('sirvio'), no_sirvio: n('no_sirvio'), pedidos: db.pedidos.filter((x) => x.pedido_por === p.id).length, ultima_accion: u.map((x) => x.cuando).sort().at(-1) ?? null }
+        })
+    },
+    async usos() {
+      if (!perfil()) return []
+      return copia(db.usos.filter((x) => x.quien === yo || tengo('vendedoras')).sort((a, b) => String(b.cuando).localeCompare(String(a.cuando))).slice(0, 500))
+    },
+    async verComo(id) {
+      if (!dueno()) no('Solo el administrador principal')
+      const p = db.perfiles.find((x) => x.id === id)
+      if (!p || !p.activo) no('Esa persona tiene el acceso apagado')
+      return { muestra: true, nombre: p.nombre }
     },
     async bitacora() {
       if (!admin()) return []
