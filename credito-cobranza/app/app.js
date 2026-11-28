@@ -341,7 +341,7 @@ function scopeLabel() {
   if (SCOPE === 'emp') return multiAmbito() || SIM?.rutas ? 'todo tu ámbito' : 'toda la empresa'
   const [nivel, id] = SCOPE.split(':')
   const r = DB.rutas.find((x) => String(x[nivel + '_id']) === id)
-  const name = { region: r?.region, zona: r?.zona, gerencia: r?.gerencia, oficina: 'oficina ' + r?.oficina, ruta: 'ruta ' + r?.ruta }[nivel]
+  const name = { region: r?.region, zona: r?.zona, gerencia: r?.gerencia, oficina: r?.gerencia, ruta: 'ruta ' + r?.ruta }[nivel]
   return name || 'toda la empresa'
 }
 function porDia(rows, fechaKey, valKey, desde, hasta) {
@@ -484,9 +484,9 @@ new MutationObserver(() => {
 function scopeOpciones() {
   const R = raiz(), nr = nivelDe(R)
   const grupos = [
+    ['region', 'Regiones', [...new Map(DB.rutas.filter((r) => r.region_id != null).map((r) => [r.region_id, ['region:' + r.region_id, r.region]])).values()]],
     ['zona', 'Zonas', DB.zonas.map((z) => ['zona:' + z.id, z.nombre])],
     ['gerencia', 'Gerencias', DB.gerencias.map((g) => ['gerencia:' + g.id, g.nombre])],
-    ['oficina', 'Oficinas', DB.oficinas.map((x) => ['oficina:' + x.id, x.nombre])],
     ['ruta', 'Rutas', DB.rutas.map((r) => ['ruta:' + r.ruta_id, `${r.ruta} · ${r.asesor || ''}`])],
   ].map(([n, l, ops]) => [n, l, SIM?.rutas ? ops.filter(([v]) => DB.rutas.some((r) => SIM.rutas.has(r.ruta_id) && String(r[v.split(':')[0] + '_id']) === v.split(':')[1])) : ops])
    .filter(([n, , ops]) => NIVEL.indexOf(n) > nr && ops.length)
@@ -903,7 +903,7 @@ VIEWS.solicitudes = {
     const sig = esMesa() && S.some((s) => s.estado === 'revision')
     const item = (s, k) => `<button type="button" class="sol inset click" data-sol="${s.id}" data-tab="${k === 'videos' ? 'archivos' : 'datos'}">
       <b>${esc(s.cliente_nombre)}</b><span>${peso(s.monto_autorizado ?? s.monto)}${s.monto_autorizado != null && s.monto_autorizado !== s.monto ? ` <s class="muted">${peso(s.monto)}</s>` : ''} · ${TIPO[s.tipo] || 'Nuevo'} · ${FREC_TXT[s.frecuencia] || 'semanal'}</span>
-      <span class="muted">Oficina ${esc(s.oficina || '')} · ${esc(s.asesor || '')}${k === 'revision' && s.revision_por ? ' · revisando: ' + esc(nombreDe(s.revision_por) || 'mesa') : ''}${k === 'videos' || k === 'hoy' ? ' · entregado ' + esc(horaLocal(s.desembolsado)) : ''}${['observada', 'no'].includes(k) && s.motivo ? ' · ' + esc(s.motivo) : ''}</span></button>`
+      <span class="muted">${esc(s.gerencia || '')} · ${esc(s.asesor || '')}${k === 'revision' && s.revision_por ? ' · revisando: ' + esc(nombreDe(s.revision_por) || 'mesa') : ''}${k === 'videos' || k === 'hoy' ? ' · entregado ' + esc(horaLocal(s.desembolsado)) : ''}${['observada', 'no'].includes(k) && s.motivo ? ' · ' + esc(s.motivo) : ''}</span></button>`
     return `${head('Solicitudes', 'Mesa de control: revisa cada solicitud con sus fotos, autoriza, pide corrección o rechaza. El crédito nace cuando el asesor sube el video de entrega.',
       sig ? '<button class="btn" type="button" id="ssig"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Revisar siguiente pendiente</button>' : '')}
       <div class="bandejas">${BANDEJAS.map(([k, t, c, f, d]) => { const L = S.filter(f)
@@ -955,7 +955,7 @@ function detalleSolicitud(id, tab = 'datos') {
   if (s.estado === 'autorizada' && (esMesa() || esZonalDe(s))) acc.push(btn('cancelada', 'Cancelar'))
   if (s.estado === 'autorizada' && puedeDesembolsar(s)) acc.push(btn('desembolsar', 'Grabar video y desembolsar', ''))
   if (['borrador', 'observada'].includes(s.estado) && puede('crear_solicitudes')) acc.push(btn('editar', 'Corregir datos'), btn('revision', 'Enviar a mesa de control', ''))
-  modal(`<div class="ph"><div><h3 style="font-size:20px">${esc(s.cliente_nombre)}</h3><div class="sub">Solicitud #${s.id} · ${esc(s.ruta || '')} (${esc(s.asesor || '')}) · oficina ${esc(s.oficina || '')} · capturada ${esc(s.creada || '')}</div></div><button class="x" data-close aria-label="Cerrar">×</button></div>
+  modal(`<div class="ph"><div><h3 style="font-size:20px">${esc(s.cliente_nombre)}</h3><div class="sub">Solicitud #${s.id} · ${esc(s.ruta || '')} (${esc(s.asesor || '')}) · ${esc(s.gerencia || '')} · capturada ${esc(s.creada || '')}</div></div><button class="x" data-close aria-label="Cerrar">×</button></div>
     <div class="toolbar">${estSol(s.estado)} ${tipoChip(s.tipo)} ${s.excepcion && s.estado !== 'excepcion' ? '<span class="chip a">Fue excepción</span>' : ''} ${faltan.length && s.estado !== 'desembolsada' ? `<span class="chip r">Faltan ${faltan.length} documentos</span>` : ''}
       <button class="btn ghost sm" type="button" id="spdf" style="margin-left:auto"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="7"/></svg>Expediente PDF</button></div>
     <div class="tabs stabs" id="stabs">${[['datos', 'Datos'], ['archivos', `Archivos (${docsSol(s.id).length})`], ['historial', 'Historial'], ['conversacion', `Conversación${msgs.length ? ' (' + msgs.length + ')' : ''}`]].map(([t, l]) => `<button type="button" data-st="${t}" class="${t === tab ? 'on' : ''}">${l}</button>`).join('')}</div>
@@ -1252,7 +1252,7 @@ async function imprimirExpediente(s) {
       ${(s.referencias || []).map((x, i) => r('Referencia ' + (i + 1), esc([x.nombre, x.parentesco, x.telefono].filter(Boolean).join(' · ')))).join('')}
       ${s.ingresos ? ING.map(([kk, l]) => r(l, peso(+s.ingresos[kk] || 0))).join('') + r('Dependientes', String(s.ingresos.dependientes ?? 0)) : ''}
       ${(() => { const ev = evalCapacidad(s.ingresos, monto, s.frecuencia || 'semanal', k.i, k.n); return ev ? r('Capacidad real de pago por día', peso(Math.round(ev.cap))) + r('Pago equivalente por día', `${peso(Math.round(ev.pagoDia))} · usa ${Number.isFinite(ev.uso) ? p2(ev.uso) + ' %' : '—'} de lo que le sobra · ${ev.txt}`) : '' })()}
-      ${r('Observaciones', esc(s.observaciones || ''))}${r('Asesor', esc(s.asesor || ''))}${r('Ruta / oficina', esc(`${s.ruta || ''} · ${s.oficina || ''} · ${s.gerencia || ''}`))}${r('Capturada', esc(s.creada || ''))}</table>
+      ${r('Observaciones', esc(s.observaciones || ''))}${r('Asesor', esc(s.asesor || ''))}${r('Ruta / gerencia', esc(`${s.ruta || ''} · ${s.gerencia || ''}`))}${r('Capturada', esc(s.creada || ''))}</table>
     <h2>Condiciones</h2><table>${r('Monto solicitado', peso(s.monto))}${s.monto_autorizado != null ? r('Monto autorizado', peso(s.monto_autorizado)) : ''}${r('Modalidad', FREC_TXT[s.frecuencia] || 'semanal')}${r('Porcentaje', k.i + ' %')}
       ${r('Pago', `${peso(total / k.n)} × ${k.n}`)}${r('Total a pagar', peso(total))}${r('Gastos administrativos', peso(PARAM('seguro_monto', 150)))}
       ${ant ? r('Crédito anterior', `#${ant.credito_id} · prestado ${peso(ant.monto)} · debe ${peso(ant.saldo)} · ${pct(ant.total_pagar - ant.saldo, ant.total_pagar)} % pagado`) + r('Se le entrega', peso(monto - (s.estado === 'desembolsada' ? 0 : ant.saldo))) : ''}</table>
@@ -1465,8 +1465,8 @@ VIEWS.cobranza = {
       <div class="statrow">${[['Cobrado hoy', peso(tot)], ['Pagos registrados hoy', NUM.format(sum(rows, (r) => r.pagos))], ['Promedio diario', peso(prom)], ['Avance vs promedio', pct(tot, prom) + '%']]
         .map(([l, v]) => `<div class="card lift"><div class="lab">${l}</div><div class="val">${v}</div></div>`).join('')}</div>
       <div class="card panel"><div class="ph"><h3>Por ruta</h3></div>
-        <div class="tablewrap"><table class="tbl"><thead><tr><th>Ruta</th><th>Asesor</th><th>Oficina</th><th class="num">Cobrado hoy</th><th class="num">Pagos</th><th class="num">Promedio diario</th><th class="num">Avance</th><th class="num">Clientes con atraso</th><th class="num">Saldo en atraso</th></tr></thead><tbody>
-        ${rows.map((r) => `<tr class="click" data-ruta="${r.ruta_id}"><td class="strong">${esc(r.ruta)}</td><td>${esc(r.asesor || '')}</td><td>${esc(r.oficina)}</td><td class="num strong">${peso(r.cobrado)}</td><td class="num">${r.pagos}</td><td class="num">${peso(r.prom)}</td><td class="num"><span class="st ${pct(r.cobrado, r.prom) >= 80 ? 'ok' : pct(r.cobrado, r.prom) >= 40 ? 'wait' : 'bad'}">${pct(r.cobrado, r.prom)}%</span></td><td class="num">${r.atN}</td><td class="num">${peso(r.atS)}</td></tr>`).join('')}
+        <div class="tablewrap"><table class="tbl"><thead><tr><th>Ruta</th><th>Asesor</th><th>Gerencia</th><th class="num">Cobrado hoy</th><th class="num">Pagos</th><th class="num">Promedio diario</th><th class="num">Avance</th><th class="num">Clientes con atraso</th><th class="num">Saldo en atraso</th></tr></thead><tbody>
+        ${rows.map((r) => `<tr class="click" data-ruta="${r.ruta_id}"><td class="strong">${esc(r.ruta)}</td><td>${esc(r.asesor || '')}</td><td>${esc(r.gerencia || '')}</td><td class="num strong">${peso(r.cobrado)}</td><td class="num">${r.pagos}</td><td class="num">${peso(r.prom)}</td><td class="num"><span class="st ${pct(r.cobrado, r.prom) >= 80 ? 'ok' : pct(r.cobrado, r.prom) >= 40 ? 'wait' : 'bad'}">${pct(r.cobrado, r.prom)}%</span></td><td class="num">${r.atN}</td><td class="num">${peso(r.atS)}</td></tr>`).join('')}
         </tbody><tfoot><tr><td colspan="3">Total</td><td class="num">${peso(tot)}</td><td class="num">${sum(rows, (r) => r.pagos)}</td><td class="num">${peso(prom)}</td><td class="num">${pct(tot, prom)}%</td><td class="num">${sum(rows, (r) => r.atN)}</td><td class="num">${peso(sum(rows, (r) => r.atS))}</td></tr></tfoot></table></div>
         <div class="note">Pagos en efectivo. Lo que se registre después de las 18:00 cuenta para el día siguiente.</div></div>`
   },
@@ -1593,13 +1593,13 @@ function verPromesas(fecha = DB.hoy) {
   $('#prF').addEventListener('change', (e) => e.target.value && verPromesas(e.target.value))
   $$('[data-pd]').forEach((b) => b.addEventListener('click', () => verPromesas(addDays(fecha, +b.dataset.pd))))
 }
-// Reporte de un día: cobranza y colocación por asesor, oficina (sucursal) o zona; y el detalle de lo que hizo cada asesor
+// Reporte de un día: cobranza y colocación por asesor, gerencia (sucursal) o zona; y el detalle de lo que hizo cada asesor
 function reporteDia(fecha = DB.hoy, agr = 'ruta', sel = null) {
   const cart = sc.cartera(), byId = new Map(DB.cartera.map((c) => [c.credito_id, c])), rutas = new Set(sc.rutas().map((r) => r.ruta_id))
   const cob = DB.pagos.filter((x) => x.fecha === fecha && x.tipo !== 'liquidacion_renovacion' && rutas.has(byId.get(x.credito_id)?.ruta_id)).map((x) => ({ ...x, c: byId.get(x.credito_id) }))
   const col = cart.filter((c) => c.fecha_inicio === fecha)
   const ges = (DB.gestiones || []).filter((g) => String(g.creado).slice(0, 10) === fecha && rutas.has(byId.get(g.credito_id)?.ruta_id)).map((g) => ({ ...g, c: byId.get(g.credito_id) }))
-  const G = { ruta: ['ruta_id', (r) => `${r.ruta} · ${r.asesor || ''}`, 'Asesor (ruta)'], oficina: ['oficina', (r) => r.oficina, 'Oficina (sucursal)'], gerencia: ['gerencia', (r) => r.gerencia, 'Gerencia'], zona: ['zona', (r) => r.zona, 'Zona'] }[agr]
+  const G = { ruta: ['ruta_id', (r) => `${r.ruta} · ${r.asesor || ''}`, 'Asesor (ruta)'], gerencia: ['gerencia', (r) => r.gerencia, 'Gerencia'], zona: ['zona', (r) => r.zona, 'Zona'] }[agr]
   const key = (c) => c ? (agr === 'ruta' ? c.ruta_id : c[G[0]]) : null
   const rows = [...new Map(sc.rutas().map((r) => [agr === 'ruta' ? r.ruta_id : r[G[0]], r])).entries()].map(([k, r]) => {
     const C = cob.filter((x) => key(x.c) === k), N = col.filter((c) => key(c) === k && c.tipo !== 'renovacion'), Rn = col.filter((c) => key(c) === k && c.tipo === 'renovacion'), Gs = ges.filter((g) => key(g.c) === k)
@@ -1637,7 +1637,7 @@ function estadoCuentaPDF(clienteId) {
   const r = (l, v) => `<tr><th>${l}</th><td>${v}</td></tr>`
   imprimir(`<div class="pg"><img src="logo-nexus.png" alt="Nexus Capital" class="plogo"><h1>Estado de cuenta</h1>
     <p class="psub">NEXUS CAPITAL MX · ${esc(c0.cliente)} · ${esc(c0.codigo || '')} · impreso ${new Date().toLocaleString('es-MX')}</p>
-    <table>${r('Cliente', esc(c0.cliente))}${r('Dirección', esc([c0.direccion, c0.colonia].filter(Boolean).join(', ')))}${r('Asesor / ruta', esc(`${c0.asesor || ''} · ${c0.ruta || ''} · ${c0.oficina || ''}`))}${r('Debe hoy (todos sus créditos)', `<b>${peso(sum(cr, (x) => x.saldo))}</b>`)}</table>
+    <table>${r('Cliente', esc(c0.cliente))}${r('Dirección', esc([c0.direccion, c0.colonia].filter(Boolean).join(', ')))}${r('Asesor / ruta', esc(`${c0.asesor || ''} · ${c0.ruta || ''} · ${c0.gerencia || ''}`))}${r('Debe hoy (todos sus créditos)', `<b>${peso(sum(cr, (x) => x.saldo))}</b>`)}</table>
     ${cr.map((c) => {
       const ps = DB.pagos.filter((x) => x.credito_id === c.credito_id).sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id - b.id)
       let sd = c.total_pagar
@@ -1878,7 +1878,7 @@ const RCOLS = {
 VIEWS.reportes = {
   tab: 'general', q: '', desde: null, hasta: null, agrupar: 'ruta', cols: ['clientes', 'base', 'saldo', 'normalidad', 'cobrado', 'nuevos', 'renovado', 'seguros'],
   html() {
-    return `${head('Reportes', 'Cada reporte se puede ver para toda la empresa o por zona, gerencia, oficina o ruta, y descargar en Excel.', '<button class="btn ghost" type="button" id="rdia">Reporte del día por asesor</button><button class="btn ghost" type="button" id="rprom">Promesas de pago</button>')}
+    return `${head('Reportes', 'Cada reporte se puede ver para toda la empresa o por región, zona, gerencia o ruta, y descargar en Excel.', '<button class="btn ghost" type="button" id="rdia">Reporte del día por asesor</button><button class="btn ghost" type="button" id="rprom">Promesas de pago</button>')}
       <div class="tabs" id="rtabs">${Object.entries(REPORTES).map(([k, r]) => `<button type="button" data-t="${k}" class="${this.tab === k ? 'on' : ''}">${r.t}</button>`).join('')}</div>
       <div id="rbody"></div>`
   },
@@ -1900,7 +1900,7 @@ VIEWS.reportes = {
       { t: 'Alto riesgo', k: 'alto_riesgo', num: 1, f: P('alto_riesgo'), tot: T('alto_riesgo') }, { t: 'Vencido', k: 'vencido', num: 1, f: P('vencido'), tot: T('vencido') },
       { t: '% con atraso', num: 1, f: (r) => pct(r.atraso, r.saldo) + '%', tot: (rows) => pct(sum(rows, (r) => r.atraso), sum(rows, (r) => r.saldo)) + '%' },
     ]
-    const porAsesor = (L, extra = () => ({})) => { const m = new Map(); sc.rutas().forEach((r) => m.set(r.ruta_id, { ruta_id: r.ruta_id, oficina_id: r.oficina_id, ruta: r.ruta, asesor: r.asesor || '', oficina: r.oficina, gerente: r.gerente, ...extra() })); return m }
+    const porAsesor = (L, extra = () => ({})) => { const m = new Map(); sc.rutas().forEach((r) => m.set(r.ruta_id, { ruta_id: r.ruta_id, oficina_id: r.oficina_id, ruta: r.ruta, asesor: r.asesor || '', oficina: r.gerencia, gerente: r.gerente, ...extra() })); return m }
     if (this.tab === 'general') {
       const tot = sum(act, (c) => c.saldo), at = sum(act.filter((c) => c.dias_atraso > 0), (c) => c.saldo)
       const tiles = [['Clientes con préstamo', NUM.format(new Set(act.map((c) => c.cliente_id)).size)], ['Créditos activos', NUM.format(act.length)], ['Total prestado (activos)', peso(sum(act, (c) => c.monto))],
@@ -1921,10 +1921,10 @@ VIEWS.reportes = {
       exp = () => csv('deuda_por_gerente', [['Gerente', 'resp'], ['Gerencia', 'nombre'], ['Zona', 'zona'], ['Clientes', 'clientes'], ['Deuda total', 'saldo'], ['Al día', 'al_dia'], ['Atrasado', 'atrasado'], ['Alto riesgo', 'alto_riesgo'], ['Vencido', 'vencido']], rows)
     } else if (this.tab === 'ruta') {
       const hoy = DB.hoy, rec = sc.recaudo()
-      const rows = agrupa(car, 'ruta_id', 'ruta', (c) => ({ resp: c.asesor, oficina: c.oficina, gerente: c.gerente })).map((r) => ({ ...r, hoyR: sum(rec.filter((x) => x.ruta_id === r.id && x.fecha === hoy), (x) => x.monto) })).sort((a, b) => b.saldo - a.saldo)
-      const cols = [{ t: 'Ruta', k: 'nombre', b: 1 }, { t: 'Asesor', k: 'resp' }, { t: 'Oficina', k: 'oficina' }, { t: 'Gerente', k: 'gerente' }, { t: 'Clientes', k: 'clientes', num: 1, tot: (r) => sum(r, (x) => x.clientes) }, { t: 'Deuda total', num: 1, b: 1, f: P('saldo'), tot: T('saldo') }, { t: 'Con atraso', num: 1, f: P('atraso'), tot: T('atraso') }, { t: 'Cobrado hoy', num: 1, f: P('hoyR'), tot: T('hoyR') }]
+      const rows = agrupa(car, 'ruta_id', 'ruta', (c) => ({ resp: c.asesor, oficina: c.gerencia, gerente: c.gerente })).map((r) => ({ ...r, hoyR: sum(rec.filter((x) => x.ruta_id === r.id && x.fecha === hoy), (x) => x.monto) })).sort((a, b) => b.saldo - a.saldo)
+      const cols = [{ t: 'Ruta', k: 'nombre', b: 1 }, { t: 'Asesor', k: 'resp' }, { t: 'Gerencia', k: 'oficina' }, { t: 'Gerente', k: 'gerente' }, { t: 'Clientes', k: 'clientes', num: 1, tot: (r) => sum(r, (x) => x.clientes) }, { t: 'Deuda total', num: 1, b: 1, f: P('saldo'), tot: T('saldo') }, { t: 'Con atraso', num: 1, f: P('atraso'), tot: T('atraso') }, { t: 'Cobrado hoy', num: 1, f: P('hoyR'), tot: T('hoyR') }]
       body = `<div class="card panel">${hdr()}${tabla(cols, rows, true)}</div>`
-      exp = () => csv('cartera_por_ruta', [['Ruta', 'nombre'], ['Asesor', 'resp'], ['Oficina', 'oficina'], ['Gerente', 'gerente'], ['Clientes', 'clientes'], ['Deuda total', 'saldo'], ['Con atraso', 'atraso'], ['Cobrado hoy', 'hoyR']], rows)
+      exp = () => csv('cartera_por_ruta', [['Ruta', 'nombre'], ['Asesor', 'resp'], ['Gerencia', 'oficina'], ['Gerente', 'gerente'], ['Clientes', 'clientes'], ['Deuda total', 'saldo'], ['Con atraso', 'atraso'], ['Cobrado hoy', 'hoyR']], rows)
     } else if (this.tab === 'cliente') {
       const all = porCliente(car).filter((c) => c.saldo > 0).sort((a, b) => b.saldo - a.saldo)
       const q = norm(this.q), rows = q ? all.filter((c) => norm(`${c.cliente} ${c.codigo} ${c.ruta} ${c.gerente} ${c.zona}`).includes(q)) : all
@@ -1986,7 +1986,7 @@ VIEWS.reportes = {
       const cols = [{ t: { zona: 'Zona', gerencia: 'Gerencia', oficina: 'Oficina', ruta: 'Ruta', cliente: 'Cliente' }[key], k: 'nombre', b: 1 }, { t: { ruta: 'Asesor', cliente: 'Ruta', zona: 'Zonal' }[key] || 'Gerente', k: 'resp' },
         ...this.cols.map((k) => k === 'normalidad' ? { t: RCOLS[k], num: 1, f: (r) => r.normalidad + '%', tot: (rr) => Math.round((sum(rr, (x) => x.al_dia) / Math.max(1, sum(rr, (x) => x.saldo))) * 100) + '%' }
           : money.includes(k) ? { t: RCOLS[k], num: 1, f: P(k), tot: T(k) } : { t: RCOLS[k], k, num: 1, tot: (rr) => sum(rr, (x) => x[k]) })]
-      const ctrl = `<label class="field sel"><label>Agrupar por</label><select class="ctl" id="rag">${[['zona', 'Zona'], ['gerencia', 'Gerencia'], ['oficina', 'Oficina'], ['ruta', 'Ruta / asesor'], ['cliente', 'Cliente']].map(([k, t]) => `<option value="${k}"${k === key ? ' selected' : ''}>${t}</option>`).join('')}</select></label>${fechas}`
+      const ctrl = `<label class="field sel"><label>Agrupar por</label><select class="ctl" id="rag">${[['zona', 'Zona'], ['gerencia', 'Gerencia'], ['ruta', 'Ruta / asesor'], ['cliente', 'Cliente']].map(([k, t]) => `<option value="${k}"${k === key ? ' selected' : ''}>${t}</option>`).join('')}</select></label>${fechas}`
       body = `<div class="card panel">${hdr(ctrl)}<div class="toolbar">${Object.entries(RCOLS).map(([k, t]) => `<label class="fl chk" style="display:inline-flex;font-size:12.5px"><input type="checkbox" data-col="${k}"${this.cols.includes(k) ? ' checked' : ''}> <span>${t}</span></label>`).join('')}</div>
         ${tabla(cols, rows.slice(0, 400), true)}<div class="note">Saldos y cartera: al día de hoy. Cobrado, colocado, renovaciones y gastos administrativos: entre las fechas elegidas. ${esc(scopeLabel())}.</div></div>`
       exp = () => csv('reporte_a_la_medida', [[cols[0].t, 'nombre'], [cols[1].t, 'resp'], ...this.cols.map((k) => [RCOLS[k], k])], rows)
@@ -2032,8 +2032,8 @@ VIEWS.admin = {
   paint() {
     const p = DB.perfil, el = $('#abody')
     if (this.tab === 'usuarios') {
-      const roles = [['Dirección', 'Ve toda la empresa; autoriza acciones financieras y da de alta usuarios'], ['Gerente regional', 'Su región: zonas, gerencias, oficinas y rutas'],
-        ['Gerente zonal', 'Su zona: gerencias, oficinas y rutas; ve el resumen completo de su zona'], ['Gerente', 'Sus oficinas y rutas; recibe y redistribuye la caja'],
+      const roles = [['Dirección', 'Ve toda la empresa; autoriza acciones financieras y da de alta usuarios'], ['Gerente regional', 'Su región: zonas, gerencias y rutas'],
+        ['Gerente zonal', 'Su zona: gerencias y rutas; ve el resumen completo de su zona'], ['Gerente', 'Su gerencia y sus rutas; recibe y redistribuye la caja'],
         ['Asesor de crédito', 'Su ruta: crea créditos, registra cobros y su caja'], ['Mesa de control', 'Empresa externa: sólo ve las solicitudes y el historial del cliente de cada una; autoriza, pide corrección, rechaza o cancela'], ['Tesorería', 'Pasa el excedente de la caja de los gerentes al banco; ve bancos y movimientos'], ['Consulta / auditoría', 'Sólo lectura dentro de su ámbito']]
       const lista = DB.perfiles.length ? DB.perfiles : [p]
       const amb = (a) => !a || a === 'empresa' ? 'Toda la empresa' : ambitoNombre(a)
@@ -2371,7 +2371,7 @@ function editarPersona(x) {
   formModal({
     titulo: x ? `Expediente de ${esc(x.nombre)}` : 'Agregar persona', nota: 'Datos que se conservan 6 años, aunque la persona se dé de baja.', boton: 'Guardar',
     campos: [{ id: 'nombre', label: 'Nombre completo', req: 1, valor: e.nombre }, { id: 'puesto', label: 'Puesto', tipo: 'select', req: 1, opciones: puestos.map((p) => [p, p]), valor: e.puesto || 'Asesor de crédito' },
-      { id: 'ambito', label: 'Ruta, oficina o gerencia', tipo: 'select', opciones: ambitoOpciones(), valor: e.ambito || 'empresa' }, { id: 'curp', label: 'CURP', req: 1, valor: e.curp },
+      { id: 'ambito', label: 'Ruta o gerencia', tipo: 'select', opciones: ambitoOpciones(), valor: e.ambito || 'empresa' }, { id: 'curp', label: 'CURP', req: 1, valor: e.curp },
       { id: 'fnac', label: 'Fecha de nacimiento', tipo: 'date', valor: e.fecha_nacimiento }, { id: 'direccion', label: 'Dirección', valor: e.direccion },
       { id: 'telefono', label: 'Teléfono', tipo: 'tel', req: 1, valor: e.telefono }, { id: 'correo', label: 'Correo', tipo: 'email', valor: e.correo },
       { id: 'ingreso', label: 'Fecha de ingreso', tipo: 'date', req: 1, valor: e.fecha_ingreso || DB.hoy }],
@@ -2419,7 +2419,10 @@ function enviarPeticion() {
 
 // Comisiones: las decide el dueño (generales o por gerencia); se aplican al reporte de inmediato
 function comisionDe(oficinaId) {
-  const o = (DB.comOfi || []).find((x) => +x.oficina_id === +oficinaId) || {}
+  // Las comisiones de una gerencia se guardan en su oficina principal y aplican a todas sus rutas
+  const ger = DB.est.oficinas.find((x) => +x.id === +oficinaId)?.gerencia_id
+  const mismas = DB.est.oficinas.filter((x) => x.gerencia_id === ger).map((x) => +x.id)
+  const o = (DB.comOfi || []).find((x) => +x.oficina_id === +oficinaId) || (DB.comOfi || []).find((x) => mismas.includes(+x.oficina_id)) || {}
   const v = (k, p) => (o[k] != null ? +o[k] : PARAM(p))
   return { nuevo: v('nuevo', 'comision_nuevo'), ren: v('renovacion_pct', 'comision_renovacion_pct'), cob: v('cobranza_pct', 'comision_cobranza_pct'), propia: o.oficina_id != null }
 }
@@ -2429,7 +2432,7 @@ function editarComisiones(ofi = '') {
   formModal({
     titulo: 'Comisiones de los asesores', nota: 'Se aplican al reporte de comisiones de inmediato. Pon las <b>generales</b> para toda la empresa; si una gerencia paga distinto, elígela y pon las suyas (lo que dejes vacío usa la general).', boton: 'Guardar comisiones',
     campos: [
-      { id: 'ofi', label: 'Para', tipo: 'select', opciones: [['', 'Toda la empresa (generales)'], ...DB.est.oficinas.map((x) => [x.id, 'Gerencia ' + (DB.est.gerencias.find((g) => g.id === x.gerencia_id)?.nombre || x.nombre) + ((DB.comOfi || []).some((c) => +c.oficina_id === +x.id) ? ' (tiene propias)' : '')])], valor: ofi },
+      { id: 'ofi', label: 'Para', tipo: 'select', opciones: [['', 'Toda la empresa (generales)'], ...DB.est.gerencias.map((g) => DB.est.oficinas.filter((o) => o.gerencia_id === g.id).sort((a, b) => a.id - b.id)[0]).filter(Boolean).map((x) => [x.id, 'Gerencia ' + (DB.est.gerencias.find((g) => g.id === x.gerencia_id)?.nombre || x.nombre) + ((DB.comOfi || []).some((c) => +c.oficina_id === +x.id) ? ' (tiene propias)' : '')])], valor: ofi },
       { id: 'nuevo', label: 'Por cada cliente nuevo (pesos)', tipo: 'number', min: 0, step: '1', valor: val('nuevo', 'comision_nuevo') },
       { id: 'renov', label: 'Por renovación (% del dinero entregado)', tipo: 'number', min: 0, step: '0.1', valor: val('renovacion_pct', 'comision_renovacion_pct') },
       { id: 'cobr', label: 'Por cobranza (% de lo cobrado en la semana)', tipo: 'number', min: 0, step: '0.1', valor: val('cobranza_pct', 'comision_cobranza_pct') },
@@ -2476,7 +2479,7 @@ function matrizPermisos() {
   return `<div class="card panel" id="permisos"><div class="ph"><div><h3>Permisos por cargo</h3><div class="sub">${dueno ? 'Elige un cargo y enciende o apaga lo que puede ver y hacer. Se guarda al instante.' : 'Sólo el dueño puede cambiarlos.'} El dueño siempre tiene todo.</div></div></div>
     <div class="note-card"><b>Dos cosas distintas:</b><br>• <b>Aquí (permisos)</b> decides <b>QUÉ</b> pantallas ve y qué puede hacer cada cargo.<br>• <b>DE QUIÉN</b> son los datos que ve lo decide su <b>ámbito</b> (Usuarios → Editar): el asesor sólo ve su ruta, el gerente su gerencia, el zonal su zona, el regional su región y el dueño o dirección toda la empresa.<br>Ejemplo: si al asesor le prendes «Cajas», ve <b>sólo su caja</b>, no la de los demás. Lo revisa la base de datos: aunque quisiera, no puede ver lo de otros.</div>
     <div class="field sel" style="display:block"><label for="pcargo">Cargo</label><select class="ctl" id="pcargo" style="width:100%">${CARGOS_PERM.map((x) => `<option value="${x}"${x === r ? ' selected' : ''}>${esc(ROLES[x])}</option>`).join('')}</select></div>
-    <div class="pinfo">Un <b>${esc(ROLES[r] || '')}</b> ve los datos de <b>${esc(veTxt(r))}</b>.${r === 'mesa' ? ' Mesa sólo ve solicitudes y el historial del cliente, nunca la cartera.' : ''}</div>
+    <div class="pinfo">Con el cargo <b>${esc(ROLES[r] || '')}</b> se ven los datos de <b>${esc(veTxt(r))}</b>.${r === 'mesa' ? ' Mesa sólo ve solicitudes y el historial del cliente, nunca la cartera.' : ''}</div>
     ${PERMISOS.map(([g, L]) => `<h3 class="sec-title" style="margin-top:4px">${g}</h3><div class="perms">${L.map(fila).join('')}</div>`).join('')}
     <div class="note">Cada quien sólo ve la parte de la empresa de sus rutas. Lo de «Puede hacer» también lo revisa la base de datos: si no lo tiene, el sistema lo rechaza. Mesa de control es externa: aunque le prendas secciones, nunca ve la cartera ni los clientes; sólo las solicitudes y el historial del cliente de cada una. Dar de alta usuarios, estructura y parámetros es sólo de dueño y dirección.</div></div>`
 }
@@ -2652,12 +2655,13 @@ async function asignarResponsable(rol, ambito, nombre) {
 function ambitoOpciones() {
   const E = DB.est
   return [['empresa', 'Toda la empresa'], ...E.regiones.map((x) => ['region:' + x.id, 'Región · ' + x.nombre]), ...E.zonas.map((x) => ['zona:' + x.id, 'Zona · ' + x.nombre]),
-    ...E.gerencias.map((x) => ['gerencia:' + x.id, 'Gerencia · ' + x.nombre]), ...E.oficinas.map((x) => ['oficina:' + x.id, 'Gerencia · ' + x.nombre]).filter(([v]) => (DB.perfiles || []).some((u) => String(u.ambito || '').split(',').includes(v))), ...E.rutas.map((x) => ['ruta:' + x.id, 'Ruta · ' + x.nombre])]
+    ...E.gerencias.map((x) => ['gerencia:' + x.id, 'Gerencia · ' + x.nombre]), ...E.rutas.map((x) => ['ruta:' + x.id, 'Ruta · ' + x.nombre])]
 }
 function ambitoNombre(a) {
   if (a === 'ninguno') return 'Sólo solicitudes (mesa de control)'
   const O = ambitoOpciones(), L = String(a || 'empresa').split(',')
-  return L.map((x) => (O.find(([v]) => v === x) || [x, x])[1]).join(' + ')
+  const ofi = (x) => { const o = DB.est.oficinas.find((y) => 'oficina:' + y.id === x); const g = o && DB.est.gerencias.find((y) => y.id === o.gerencia_id); return g ? 'Gerencia · ' + g.nombre : x }
+  return [...new Set(L.map((x) => (O.find(([v]) => v === x) || [x, x.startsWith('oficina:') ? ofi(x) : x])[1]))].join(' + ')
 }
 const cargoOpciones = () => Object.entries(ROLES).filter(([k]) => !['soporte', 'dueno'].includes(k) || (k === 'dueno' && ['soporte', 'dueno'].includes(DB.perfil.rol)))
 function editarUsuario(u) {
@@ -2770,7 +2774,7 @@ VIEWS.normalidad = {
         <div class="toolbar" id="ncompIn"></div>
         <div class="statrow" id="ncompK" style="grid-template-columns:repeat(3,minmax(0,1fr))"></div>
         <div class="chart-box" style="height:240px"><canvas id="ncchart"></canvas></div></div>
-      <div class="card panel"><div class="ph"><div><h3>Por nivel</h3><div class="sub" id="nsub"></div></div><div class="tabs" id="nnivel">${[['ruta', 'Ruta'], ['oficina', 'Oficina'], ['gerencia', 'Gerencia'], ['zona', 'Zona']].map(([k, t]) => `<button type="button" data-n="${k}" class="${this.nivel === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>
+      <div class="card panel"><div class="ph"><div><h3>Por nivel</h3><div class="sub" id="nsub"></div></div><div class="tabs" id="nnivel">${[['ruta', 'Ruta'], ['gerencia', 'Gerencia'], ['zona', 'Zona']].map(([k, t]) => `<button type="button" data-n="${k}" class="${this.nivel === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>
         <div id="ntabla"></div>
         <div class="note">Normalidad = saldo de créditos al día ÷ saldo total. «Efectividad» compara lo cobrado con las cuotas que vencían en los últimos 7 días. Verde: en meta · ámbar: hasta 15 puntos abajo.</div></div>`
   },
@@ -2898,7 +2902,7 @@ VIEWS.normalidad = {
 }
 
 // ============================================================ Proyecciones
-// En la mañana el gerente sube cuánto va a cobrar y colocar cada oficina; en la tarde, lo que logró.
+// En la mañana el gerente sube cuánto va a cobrar y colocar su gerencia; en la tarde, lo que logró.
 const puedeProyectar = () => puede('capturar_proyecciones')
 VIEWS.proyecciones = {
   fecha: null,
@@ -2912,14 +2916,14 @@ VIEWS.proyecciones = {
       <div class="card panel"><div class="ph"><div><h3>Cumplimiento de los últimos 30 días</h3><div class="sub">${esc(scopeLabel())}</div></div></div><div class="chart-box" style="height:240px"><canvas id="pchart"></canvas></div></div>`
   },
   datos(d) {
-    const ofs = DB.oficinas.filter((o) => sc.rutas().some((r) => r.oficina_id === o.id))
     const rec = sc.recaudo().filter((r) => r.fecha === d), col = sc.cartera().filter((c) => c.fecha_inicio === d)
-    return ofs.map((o) => {
-      const pr = DB.proyecciones.find((x) => x.fecha === d && x.oficina_id === o.id) || {}
-      const sCob = sum(rec.filter((r) => r.oficina_id === o.id), (r) => r.monto), sCol = sum(col.filter((c) => c.oficina_id === o.id), (c) => c.entregado)
-      const lCob = pr.logro_cobro ?? sCob, lCol = pr.logro_colocacion ?? sCol
-      const g = sc.rutas().find((r) => r.oficina_id === o.id)
-      return { id: o.id, nombre: o.nombre, gerente: g?.gerente || '', mCob: pr.meta_cobro, mCol: pr.meta_colocacion, lCob, lCol, sCob, sCol, capt: pr.logro_cobro != null }
+    const gers = [...new Map(sc.rutas().map((r) => [r.gerencia_id, r])).values()]
+    return gers.map((g0) => {
+      const ofs = [...new Set(sc.rutas().filter((r) => r.gerencia_id === g0.gerencia_id).map((r) => r.oficina_id))].sort((a, b) => a - b)
+      const P = DB.proyecciones.filter((x) => x.fecha === d && ofs.includes(x.oficina_id)), sm = (k) => P.some((x) => x[k] != null) ? sum(P, (x) => x[k] || 0) : null
+      const sCob = sum(rec.filter((r) => ofs.includes(r.oficina_id)), (r) => r.monto), sCol = sum(col.filter((c) => ofs.includes(c.oficina_id)), (c) => c.entregado)
+      const lc = sm('logro_cobro'), ll = sm('logro_colocacion')
+      return { id: g0.gerencia_id, oficina: ofs[0], nombre: g0.gerencia, gerente: g0.gerente || '', mCob: sm('meta_cobro'), mCol: sm('meta_colocacion'), lCob: lc ?? sCob, lCol: ll ?? sCol, sCob, sCol, capt: lc != null }
     })
   },
   init() {
@@ -2936,7 +2940,7 @@ VIEWS.proyecciones = {
     $('#psub').textContent = `${d === DB.hoy ? 'Hoy' : fechaCorta(d)} · ${scopeLabel()}`
     const chip = (a, b) => b ? `<span class="st ${pct(a, b) >= 100 ? 'ok' : pct(a, b) >= 85 ? 'wait' : 'bad'}">${pct(a, b)}%</span>` : '—'
     $('#ptab').innerHTML = tabla([
-      { t: 'Oficina', k: 'nombre', b: 1 }, { t: 'Gerente', k: 'gerente' },
+      { t: 'Gerencia', k: 'nombre', b: 1 }, { t: 'Gerente', k: 'gerente' },
       { t: 'Meta cobro', num: 1, f: (r) => r.mCob != null ? peso(r.mCob) : '—', tot: (rr) => peso(sum(rr, (x) => x.mCob || 0)) }, { t: 'Logro cobro', num: 1, b: 1, f: (r) => peso(r.lCob) + (r.capt ? '' : ' <span class="muted">(sistema)</span>'), tot: (rr) => peso(sum(rr, (x) => x.lCob)) },
       { t: '% cobro', num: 1, f: (r) => chip(r.lCob, r.mCob), tot: (rr) => chip(sum(rr, (x) => x.lCob), sum(rr, (x) => x.mCob || 0)) },
       { t: 'Meta colocación', num: 1, f: (r) => r.mCol != null ? peso(r.mCol) : '—', tot: (rr) => peso(sum(rr, (x) => x.mCol || 0)) }, { t: 'Logro colocación', num: 1, b: 1, f: (r) => peso(r.lCol), tot: (rr) => peso(sum(rr, (x) => x.lCol)) },
@@ -2948,12 +2952,12 @@ VIEWS.proyecciones = {
   capturar(r) {
     const tarde = new Date().getHours() >= 12 || this.fecha < DB.hoy
     formModal({
-      titulo: `Proyección · Oficina ${esc(r.nombre)}`, nota: `${this.fecha === DB.hoy ? 'Hoy' : fechaCorta(this.fecha)}. En la mañana captura la meta; en la tarde, antes del cierre, el logro.`, boton: 'Guardar',
+      titulo: `Proyección · ${esc(r.nombre)}`, nota: `${this.fecha === DB.hoy ? 'Hoy' : fechaCorta(this.fecha)}. En la mañana captura la meta; en la tarde, antes del cierre, el logro.`, boton: 'Guardar',
       campos: [{ id: 'mCob', label: 'Meta de cobranza', tipo: 'number', min: 0, step: '100', valor: r.mCob ?? '' }, { id: 'mCol', label: 'Meta de colocación', tipo: 'number', min: 0, step: '500', valor: r.mCol ?? '' },
         { id: 'lCob', label: `Logro de cobranza (sistema: ${peso(r.sCob)})`, tipo: 'number', min: 0, step: '0.01', valor: r.capt ? r.lCob : (tarde ? r.sCob : '') }, { id: 'lCol', label: `Logro de colocación (sistema: ${peso(r.sCol)})`, tipo: 'number', min: 0, step: '0.01', valor: r.capt ? r.lCol : (tarde ? r.sCol : '') }],
       guardar: async (v) => {
         const num = (x) => (x === '' ? null : +x)
-        const ok = await escribir(() => sb.from('proyecciones').upsert({ fecha: this.fecha, oficina_id: r.id, meta_cobro: num(v.mCob), meta_colocacion: num(v.mCol), logro_cobro: num(v.lCob), logro_colocacion: num(v.lCol), capturado_por: DB.perfil.id, actualizado: new Date().toISOString() }, { onConflict: 'fecha,oficina_id' }))
+        const ok = await escribir(() => sb.from('proyecciones').upsert({ fecha: this.fecha, oficina_id: r.oficina, meta_cobro: num(v.mCob), meta_colocacion: num(v.mCol), logro_cobro: num(v.lCob), logro_colocacion: num(v.lCol), capturado_por: DB.perfil.id, actualizado: new Date().toISOString() }, { onConflict: 'fecha,oficina_id' }))
         return ok ? 'Proyección guardada.' : ''
       },
     })
@@ -2983,7 +2987,7 @@ function cajaNombre(k) {
   if (t === 'ruta') { const r = DB.R[id]; return r ? `Asesor · ${r.asesor || r.ruta}` : k }
   if (t === 'gerencia') { const g = DB.gerencias.find((x) => String(x.id) === id); return g ? `Gerente · ${g.resp || g.nombre}` : k }
   if (t === 'banco') { const b = BANCO()[id]; return b ? `${b.banco} ····${b.terminacion || ''}` : k }
-  if (t === 'oficina') { const o = DB.oficinas.find((x) => String(x.id) === id); return o ? `Oficina ${o.nombre}` : k }
+  if (t === 'oficina') { const o = DB.oficinas.find((x) => String(x.id) === id); const g = o && DB.gerencias.find((x) => x.id === o.gerencia_id); return g ? `Gerencia · ${g.resp || g.nombre}` : k }
   return k
 }
 function cajasAmbito() {
