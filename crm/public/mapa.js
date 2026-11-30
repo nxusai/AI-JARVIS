@@ -271,6 +271,7 @@ function lado(d, m, porEstado, visibles) {
           ? filas.map(([ab, x]) => `<button class="mapa-fila" data-mapa-estado="${ab}"><span>${h(NOMBRE_ESTADO[ab] ?? ab)}</span><i style="width:${Math.round((x.total / maxE) * 100)}%"></i><b>${x.total}</b></button>`).join('')
           : `<p class="ayuda">${m === 'mi-semago' ? 'Todavía no hay nadie en el mapa. Toca “+ Agregar al mapa”.' : 'Sin datos.'}</p>`
       }</div>
+      ${visibles.some((p) => !p.estado) ? `<p class="ayuda">${visibles.filter((p) => !p.estado).length} sin estado (les falta ciudad, estado o ZIP en ${m === 'abuelito' ? 'Abuelito GO' : 'el mapa'}).</p>` : ''}
       ${m === 'mi-semago' && Object.keys(d.leads).length ? `<h3 style="margin-top:14px">Leads por estado</h3><div class="mapa-lista">${Object.entries(d.leads).sort((a, b) => b[1] - a[1]).map(([ab, n]) => `<button class="mapa-fila leads" data-mapa-estado="${ab}"><span>${h(NOMBRE_ESTADO[ab] ?? ab)}</span><b>${n}</b></button>`).join('')}</div>` : ''}`
   }
   const info = sel
