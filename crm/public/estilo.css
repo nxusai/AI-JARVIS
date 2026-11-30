@@ -1463,3 +1463,5 @@ body.ver-fondo { cursor: zoom-out; }
   .v-chip { background: rgba(255, 255, 255, .85); }
   .v-chip.on { background: #1c1917; }
 }
+.mapa-color { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; }
+.mapa-malla { stroke: rgba(11, 18, 48, .55); }

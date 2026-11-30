@@ -18,6 +18,9 @@ const ESTADOS = {
   Alabama: 'AL', Alaska: 'AK', Arizona: 'AZ', Arkansas: 'AR', California: 'CA', Colorado: 'CO', Connecticut: 'CT', Delaware: 'DE', 'District of Columbia': 'DC', Florida: 'FL', Georgia: 'GA', Hawaii: 'HI', Idaho: 'ID', Illinois: 'IL', Indiana: 'IN', Iowa: 'IA', Kansas: 'KS', Kentucky: 'KY', Louisiana: 'LA', Maine: 'ME', Maryland: 'MD', Massachusetts: 'MA', Michigan: 'MI', Minnesota: 'MN', Mississippi: 'MS', Missouri: 'MO', Montana: 'MT', Nebraska: 'NE', Nevada: 'NV', 'New Hampshire': 'NH', 'New Jersey': 'NJ', 'New Mexico': 'NM', 'New York': 'NY', 'North Carolina': 'NC', 'North Dakota': 'ND', Ohio: 'OH', Oklahoma: 'OK', Oregon: 'OR', Pennsylvania: 'PA', 'Rhode Island': 'RI', 'South Carolina': 'SC', 'South Dakota': 'SD', Tennessee: 'TN', Texas: 'TX', Utah: 'UT', Vermont: 'VT', Virginia: 'VA', Washington: 'WA', 'West Virginia': 'WV', Wisconsin: 'WI', Wyoming: 'WY', 'Puerto Rico': 'PR',
 }
 const NOMBRE_ESTADO = Object.fromEntries(Object.entries(ESTADOS).map(([n, a]) => [a, n]))
+// Cada estado con su propio color (el ángulo de oro reparte los tonos para que no se repitan).
+const ORDEN_ESTADOS = Object.values(ESTADOS)
+export const colorEstado = (ab) => `hsl(${Math.round((Math.max(0, ORDEN_ESTADOS.indexOf(ab)) * 137.508) % 360)} 72% 56%)`
 const MARCAS = {
   abuelito: { nombre: 'El Abuelito INC', color: '#f59e0b', capas: { cliente: ['Clientes', '#f59e0b'], prospecto: ['Prospectos', '#38bdf8'], dejo: ['Dejaron de comprar', '#f43f5e'] } },
   'mi-semago': { nombre: 'Mi Semago', color: '#2dd4bf', capas: { cliente: ['Clientes', '#2dd4bf'], distribuidor: ['Distribuidores', '#a78bfa'], prospecto: ['Prospectos', '#38bdf8'] } },
@@ -115,7 +118,7 @@ export function vista() {
           .join('')}${m === 'mi-semago' ? `<button class="mapa-capa ${estado.colorear === 'leads' ? 'on' : ''}" data-mapa-colorear style="--c:#facc15"><i></i>Colorear por leads</button>` : ''}</div>
         <div id="mapa-svg" class="mapa-svg"><div class="cargando">Cargando el mapa…</div></div>
         ${estado.zoom ? `<button class="btn chico mapa-volver" data-mapa-accion="alejar">← Todo el país</button>` : ''}
-        <div class="mapa-leyenda"><span>Menos</span><i style="background:linear-gradient(90deg, color-mix(in srgb, ${conf.color} 12%, #0b1230), ${conf.color})"></i><span>Más ${m === 'mi-semago' && estado.colorear === 'leads' ? 'leads' : 'clientes'}</span></div>
+        <div class="mapa-leyenda"><span>Cada estado con su color · más vivo = más ${m === 'mi-semago' && estado.colorear === 'leads' ? 'leads' : 'clientes'}</span></div>
       </div>
       <aside class="mapa-lado" id="mapa-lado"></aside>
     </div>`
@@ -167,7 +170,8 @@ function dibujar(g, d, m) {
   const valor = (ab) => (m === 'mi-semago' && estado.colorear === 'leads' ? d.leads[ab] ?? 0 : porEstado[ab]?.[m === 'abuelito' ? 'cliente' : 'total'] ?? 0)
   const max = Math.max(1, ...g.estados.map((f) => valor(ESTADOS[f.properties.name])))
   const centros = Object.fromEntries(g.estados.map((f) => [ESTADOS[f.properties.name], g.camino.centroid(f)]))
-  const relleno = (v) => (v ? `color-mix(in srgb, ${conf.color} ${Math.round(18 + 72 * Math.sqrt(v / max))}%, #0b1230)` : 'rgba(30, 41, 82, .55)')
+  // Su color, más vivo entre más clientes (o leads) tiene; sin nadie, apagado.
+  const relleno = (ab, v) => `color-mix(in srgb, ${colorEstado(ab)} ${v ? Math.round(38 + 57 * Math.sqrt(v / max)) : 16}%, #0b1230)`
   const caja = document.getElementById('mapa-svg')
   const zoomF = estado.zoom ? g.estados.find((f) => ESTADOS[f.properties.name] === estado.zoom) : null
   const objetivo = zoomF ? encuadre(g.camino.bounds(zoomF)) : [0, 0, ANCHO, ALTO]
@@ -183,7 +187,7 @@ function dibujar(g, d, m) {
       .map((f) => {
         const ab = ESTADOS[f.properties.name]
         const v = valor(ab)
-        return `<path d="${g.camino(f)}" fill="${relleno(v)}" data-mapa-estado="${ab}" class="${estado.zoom === ab ? 'sel' : ''}"><title>${h(f.properties.name)}: ${v} ${m === 'mi-semago' && estado.colorear === 'leads' ? 'leads' : 'clientes'}</title></path>`
+        return `<path d="${g.camino(f)}" fill="${relleno(ab, v)}" data-mapa-estado="${ab}" class="${estado.zoom === ab ? 'sel' : ''}"><title>${h(f.properties.name)}: ${v} ${m === 'mi-semago' && estado.colorear === 'leads' ? 'leads' : 'clientes'}</title></path>`
       })
       .join('')}</g>
     <path class="mapa-malla" d="${g.camino(g.malla)}" style="stroke-width:${0.8 * k}"/>
@@ -268,7 +272,7 @@ function lado(d, m, porEstado, visibles) {
       <div class="mapa-cifras"><div><b>${clientes}</b><span>${m === 'abuelito' ? 'clientes' : 'clientes y dist.'}</span></div><div><b>${estadosCon}</b><span>estados</span></div>${m === 'mi-semago' ? `<div><b>${Object.values(d.leads).reduce((a, b) => a + b, 0)}</b><span>leads</span></div>` : `<div><b>${visibles.filter((p) => p.tipo === 'prospecto').length}</b><span>prospectos</span></div>`}</div>
       <div class="mapa-lista">${
         filas.length
-          ? filas.map(([ab, x]) => `<button class="mapa-fila" data-mapa-estado="${ab}"><span>${h(NOMBRE_ESTADO[ab] ?? ab)}</span><i style="width:${Math.round((x.total / maxE) * 100)}%"></i><b>${x.total}</b></button>`).join('')
+          ? filas.map(([ab, x]) => `<button class="mapa-fila" data-mapa-estado="${ab}"><span><em class="mapa-color" style="background:${colorEstado(ab)}"></em>${h(NOMBRE_ESTADO[ab] ?? ab)}</span><i style="width:${Math.round((x.total / maxE) * 100)}%;background:${colorEstado(ab)}"></i><b>${x.total}</b></button>`).join('')
           : `<p class="ayuda">${m === 'mi-semago' ? 'Todavía no hay nadie en el mapa. Toca “+ Agregar al mapa”.' : 'Sin datos.'}</p>`
       }</div>
       ${visibles.some((p) => !p.estado) ? `<p class="ayuda">${visibles.filter((p) => !p.estado).length} sin estado (les falta ciudad, estado o ZIP en ${m === 'abuelito' ? 'Abuelito GO' : 'el mapa'}).</p>` : ''}
