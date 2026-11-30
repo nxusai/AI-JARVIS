@@ -39,7 +39,7 @@ const PERMISOS = [
   ['Ver secciones', [['ver_tablero', 'Tablero'], ['ver_clientes', 'Clientes'], ['ver_originacion', 'Crear crédito'], ['ver_solicitudes', 'Solicitudes'], ['ver_creditos', 'Créditos'],
     ['ver_cobranza', 'Cobranza'], ['ver_normalidad', 'Normalidad'], ['ver_proyecciones', 'Proyecciones'], ['ver_cajas', 'Cajas'], ['ver_tesoreria', 'Tesorería'], ['ver_reportes', 'Reportes']]],
   ['Puede hacer', [['registrar_pagos', 'Registrar pagos'], ['crear_solicitudes', 'Crear y renovar créditos (solicitudes)'], ['resolver_solicitudes', 'Mesa de control: aprobar o rechazar'],
-    ['registrar_gastos', 'Registrar gastos (salen de la caja del gerente)'], ['cancelar_pagos', 'Cancelar pagos registrados por error'], ['revertir_desembolsos', 'Revertir desembolsos (el cliente ya no quiso)'], ['tesoreria_excedente', 'Pasar excedente de gerente al banco'], ['capturar_proyecciones', 'Capturar proyecciones'],
+    ['registrar_gastos', 'Registrar gastos (salen de la caja del gerente)'], ['cancelar_pagos', 'Cancelar pagos registrados por error'], ['editar_datos_cliente', 'Cambiar teléfono y dirección de clientes con crédito'], ['revertir_desembolsos', 'Revertir desembolsos (el cliente ya no quiso)'], ['tesoreria_excedente', 'Pasar excedente de gerente al banco'], ['capturar_proyecciones', 'Capturar proyecciones'],
     ['desembolsar', 'Desembolsar créditos autorizados (con video)'], ['autorizar_excepciones', 'Autorizar renovaciones de más del 20 % (mesa de control)'],
     ['ordenar_ruta', 'Ordenar su ruta de cobro'], ['reasignar_cartera', 'Reasignar clientes a otra ruta'],
     ['subir_documentos', 'Subir documentos y fotos'], ['descargar_excel', 'Descargar reportes en Excel']]],
@@ -771,7 +771,8 @@ function fichaCliente(id) {
     <div class="toolbar">${(() => { const a = mapsUrl(c.lat, c.lng, [c.direccion, c.colonia].filter(Boolean).join(', ')), b = c.direccion_negocio || c.lat_negocio != null ? mapsUrl(c.lat_negocio, c.lng_negocio, c.direccion_negocio) : ''
       return (a ? `<a class="btn ghost sm" href="${a}" target="_blank" rel="noopener">Maps: dirección de cobro</a>` : '') + (b ? `<a class="btn ghost sm" href="${b}" target="_blank" rel="noopener">Maps: negocio</a>` : '')
         + (puede('registrar_pagos') && DB.R[c.ruta_id] ? '<button class="btn ghost sm" type="button" id="fUbi">📍 Guardar ubicación</button>' : '')
-        + (puede('reasignar_cartera') && sc.rutas().length > 1 ? '<button class="btn ghost sm" type="button" id="fRuta">Cambiar de ruta</button>' : '') })()}</div>
+        + (puede('reasignar_cartera') && sc.rutas().length > 1 ? '<button class="btn ghost sm" type="button" id="fRuta">Cambiar de ruta</button>' : '')
+        + (puede('editar_datos_cliente') ? '<button class="btn ghost sm" type="button" id="fDatos">Cambiar teléfono o dirección</button>' : '') })()}</div>
     <h3 class="sec-title" style="margin-top:6px">Expediente de créditos</h3>
     <div class="tablewrap"><table class="tbl"><thead><tr><th>Crédito</th><th>Tipo</th><th>Inicio</th><th class="num">Base</th><th class="num">Descuento renovación</th><th class="num">Entregado</th><th class="num">Gastos adm.</th><th class="num">Pagadas</th><th class="num">Saldo</th><th>Estado</th></tr></thead><tbody>
     ${cr.map((x) => `<tr class="click" data-pg="${x.credito_id}"><td>#${x.credito_id}${x.credito_anterior_id ? `<div class="muted" style="font-size:12px">renueva #${x.credito_anterior_id}</div>` : ''}</td><td>${tipoChip(x.tipo)}</td><td>${x.fecha_inicio}</td><td class="num">${peso(x.monto)}</td><td class="num">${x.descuento_renovacion ? peso(x.descuento_renovacion) : '—'}</td><td class="num">${peso(x.entregado)}</td><td class="num">${x.seguro ? peso(x.seguro) : '—'}</td><td class="num">${x.cuotas_pagadas}/${x.num_cuotas}</td><td class="num strong">${peso(x.saldo)}</td><td>${estadoChip(x.estado)}</td></tr>`).join('')}
@@ -781,6 +782,14 @@ function fichaCliente(id) {
     <div class="note">El expediente se conserva completo (también los créditos liquidados) para auditorías de 6 años. Toca un crédito para ver sus pagos.</div>`)
   if (ft) fotoEn($('#fFoto'), ft.path)
   $('#fUbi')?.addEventListener('click', () => guardarUbicacion(c))
+  $('#fDatos')?.addEventListener('click', () => formModal({
+    titulo: 'Cambiar teléfono o dirección', boton: 'Guardar cambio',
+    nota: `${esc(c.cliente)}. Sólo las personas que el dueño autoriza pueden cambiar estos datos. El cambio queda en la bitácora con el dato anterior, el nuevo y el motivo.`,
+    campos: [{ id: 'tel', label: 'Teléfono', tipo: 'tel', valor: c.telefono }, { id: 'cel', label: 'Celular (WhatsApp)', tipo: 'tel', valor: c.celular },
+      { id: 'dir', label: 'Dirección de cobro (calle y número)', valor: c.direccion }, { id: 'col', label: 'Colonia', valor: c.colonia }, { id: 'neg', label: 'Dirección del negocio', valor: c.direccion_negocio },
+      { id: 'motivo', label: 'Motivo del cambio', tipo: 'textarea', req: 1 }],
+    guardar: async (v) => { const r = await escribir(() => sb.rpc('actualizar_contacto_cliente', { p_cliente: id, p_telefono: v.tel, p_celular: v.cel, p_direccion: v.dir, p_colonia: v.col, p_direccion_negocio: v.neg, p_motivo: v.motivo })); return r ? 'Datos del cliente actualizados.' : '' },
+  }))
   $('#fRuta')?.addEventListener('click', () => formModal({
     titulo: 'Cambiar de ruta', nota: `${esc(c.cliente)} está en ${esc(c.ruta)} (${esc(c.asesor || '')}). Al cambiarlo, su crédito y su historial pasan al nuevo asesor; el anterior deja de verlo.`, boton: 'Cambiar de ruta',
     campos: [{ id: 'ruta', label: 'Nueva ruta', tipo: 'select', req: 1, opciones: sc.rutas().filter((r) => r.ruta_id !== c.ruta_id).map((r) => [r.ruta_id, `${r.ruta} · ${r.asesor || ''} · ${r.oficina}`]) }],
@@ -1358,6 +1367,12 @@ function nuevaSolicitud({ renovar, recompra, editar } = {}) {
     cond()
   })
   fr.addEventListener('change', cond); cond()
+  // Cliente con crédito: el teléfono y la dirección sólo los cambia quien el dueño autoriza
+  if (ant && !puede('editar_datos_cliente')) {
+    ;['direccion', 'colonia', 'negocio'].forEach((k) => { const x = $('#f_' + k); if (x && x.value) { x.readOnly = true; x.title = 'Sólo quien autorice el dueño puede cambiarlo' } })
+    ;[['geo', ant.lat], ['geon', ant.lat_negocio]].forEach(([k, ya]) => { if (ya != null) $(`[data-geo="${k}"]`)?.setAttribute('hidden', '') })
+    const d = $('#f_direccion')?.closest('.fl'); if (d) d.insertAdjacentHTML('beforebegin', '<div class="note" style="grid-column:1/-1">🔒 El teléfono y la dirección se toman del expediente del cliente. Si cambiaron, pide a la persona autorizada que los actualice en su ficha.</div>')
+  }
   // Capacidad de pago en vivo mientras se capturan ingresos, gastos y monto
   const capV = () => {
     const x = Object.fromEntries(ING.map(([k]) => [k, +($('#f_i_' + k)?.value || 0)])), rid = ru ? +ru.value : ruta0, c = condicion(rid, fr.value)
@@ -1869,13 +1884,37 @@ const REPORTES = {
   colocacion: { t: 'Nuevos y renovaciones', d: 'Colocación por asesor: clientes nuevos, renovaciones y recompras.' },
   comisiones: { t: 'Comisiones', d: 'Nuevos: monto fijo por cliente. Renovaciones: porcentaje del dinero entregado. Cobranza: porcentaje de lo cobrado en las fechas elegidas. Pueden ser distintas por gerencia.' },
   seguros: { t: 'Gastos administrativos', d: 'Gastos administrativos cobrados por ruta.' },
-  medida: { t: 'A la medida', d: 'Elige cómo agrupar, las fechas y las columnas; descárgalo en Excel.' },
+  medida: { t: 'A la medida', d: 'Un renglón por crédito, con las columnas del Excel del dueño. Elige las columnas que quieras ver y descárgalo en Excel.' },
 }
 const RCOLS = {
   clientes: 'Clientes', creditos: 'Créditos activos', base: 'Base prestada', saldo: 'Saldo (deuda)', al_dia: 'Cartera al día', atraso: 'Con atraso', normalidad: 'Normalidad %',
   cobrado: 'Cobrado', nuevos: 'Clientes nuevos', colocado: 'Colocado (base)', renovado: 'Renovaciones (entregado)', seguros: 'Gastos administrativos',
 }
+// Planilla «A la medida» (Excel del dueño, 30 nov): un renglón por crédito
+const PCOLS = [['ruta', 'Ruta'], ['cliente', 'Cliente'], ['desembolso', 'Fecha de desembolso'], ['vencimiento', 'Fecha de vencimiento'], ['ultimo', 'Fecha último pago'],
+  ['ncred', 'Cantidad de créditos'], ['base', 'Base'], ['valor', 'Valor del crédito'], ['atraso', 'Atraso (pagos)'], ['saldo', 'Saldo'], ['cuota', 'Valor cuota'],
+  ['vencido', 'Vencido (días)'], ['esperado', 'Pago esperado'], ['acumulado', 'Pago acumulado'], ['corriente', 'Pago para estar al corriente'], ['dia', 'Día de pago'],
+  ['direccion', 'Dirección'], ['celular', 'Celular'], ['ref1', 'Referencia 1'], ['ref1tel', 'Celular ref. 1'], ['ref2', 'Referencia 2'], ['ref2tel', 'Celular ref. 2']]
+const PMONEY = ['base', 'valor', 'saldo', 'cuota', 'esperado', 'acumulado', 'corriente']
+const DIA_SEM = ['DOMINGO', 'LUNES', 'MARTES', 'MIÉRCOLES', 'JUEVES', 'VIERNES', 'SÁBADO']
+function filaPlanilla(c, hoy) {
+  const per = PER[c.frecuencia] || 7, dd = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5)
+  const venc = addDays(c.fecha_inicio, per * c.num_cuotas)
+  // Pagos que ya debió hacer a la fecha (no más que el total de pagos)
+  const debidas = Math.min(c.num_cuotas, Math.floor(Math.max(0, dd(c.fecha_inicio, hoy)) / per))
+  const acumulado = Math.round((c.total_pagar - c.saldo) * 100) / 100
+  const esperado = Math.min(c.total_pagar, debidas * c.cuota)
+  const corriente = Math.max(0, Math.round((esperado - acumulado) * 100) / 100)
+  const R = c.referencias || [], tel = (x) => String(x?.telefono || '').replace(/\s+/g, '')
+  const ncred = DB.cartera.filter((x) => x.cliente_id === c.cliente_id && (x.fecha_inicio < c.fecha_inicio || (x.fecha_inicio === c.fecha_inicio && x.credito_id <= c.credito_id))).length
+  const ult = c.ultimo_pago || DB.pagos.filter((x) => x.credito_id === c.credito_id).map((x) => x.fecha).sort().pop() || ''
+  return { credito_id: c.credito_id, cliente_id: c.cliente_id, ruta: c.ruta, cliente: c.cliente, desembolso: c.fecha_inicio, vencimiento: venc, ultimo: ult, ncred, base: c.monto, valor: c.total_pagar,
+    atraso: c.cuota && c.saldo > 0 ? Math.ceil(corriente / c.cuota - 1e-6) : 0, saldo: c.saldo, cuota: c.cuota, vencido: c.saldo > 0 && hoy > venc ? dd(venc, hoy) : 0,
+    esperado, acumulado, corriente, dia: c.frecuencia === 'diario' ? 'DIARIO' : DIA_SEM[new Date(c.fecha_inicio + 'T12:00:00').getDay()],
+    direccion: [c.direccion, c.colonia].filter(Boolean).join(', '), celular: c.celular || c.telefono || '', ref1: R[0]?.nombre || '', ref1tel: tel(R[0]), ref2: R[1]?.nombre || '', ref2tel: tel(R[1]) }
+}
 VIEWS.reportes = {
+  pcols: PCOLS.map(([k]) => k), pliq: false,
   tab: 'general', q: '', desde: null, hasta: null, agrupar: 'ruta', cols: ['clientes', 'base', 'saldo', 'normalidad', 'cobrado', 'nuevos', 'renovado', 'seguros'],
   html() {
     return `${head('Reportes', 'Cada reporte se puede ver para toda la empresa o por región, zona, gerencia o ruta, y descargar en Excel.', '<button class="btn ghost" type="button" id="rdia">Reporte del día por asesor</button><button class="btn ghost" type="button" id="rprom">Promesas de pago</button>')}
@@ -1975,21 +2014,20 @@ VIEWS.reportes = {
         <div class="note">Los gastos administrativos entran a la caja del asesor; la deuda del cliente no cambia.</div></div>`
       exp = () => csv('gastos_administrativos', [['Asesor', 'asesor'], ['Ruta', 'ruta'], ['Créditos', 'n'], ['Gastos administrativos', 'monto']], rows)
     } else if (this.tab === 'medida') {
-      const key = this.agrupar, idk = key === 'cliente' ? 'cliente_id' : key + '_id', namek = { zona: 'zona', gerencia: 'gerencia', oficina: 'oficina', ruta: 'ruta', cliente: 'cliente' }[key]
-      const m = new Map(), get = (c) => { let y = m.get(c[idk]); if (!y) { y = { nombre: c[namek], resp: key === 'ruta' ? c.asesor : key === 'gerencia' || key === 'oficina' ? c.gerente : key === 'zona' ? c.zonal : c.ruta, cli: new Set(), creditos: 0, base: 0, saldo: 0, al_dia: 0, cobrado: 0, nuevosS: new Set(), colocado: 0, renovado: 0, seguros: 0 }; m.set(c[idk], y) } return y }
-      act.forEach((c) => { const y = get(c); y.cli.add(c.cliente_id); y.creditos++; y.base += c.monto; y.saldo += c.saldo; if (alDia(c)) y.al_dia += c.saldo })
-      car.filter((c) => enRango(c.fecha_inicio)).forEach((c) => { const y = get(c); if (c.tipo === 'renovacion') y.renovado += c.entregado; else { y.colocado += c.monto; if (c.tipo === 'nuevo') y.nuevosS.add(c.cliente_id) } if (c.seguro) y.seguros += c.seguro })
-      const C = new Map(car.map((c) => [c.credito_id, c]))
-      DB.pagos.filter((x) => x.tipo !== 'liquidacion_renovacion' && enRango(x.fecha)).forEach((x) => { const c = C.get(x.credito_id); if (c) get(c).cobrado += x.monto })
-      const rows = [...m.values()].map((y) => ({ ...y, clientes: y.cli.size, nuevos: y.nuevosS.size, atraso: y.saldo - y.al_dia, normalidad: y.saldo ? Math.round((y.al_dia / y.saldo) * 100) : 0 })).sort((a, b) => b.saldo - a.saldo)
-      const money = ['base', 'saldo', 'al_dia', 'atraso', 'cobrado', 'colocado', 'renovado', 'seguros']
-      const cols = [{ t: { zona: 'Zona', gerencia: 'Gerencia', oficina: 'Oficina', ruta: 'Ruta', cliente: 'Cliente' }[key], k: 'nombre', b: 1 }, { t: { ruta: 'Asesor', cliente: 'Ruta', zona: 'Zonal' }[key] || 'Gerente', k: 'resp' },
-        ...this.cols.map((k) => k === 'normalidad' ? { t: RCOLS[k], num: 1, f: (r) => r.normalidad + '%', tot: (rr) => Math.round((sum(rr, (x) => x.al_dia) / Math.max(1, sum(rr, (x) => x.saldo))) * 100) + '%' }
-          : money.includes(k) ? { t: RCOLS[k], num: 1, f: P(k), tot: T(k) } : { t: RCOLS[k], k, num: 1, tot: (rr) => sum(rr, (x) => x[k]) })]
-      const ctrl = `<label class="field sel"><label>Agrupar por</label><select class="ctl" id="rag">${[['zona', 'Zona'], ['gerencia', 'Gerencia'], ['ruta', 'Ruta / asesor'], ['cliente', 'Cliente']].map(([k, t]) => `<option value="${k}"${k === key ? ' selected' : ''}>${t}</option>`).join('')}</select></label>${fechas}`
-      body = `<div class="card panel">${hdr(ctrl)}<div class="toolbar">${Object.entries(RCOLS).map(([k, t]) => `<label class="fl chk" style="display:inline-flex;font-size:12.5px"><input type="checkbox" data-col="${k}"${this.cols.includes(k) ? ' checked' : ''}> <span>${t}</span></label>`).join('')}</div>
-        ${tabla(cols, rows.slice(0, 400), true)}<div class="note">Saldos y cartera: al día de hoy. Cobrado, colocado, renovaciones y gastos administrativos: entre las fechas elegidas. ${esc(scopeLabel())}.</div></div>`
-      exp = () => csv('reporte_a_la_medida', [[cols[0].t, 'nombre'], [cols[1].t, 'resp'], ...this.cols.map((k) => [RCOLS[k], k])], rows)
+      const hoy = DB.hoy, F = (k) => (r) => PMONEY.includes(k) ? peso(r[k]) : /desembolso|vencimiento|ultimo/.test(k) ? (r[k] ? fechaDoc(r[k] + 'T12:00:00') : '—') : esc(String(r[k] ?? ''))
+      const rows = (this.pliq ? car : act).map((c) => filaPlanilla(c, hoy)).sort((x, y) => String(x.ruta).localeCompare(String(y.ruta)) || x.desembolso.localeCompare(y.desembolso) || x.cliente.localeCompare(y.cliente))
+      const sel = PCOLS.filter(([k]) => this.pcols.includes(k))
+      const cols = sel.map(([k, t]) => ({ t, num: PMONEY.includes(k) || ['ncred', 'atraso', 'vencido'].includes(k) ? 1 : 0, b: k === 'cliente' ? 1 : 0, f: F(k), ...(['base', 'valor', 'saldo', 'cuota', 'esperado', 'acumulado', 'corriente'].includes(k) ? { tot: T(k) } : {}) }))
+      const ctrl = `<label class="fl chk" style="display:inline-flex"><input type="checkbox" id="rpliq"${this.pliq ? ' checked' : ''}> <span>Incluir créditos liquidados</span></label>
+        <button class="btn ghost sm" type="button" id="rptodas">Todas las columnas</button><button class="btn ghost sm" type="button" id="rpnada">Ninguna</button>`
+      body = `<div class="card panel">${hdr(ctrl)}
+        <div class="toolbar">${PCOLS.map(([k, t]) => `<label class="fl chk" style="display:inline-flex;font-size:12.5px"><input type="checkbox" data-pcol="${k}"${this.pcols.includes(k) ? ' checked' : ''}> <span>${t}</span></label>`).join('')}</div>
+        ${sel.length ? tabla(cols, rows.slice(0, 500), true) : '<div class="empty"><b>Elige al menos una columna</b></div>'}
+        <div class="note">${rows.length} créditos${rows.length > 500 ? ' (en pantalla se ven 500; el Excel trae todos)' : ''} · ${esc(scopeLabel())} · al ${fechaCorta(hoy)}.<br>
+        <b>Pago esperado</b> = pagos que ya debió hacer a hoy × valor de la cuota. <b>Pago acumulado</b> = lo que ya pagó (valor del crédito − saldo).
+        <b>Pago para estar al corriente</b> = pago esperado − pago acumulado (si ya va adelantado, 0). <b>Atraso</b> = cuántos pagos le faltan para estar al corriente.
+        <b>Vencido</b> = días que han pasado desde la fecha de vencimiento si todavía debe.</div></div>`
+      exp = () => csv('reporte_a_la_medida', sel.map(([k, t]) => [t, k]), rows)
     } else {
       const B = [['Al día', 0, 0], ['1 a 7 días', 1, 7], ['8 a 30 días', 8, 30], ['31 a 60 días', 31, 60], ['Más de 60 días', 61, 1e9]]
       const tot = sum(act, (c) => c.saldo)
@@ -2005,6 +2043,10 @@ VIEWS.reportes = {
     $('#rag')?.addEventListener('change', (e) => { this.agrupar = e.target.value; this.paint() })
     $('#rcom')?.addEventListener('click', editarComisiones)
     $$('[data-col]').forEach((c) => c.addEventListener('change', () => { this.cols = Object.keys(RCOLS).filter((k) => $(`[data-col="${k}"]`).checked); this.paint() }))
+    $$('[data-pcol]').forEach((c) => c.addEventListener('change', () => { this.pcols = PCOLS.map(([k]) => k).filter((k) => $(`[data-pcol="${k}"]`).checked); this.paint() }))
+    $('#rpliq')?.addEventListener('change', (e) => { this.pliq = e.target.checked; this.paint() })
+    $('#rptodas')?.addEventListener('click', () => { this.pcols = PCOLS.map(([k]) => k); this.paint() })
+    $('#rpnada')?.addEventListener('click', () => { this.pcols = []; this.paint() })
     const rq = $('#rq'); if (rq) { rq.addEventListener('input', (e) => { this.q = e.target.value; this.paint(); const n = $('#rq'); n.focus(); n.setSelectionRange(n.value.length, n.value.length) }) }
   },
 }
@@ -2466,7 +2508,7 @@ const PERM_DESC = {
   ver_normalidad: 'Porcentaje de cartera al día y comparativos', ver_proyecciones: 'Metas y logros de su gerencia (o de las que le tocan)', ver_cajas: 'Dinero en caja: el asesor ve la suya, el gerente las de su gerencia',
   ver_tesoreria: 'Flujo del dinero y movimientos de sus cajas (los bancos sólo quien ve toda la empresa)', ver_reportes: 'Reportes de cartera, comisiones y gastos de su ámbito',
   registrar_pagos: 'Cobrar a los clientes desde el celular', crear_solicitudes: 'Capturar créditos nuevos, renovaciones y recompras', resolver_solicitudes: 'Mesa de control: autorizar, pedir corrección, rechazar o cancelar',
-  registrar_gastos: 'Gasolina, papelería y otros gastos; salen de la caja del gerente', cancelar_pagos: 'Quitar un pago capturado por error (queda guardado con su motivo)', revertir_desembolsos: 'Deshacer un crédito que el cliente ya no quiso (sin pagos)', tesoreria_excedente: 'Sacar dinero de más de la caja de un gerente y depositarlo al banco',
+  registrar_gastos: 'Gasolina, papelería y otros gastos; salen de la caja del gerente', cancelar_pagos: 'Quitar un pago capturado por error (queda guardado con su motivo)', editar_datos_cliente: 'Sólo las personas de confianza: evita que un asesor cambie teléfonos o direcciones antes de irse', revertir_desembolsos: 'Deshacer un crédito que el cliente ya no quiso (sin pagos)', tesoreria_excedente: 'Sacar dinero de más de la caja de un gerente y depositarlo al banco',
   capturar_proyecciones: 'Subir la meta de la mañana y el logro de la tarde', subir_documentos: 'INE, comprobantes y fotos del expediente', descargar_excel: 'Bajar los reportes a Excel',
   desembolsar: 'Grabar el video de entrega y convertir la solicitud autorizada en crédito', autorizar_excepciones: 'Renovaciones que piden más del 20 % sobre su crédito anterior',
   ordenar_ruta: 'Acomodar a los clientes en el orden en que se les cobra', reasignar_cartera: 'Pasar clientes de una ruta a otra (desde el tablero)',
