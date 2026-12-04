@@ -46,7 +46,8 @@ const VENDEDORAS = [
 ]
 // Accesos de ejemplo (Usuarios → Accesos).
 const ACCESOS = {
-  'u-senen': ['abuelito_go', 'inv_abuelito', 'inv_semago', 'etiquetas', 'mapa', 'webs', 'contenido', 'vendedoras'],
+  'u-senen': ['abuelito_go', 'inv_abuelito', 'inv_semago', 'etiquetas', 'mapa', 'webs', 'contenido', 'vendedoras', 'mesas'],
+  'u-marisol': ['mesas'],
   'u-gerardo': ['abuelito_go', 'mapa', 'webs'],
   'u-equipo1': ['contenido', 'mapa'],
 }
@@ -104,7 +105,10 @@ export function crearMuestra() {
     const nom = ['Ana', 'Luis', 'María', 'José', 'Carmen', 'Pedro', 'Rosa', 'Juan', 'Elena', 'Carlos', 'Sofía', 'Miguel', 'Lucía', 'Jorge', 'Paola', 'Raúl']
     const ape = ['García', 'López', 'Pérez', 'Torres', 'Ramírez', 'Cruz', 'Flores', 'Reyes', 'Morales', 'Ortiz']
     let k = 0
-    for (const [empresa, n] of [['MI SEMAGO', 30], ['ABUELITO CHEESE', 38], ['ABUELITO MEAT', 21], ['ABUELITO CORN', 18]]) {
+    for (const [nombre, empresa] of [['Senen Torres', 'MI SEMAGO'], ['Marisol Torres', 'ABUELITO CHEESE'], ['Gonzalo Torres', 'ABUELITO CHEESE'], ['Miguel Torres', 'ABUELITO CORN'], ['Gaby Torres', 'ABUELITO CORN']]) db.fiesta.push({ id: `dueno-${nombre.split(' ')[0].toLowerCase()}`, nombre, telefono: null, empresa, origen: 'crm', creada: ahora(), actualizada: ahora() })
+    for (let i = 1; i <= 18; i++) db.fiesta.push({ id: `banda-${i}`, nombre: `Banda ${i}`, telefono: null, empresa: 'BANDA', origen: 'crm', creada: ahora(), actualizada: ahora() })
+    db.mesasF = { mesas: 17, sillas: 8, nombres: { 1: 'Dueños' }, fijos: Object.fromEntries(['senen', 'marisol', 'gonzalo', 'miguel', 'gaby'].map((n) => [`dueno-${n}`, 1])) }
+    for (const [empresa, n] of [['MI SEMAGO', 26], ['ABUELITO CHEESE', 33], ['ABUELITO MEAT', 18], ['ABUELITO CORN', 15]]) {
       for (let i = 0; i < n; i++, k++) db.fiesta.push({ id: `fx${k}`, nombre: `${nom[k % nom.length]} ${ape[(k * 7) % ape.length]}`, telefono: null, empresa, origen: 'crm', creada: new Date(Date.now() - (500 - k) * 6e4).toISOString(), actualizada: ahora() })
     }
   }
@@ -1105,6 +1109,31 @@ export function crearMuestra() {
     async usos() {
       if (!perfil()) return []
       return copia(db.usos.filter((x) => x.quien === yo || tengo('vendedoras')).sort((a, b) => String(b.cuando).localeCompare(String(a.cuando))).slice(0, 500))
+    },
+    async mesasFiesta() {
+      if (!perfil() || vendedora()) return null
+      db.mesasF ??= { mesas: 17, sillas: 8, nombres: { 1: 'Dueños' }, fijos: {} }
+      return copia(db.mesasF)
+    },
+    async fijarMesas(lista) {
+      if (!(admin() || tengo('mesas'))) no('No tienes permiso para hacer eso')
+      db.mesasF ??= { mesas: 17, sillas: 8, nombres: {}, fijos: {} }
+      for (const x of lista) {
+        if (x.mesa) db.mesasF.fijos[x.asistente_id] = x.mesa
+        else delete db.mesasF.fijos[x.asistente_id]
+      }
+    },
+    async quitarTodasLasMesas() {
+      if (!(admin() || tengo('mesas'))) no('No tienes permiso para hacer eso')
+      db.mesasF.fijos = {}
+    },
+    async ajustesMesas({ mesas, sillas }) {
+      if (!(admin() || tengo('mesas'))) no('No tienes permiso para hacer eso')
+      Object.assign(db.mesasF, { mesas, sillas })
+    },
+    async nombrarMesa(numero, nombre) {
+      if (!(admin() || tengo('mesas'))) no('No tienes permiso para hacer eso')
+      db.mesasF.nombres[numero] = String(nombre || '').trim().slice(0, 40)
     },
     async verComo(id) {
       if (!dueno()) no('Solo el administrador principal')

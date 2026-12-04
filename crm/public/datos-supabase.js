@@ -42,7 +42,7 @@ const ok = ({ data, error }) => {
 // "Ver como" (solo Eduardo): la sesión de la otra persona vive solo en esa
 // pestaña (sessionStorage, con otro nombre), nunca pisa la suya, y en ese modo
 // la página solo lee: todo lo que guardaría algo se detiene antes de salir.
-const LECTURA = new Set(['sesion', 'empresas', 'gente', 'clientes', 'tareas', 'carpetas', 'biblioteca', 'catalogos', 'leads', 'plan', 'fiesta', 'fiestaEmpresas', 'anuncios', 'webLeads', 'contenidos', 'url', 'usuarios', 'bitacora', 'enlaces', 'mapaAbuelito', 'mapaPuntos', 'piezas', 'urlPieza', 'pedidosContenido', 'ranking', 'usos', 'salir'])
+const LECTURA = new Set(['sesion', 'empresas', 'gente', 'clientes', 'tareas', 'carpetas', 'biblioteca', 'catalogos', 'leads', 'plan', 'fiesta', 'fiestaEmpresas', 'anuncios', 'webLeads', 'contenidos', 'url', 'usuarios', 'bitacora', 'enlaces', 'mapaAbuelito', 'mapaPuntos', 'piezas', 'urlPieza', 'pedidosContenido', 'ranking', 'usos', 'mesasFiesta', 'salir'])
 const SIN_EFECTO = new Set(['anotar', 'anotarUso', 'anotarEntrada'])
 const SIN_ULTRON = new Set(['ultron', 'ultronVivo', 'transcribir'])
 export const CLAVE_VER_COMO = 'crm-ver-como'
@@ -512,6 +512,33 @@ export function crearSupabase({ url, anon }, { verComo = null } = {}) {
     async usos() {
       const r = await sb.from('pieza_usos').select('*').order('cuando', { ascending: false }).limit(500)
       return r.error ? [] : r.data
+    },
+    // Fiesta → Mesas: el acomodo guardado (null si falta el bloque de la base de datos).
+    async mesasFiesta() {
+      const [aj, nombres, asientos] = await Promise.all([
+        sb.from('fiesta_ajustes').select('mesas, sillas').eq('id', 1).maybeSingle(),
+        sb.from('fiesta_mesas').select('numero, nombre'),
+        sb.from('fiesta_asientos').select('asistente_id, mesa, actualizado'),
+      ])
+      if (aj.error || nombres.error || asientos.error) return null
+      return { mesas: aj.data?.mesas ?? 17, sillas: aj.data?.sillas ?? 8, nombres: Object.fromEntries(nombres.data.map((x) => [x.numero, x.nombre])), fijos: Object.fromEntries(asientos.data.map((x) => [x.asistente_id, x.mesa])) }
+    },
+    // Fija a varias personas en su mesa (mesa null = que el sistema la acomode).
+    async fijarMesas(lista) {
+      const poner = lista.filter((x) => x.mesa)
+      const quitar = lista.filter((x) => !x.mesa).map((x) => x.asistente_id)
+      if (poner.length) ok(await sb.from('fiesta_asientos').upsert(poner.map((x) => ({ asistente_id: x.asistente_id, mesa: x.mesa }))))
+      if (quitar.length) ok(await sb.from('fiesta_asientos').delete().in('asistente_id', quitar))
+    },
+    async quitarTodasLasMesas() {
+      ok(await sb.from('fiesta_asientos').delete().gte('mesa', 1))
+    },
+    async ajustesMesas({ mesas, sillas }) {
+      const filas = ok(await sb.from('fiesta_ajustes').update({ mesas, sillas, actualizado: new Date().toISOString() }).eq('id', 1).select('id'))
+      if (!filas.length) throw new Error('No tienes permiso para hacer eso')
+    },
+    async nombrarMesa(numero, nombre) {
+      ok(await sb.from('fiesta_mesas').upsert({ numero, nombre: String(nombre || '').trim().slice(0, 40) }))
     },
     // Solo el administrador principal: { nombre, access_token, refresh_token } de esa persona.
     async verComo(id) {

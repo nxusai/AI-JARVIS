@@ -1495,3 +1495,12 @@ body.ver-fondo { cursor: zoom-out; }
   .fiesta-cabeza .ayuda, .mesas-datos { text-shadow: none; }
   .mesas-datos input { width: 64px; }
 }
+.mesa-titulo { text-align: center; font: 700 13.5px var(--display); margin-bottom: 2px; }
+.mesa-titulo button { border: 0; background: none; font: inherit; cursor: pointer; color: #1c1917; padding: 2px 6px; border-radius: 8px; }
+.mesa-titulo button:hover { background: rgba(255, 255, 255, .9); }
+.mesa-nombre-svg { font: 700 10px var(--display); text-anchor: middle; fill: #92400e; }
+.mesa-tarjeta.pasada { border-color: #dc2626; }
+.mesa-nombres span { display: inline-flex; gap: 7px; align-items: center; padding: 2px 4px; font-size: 13.5px; }
+.mesas-elegir .btn.llena { opacity: .6; }
+.mesas-cambiar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.mesas-cambiar .btn i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }

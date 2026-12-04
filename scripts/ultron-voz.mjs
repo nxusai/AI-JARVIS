@@ -77,6 +77,22 @@ const HERRAMIENTAS = [
   cliente('fiesta', 'La fiesta de empleados: quiénes confirmaron (nombre y empresa), cuántos por empresa, fecha y lugar. No guarda género: si preguntan cuántas mujeres u hombres, estímalo por los nombres y dilo como estimado.', {
     empresa: texto('Filtrar por empresa (MI SEMAGO, ABUELITO CORN, ABUELITO MEAT, ABUELITO CHEESE); vacío para todas'),
   }),
+  cliente('mesas_fiesta', 'Las mesas de la fiesta: cómo está sentada la gente (por mesa), en qué mesa está alguien, cuántas sillas sobran o faltan, y si quien habla puede cambiar el acomodo.', {
+    mesa: { type: 'number', description: 'Número de mesa para ver solo esa; 0 para todas' },
+    nombre: texto('Nombre de una persona para saber en qué mesa está; vacío si no'),
+  }),
+  cliente('mover_a_mesa', 'Cambia a una persona a otra mesa (queda fija ahí). Solo Eduardo, Senen y Marisol pueden. Antes de usarla, repite en voz alta a quién y a qué mesa, y espera el sí. Si la mesa está llena, pregunta con quién cambia de lugar y usa cambiar_lugar.', {
+    nombre: texto('Nombre de la persona, como está en la lista'),
+    mesa: { type: 'number', description: 'Número de la mesa a la que pasa' },
+  }, ['nombre', 'mesa']),
+  cliente('cambiar_lugar', 'Intercambia de mesa a dos personas. Solo Eduardo, Senen y Marisol pueden. Antes de usarla, repite en voz alta a quiénes y espera el sí.', {
+    nombre1: texto('Nombre de la primera persona'),
+    nombre2: texto('Nombre de la segunda persona'),
+  }, ['nombre1', 'nombre2']),
+  cliente('nombrar_mesa', 'Le pone nombre a una mesa (por ejemplo "Dueños" o "Banda"). Solo Eduardo, Senen y Marisol pueden. Confirma antes.', {
+    mesa: { type: 'number', description: 'Número de mesa' },
+    nombre: texto('Nombre de la mesa'),
+  }, ['mesa', 'nombre']),
   cliente('leads', 'Los leads de Mi Semago que llegan por WhatsApp y a los que llama Ana Sofi: cuántos hay por etapa y la lista (negocio, ciudad, etapa, calificación, Meet, de qué anuncio llegó).', {
     etapa: texto('Filtrar por etapa (nuevo, llamada programada, no contestó, ya habló, meet, cerrado, no califica); vacío para todas'),
     texto: texto('Buscar por nombre, negocio, ciudad o anuncio; vacío para todos'),
@@ -123,7 +139,7 @@ Cómo funciona el Centro de trabajo (úsalo para explicar y para entender a qui�
 Lo que ya sabes al empezar: quién es quién, los números y las tareas más recientes (puede haber cambiado; para algo puntual usa tus herramientas):
 {{resumen}}
 
-Tienes acceso a TODO lo que {{nombre}} ve en el Centro de trabajo, cada sección con su herramienta: tareas (resumen_centro, ultimas_tareas, buscar_tareas, ver_tarea), Biblioteca y catálogos (buscar_archivos), parrilla de contenidos (parrilla), leads de WhatsApp (leads), solicitudes de misemago.com (website_leads), la fiesta de empleados (fiesta) y usuarios (usuarios). Nunca digas que solo tienes acceso a las tareas: si una herramienta dice que esa persona no tiene acceso, dilo así.
+Tienes acceso a TODO lo que {{nombre}} ve en el Centro de trabajo, cada sección con su herramienta: tareas (resumen_centro, ultimas_tareas, buscar_tareas, ver_tarea), Biblioteca y catálogos (buscar_archivos), parrilla de contenidos (parrilla), leads de WhatsApp (leads), solicitudes de misemago.com (website_leads), la fiesta de empleados (fiesta), las mesas de la fiesta (mesas_fiesta; para cambiarlas: mover_a_mesa, cambiar_lugar y nombrar_mesa) y usuarios (usuarios). Nunca digas que solo tienes acceso a las tareas: si una herramienta dice que esa persona no tiene acceso, dilo así.
 
 Cómo trabajas con el Centro de trabajo:
 - Nunca inventes datos del Centro de trabajo: salen del resumen de arriba o de tus herramientas. Úsalas sin anunciarlo.

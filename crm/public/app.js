@@ -664,7 +664,7 @@ const ACCESOS = [
   { k: 'webs', marca: 'mi-semago', ico: '🌐', titulo: 'Website Mi Semago', enlace: 'web_semago' },
   { k: 'contenido', o: 'vendedoras', marca: '', ico: '📣', titulo: 'Contenido para vender', sub: 'El material de las vendedoras y quién lo usa', vista: 'contenido' },
 ]
-const NOMBRE_ACCESO = { abuelito_go: 'Abuelito GO', inv_abuelito: 'Inventario El Abuelito', inv_semago: 'Inventario Mi Semago', etiquetas: 'Etiquetas Zebra', mapa: 'Mapa', webs: 'Websites', contenido: 'Contenido para vender (subir y ver)', vendedoras: 'Vendedoras: ranking e historial' }
+const NOMBRE_ACCESO = { mesas: 'Fiesta: editar las mesas', abuelito_go: 'Abuelito GO', inv_abuelito: 'Inventario El Abuelito', inv_semago: 'Inventario Mi Semago', etiquetas: 'Etiquetas Zebra', mapa: 'Mapa', webs: 'Websites', contenido: 'Contenido para vender (subir y ver)', vendedoras: 'Vendedoras: ranking e historial' }
 const NOMBRE_ENLACE = { abuelito_go: 'Abuelito GO', inv_semago: 'Inventario Mi Semago', etiquetas: 'Etiquetas Zebra (link de la carpeta o del programa)', web_semago: 'Website Mi Semago', web_abuelito: 'Website El Abuelito' }
 const hostDe = (u) => {
   try {
@@ -1103,7 +1103,7 @@ function resumenParaUltron() {
         catalogos: `${S.catalogos.filter((x) => x.vigente !== false).length} catálogos`,
         leads: `${(S.leads ?? []).length} leads de WhatsApp`,
         web: `${(S.web ?? []).length} solicitudes de misemago.com`,
-        fiesta: S.fiesta === null ? 'sin datos' : `${(S.fiesta ?? []).length} confirmados a la fiesta del 4 de diciembre`,
+        fiesta: S.fiesta === null ? 'sin datos' : `${(S.fiesta ?? []).length} invitados a la fiesta del 4 de diciembre (las mesas: herramienta mesas_fiesta; para cambiarlas, mover_a_mesa, cambiar_lugar y nombrar_mesa)`,
         usuarios: `${(S.usuarios ?? []).filter((u) => !u.eliminado).length} usuarios`,
         bitacora: 'historial de cambios',
       }[v]
@@ -1144,6 +1144,8 @@ function herramientasUltron() {
   const archivoLinea = (a) => `id ${a.id}: ${a.nombre}${a.empresa_id ? ` (${empresa(a.empresa_id).nombre})` : ''}`
   return {
     __linea: linea,
+    // Las mesas de la fiesta: ver, mover gente, cambiar lugares y nombrar mesas.
+    ...Mesas.herramientas(),
     resumen_centro: () => {
       const base = S.tareas
       const cuenta = HOJAS.map((x) => {
@@ -3565,6 +3567,7 @@ export async function iniciar(datos, { muestra = false, verComo = false } = {}) 
     cerrarVentana,
     ocupado,
     preguntar,
+    pedirTexto,
     elegirArchivos,
     opcionesEmpresa,
     fecha,
