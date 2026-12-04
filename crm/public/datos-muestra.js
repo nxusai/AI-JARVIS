@@ -100,6 +100,15 @@ export function crearMuestra() {
     { id: 'f4', nombre: 'Luis Ramírez', telefono: '8625550199', empresa: 'ABUELITO CORN', creada: ahora(), actualizada: ahora() },
   ] }
   {
+    // Más invitados de ejemplo para la fiesta (para probar el acomodo de mesas).
+    const nom = ['Ana', 'Luis', 'María', 'José', 'Carmen', 'Pedro', 'Rosa', 'Juan', 'Elena', 'Carlos', 'Sofía', 'Miguel', 'Lucía', 'Jorge', 'Paola', 'Raúl']
+    const ape = ['García', 'López', 'Pérez', 'Torres', 'Ramírez', 'Cruz', 'Flores', 'Reyes', 'Morales', 'Ortiz']
+    let k = 0
+    for (const [empresa, n] of [['MI SEMAGO', 30], ['ABUELITO CHEESE', 38], ['ABUELITO MEAT', 21], ['ABUELITO CORN', 18]]) {
+      for (let i = 0; i < n; i++, k++) db.fiesta.push({ id: `fx${k}`, nombre: `${nom[k % nom.length]} ${ape[(k * 7) % ape.length]}`, telefono: null, empresa, origen: 'crm', creada: new Date(Date.now() - (500 - k) * 6e4).toISOString(), actualizada: ahora() })
+    }
+  }
+  {
     // Leads de ejemplo, en varias etapas (los trae ManyChat; los llama Ana Sofi).
     const en = (dias, hora = 10) => {
       const x = new Date()

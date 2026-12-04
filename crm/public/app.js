@@ -66,6 +66,7 @@ import { desmontarUltron, montarUltron } from './ultron.js'
 import { descargar, excel } from './excel.js'
 import * as Vender from './vender.js'
 import * as Mapa from './mapa.js'
+import * as Mesas from './mesas.js'
 
 let D // los datos
 let MUESTRA = false
@@ -938,6 +939,7 @@ function invitadosFiltrados() {
 }
 
 function vistaFiesta() {
+  if (S.fiestaMesas && S.fiesta) return Mesas.vista()
   if (S.fiesta === null) return '<div class="vacio-msg">Falta actualizar la base de datos para ver la fiesta: corre el esquema en Supabase (SQL Editor → Run).</div>'
   const todos = S.fiesta
   const lista = invitadosFiltrados()
@@ -949,6 +951,7 @@ function vistaFiesta() {
       <div class="fiesta-botones">
         <a class="btn chico" href="/fiesta/" target="_blank" rel="noopener">Ver invitación ↗</a>
         <button class="btn chico" data-accion="copiar-fiesta">🔗 Copiar enlace</button>
+        <button class="btn chico principal" data-mesas="abrir" ${todos.length ? '' : 'disabled'} title="Acomodar a los invitados en las mesas, por empresa">🪑 Acomodar mesas</button>
         <button class="btn chico" data-accion="excel-fiesta" ${todos.length ? '' : 'disabled'} title="Un Excel con una hoja de todos y una hoja por empresa">⬇️ Exportar Excel</button>
         ${esAdmin() ? `<button class="btn chico principal" data-accion="agregar-invitado">+ Agregar invitado</button><button class="btn chico" data-accion="agregar-empresa-fiesta">+ Agregar empresa</button>` : ''}
       </div>
@@ -3581,6 +3584,7 @@ export async function iniciar(datos, { muestra = false, verComo = false } = {}) 
   }
   Vender.montar(herramientas)
   Mapa.montar(herramientas)
+  Mesas.montar(herramientas)
   // En la muestra, para revisar lo que lee Ultron: window.__ultron()
   if (MUESTRA) Object.assign(window, { __ultron: () => resumenParaUltron(), __ultronH: () => herramientasUltron() })
   document.addEventListener('click', alClic)

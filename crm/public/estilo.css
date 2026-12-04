@@ -1465,3 +1465,33 @@ body.ver-fondo { cursor: zoom-out; }
 }
 .mapa-color { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; }
 .mapa-malla { stroke: rgba(11, 18, 48, .55); }
+
+/* Fiesta → Mesas */
+.mesas-datos { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 6px 0 10px; }
+.mesas-datos label { display: inline-flex; gap: 6px; align-items: center; font-weight: 600; font-size: 13.5px; }
+.mesas-datos input { width: 70px; padding: 6px 8px; border-radius: 10px; border: 1px solid rgba(28, 25, 23, .2); background: rgba(255, 255, 255, .8); }
+.mesas-leyenda { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.mesas-leyenda span { display: inline-flex; gap: 7px; align-items: center; padding: 5px 12px; border-radius: 999px; background: rgba(255, 255, 255, .75); font: 600 13px var(--display); }
+.mesas-leyenda i, .mesa-nombres i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+.mesas-rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.mesa-tarjeta { background: linear-gradient(160deg, rgba(255, 255, 255, .85), rgba(255, 255, 255, .6)); border: 1px solid rgba(255, 255, 255, .95); border-radius: 20px; padding: 10px 12px 12px; box-shadow: 0 8px 22px rgba(20, 16, 40, .12); }
+.mesa-tarjeta.libre { opacity: .6; }
+.mesa-svg { width: 150px; display: block; margin: 0 auto; }
+.mesa-cubierta { fill: #fffaf3; stroke: #c9a46a; stroke-width: 2.5; }
+.mesa-num { font: 800 28px var(--display); text-anchor: middle; fill: #1c1917; }
+.mesa-cupo { font: 600 11px var(--cuerpo); text-anchor: middle; fill: #78716c; }
+.silla-n { font: 700 9px var(--cuerpo); text-anchor: middle; fill: #fff; pointer-events: none; }
+.mesa-nombres { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 1px; }
+.mesa-nombres button { border: 0; background: none; padding: 2px 4px; border-radius: 8px; display: inline-flex; gap: 7px; align-items: center; cursor: pointer; text-align: left; font-size: 13.5px; color: #1c1917; }
+.mesa-nombres button:hover { background: rgba(255, 255, 255, .9); }
+.mesa-nombres em { font-style: normal; font-size: 11px; }
+.mesas-elegir { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.mesas-elegir .btn { flex-direction: column; gap: 0; line-height: 1.2; }
+.mesas-elegir small { font-size: 11px; opacity: .75; }
+@media (max-width: 760px) { .mesas-rejilla { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .mesa-svg { width: 120px; } .mesa-nombres { font-size: 12.5px; padding-left: 16px; } }
+@media (max-width: 760px) {
+  .fiesta-cabeza, .mesas-datos { background: linear-gradient(160deg, rgba(255, 255, 255, .86), rgba(255, 255, 255, .66)); border: 1px solid rgba(255, 255, 255, .9);
+    border-radius: 20px; padding: 12px 14px; box-shadow: 0 8px 22px rgba(20, 16, 40, .14); margin-bottom: 10px; }
+  .fiesta-cabeza .ayuda, .mesas-datos { text-shadow: none; }
+  .mesas-datos input { width: 64px; }
+}
