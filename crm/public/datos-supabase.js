@@ -297,6 +297,10 @@ export function crearSupabase({ url, anon }, { verComo = null } = {}) {
     async borrarInvitado(id) {
       ok(await sb.from('fiesta_asistentes').delete().eq('id', id))
     },
+    async editarInvitado(id, { nombre, telefono, empresa }) {
+      const filas = ok(await sb.from('fiesta_asistentes').update({ nombre, telefono: telefono || null, empresa }).eq('id', id).select('id'))
+      if (!filas.length) throw new Error('No tienes permiso para hacer eso')
+    },
     // Anuncios de Mi Semago: Meta (solo lectura) + fotos semanales + lo aprendido. Solo el creador del sistema.
     async anuncios() {
       return funcion('anuncios', {})

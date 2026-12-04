@@ -699,6 +699,13 @@ export function crearMuestra() {
       db.fiesta.unshift({ id: uid(), nombre: String(nombre).trim(), telefono: telefono || null, empresa, origen: 'crm', agregado_por: yo, creada: ahora(), actualizada: ahora() })
       anota('creó', 'fiesta_asistentes', db.fiesta[0].id)
     },
+    async editarInvitado(id, { nombre, telefono, empresa }) {
+      await espera()
+      if (!(admin() || tengo('mesas'))) no('No tienes permiso para hacer eso')
+      if (telefono && db.fiesta.some((x) => x.telefono === telefono && x.id !== id)) no('Ese teléfono ya lo tiene otra persona de la lista')
+      Object.assign(db.fiesta.find((x) => x.id === id), { nombre: String(nombre).trim(), telefono: telefono || null, empresa: String(empresa).toUpperCase(), actualizada: ahora() })
+      anota('cambió', 'fiesta_asistentes', id)
+    },
     async borrarInvitado(id) {
       if (!admin()) no('Solo el admin borra')
       db.fiesta = db.fiesta.filter((x) => x.id !== id)

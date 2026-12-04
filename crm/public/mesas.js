@@ -315,6 +315,7 @@ function mover(id) {
        .map((m) => `<button class="btn ${m === actual ? 'principal' : ''} ${m.invitados.length >= p.g.sillas && m !== actual ? 'llena' : ''}" data-mesas-a="${m.numero}" data-mesas-quien="${id}">${m.numero}${m.nombre ? ` · ${h(m.nombre)}` : ''}<small>${m.invitados.length}/${p.g.sillas}${m.invitados.length >= p.g.sillas && m !== actual ? ' llena' : ''}</small></button>`)
        .join('')}</div>
      <div id="mesas-cambio"></div>
+     <button class="btn chico" style="margin-top:12px" data-mesas-editar="${id}">✏️ Editar nombre o empresa</button>
      ${p.g.fijos[id] ? `<button class="btn chico" style="margin-top:12px" data-mesas-soltar="${id}">Quitarle la mesa fija (que el sistema lo acomode)</button>` : ''}`,
     { chica: true },
   )
@@ -365,7 +366,7 @@ export async function nombrar(numero, nombre) {
 }
 
 async function alClic(e) {
-  const b = e.target.closest('[data-mesas], [data-mesas-mover], [data-mesas-a], [data-mesas-cambiar], [data-mesas-soltar], [data-mesas-nombre]')
+  const b = e.target.closest('[data-mesas], [data-mesas-editar], [data-mesas-mover], [data-mesas-a], [data-mesas-cambiar], [data-mesas-soltar], [data-mesas-nombre]')
   if (!b || !c) return
   const d = b.dataset
   try {
@@ -399,6 +400,7 @@ async function alClic(e) {
       else alNavegador()
       return c.pintarVista()
     }
+    if (d.mesasEditar) return c.editarInvitado(d.mesasEditar)
     if (d.mesasMover) return mover(d.mesasMover)
     if (d.mesasA) {
       const r = await moverA(d.mesasQuien, Number(d.mesasA))

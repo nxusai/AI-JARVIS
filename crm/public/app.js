@@ -970,11 +970,11 @@ function vistaFiesta() {
         : !lista.length
           ? '<div class="vacio-msg">Nadie coincide con esa búsqueda.</div>'
           : `<div class="tabla-envoltura"><table class="tabla">
-      <thead><tr><th>#</th><th>Nombre</th><th>Teléfono</th><th>Empresa</th><th>Confirmó</th>${esAdmin() ? '<th></th>' : ''}</tr></thead>
+      <thead><tr><th>#</th><th>Nombre</th><th>Teléfono</th><th>Empresa</th><th>Confirmó</th>${editoFiesta() ? '<th></th>' : ''}</tr></thead>
       <tbody>${lista
         .map(
           (x, i) => `<tr><td>${lista.length - i}</td><td><b>${h(x.nombre)}</b>${x.origen === 'crm' ? ' <span class="chip" title="Lo agregó el administrador">agregado a mano</span>' : ''}</td><td>${x.telefono ? `<a href="tel:${h(x.telefono)}">${h(telBonito(x.telefono))}</a>` : '<span class="ayuda">—</span>'}</td><td><span class="chip">${h(x.empresa)}</span></td><td>${fecha(x.actualizada || x.creada, true)}</td>${
-            esAdmin() ? `<td><button class="btn chico peligro" data-borrar-invitado="${x.id}" title="Borrar">✕</button></td>` : ''
+            editoFiesta() ? `<td style="white-space:nowrap"><button class="btn chico" data-editar-invitado="${x.id}" title="Cambiar nombre, teléfono o empresa">✏️ Editar</button>${esAdmin() ? ` <button class="btn chico peligro" data-borrar-invitado="${x.id}" title="Borrar">✕</button>` : ''}</td>` : ''
           }</tr>`,
         )
         .join('')}</tbody></table></div>`
@@ -995,6 +995,44 @@ function excelFiesta() {
       .map(({ e, l }) => ({ nombre: e, filas: [['#', 'Nombre', 'Teléfono', 'Cómo llegó', 'Fecha'], ...l.map((x, i) => fila(x, i, false))] })),
   ]
   descargar(excel(hojas), `fiesta-invitados-${new Date().toLocaleDateString('en-CA')}.xlsx`)
+}
+
+/** Quién corrige la lista de la fiesta: el admin y quien organiza las mesas (Senen y Marisol). */
+const editoFiesta = () => esAdmin() || tengo('mesas')
+
+/** ✏️ Editar invitado: nombre, teléfono y empresa. */
+function formEditarInvitado(id) {
+  const x = (S.fiesta || []).find((v) => v.id === id)
+  if (!x) return
+  abrirVentana(
+    `Editar a ${h(x.nombre)}`,
+    `<form id="form-editar-invitado">
+      <div class="campo"><label for="ei-nombre">Nombre</label><input id="ei-nombre" type="text" maxlength="80" required value="${h(x.nombre)}" autocomplete="off"></div>
+      <div class="campo"><label for="ei-tel">Teléfono (opcional)</label><input id="ei-tel" type="tel" inputmode="tel" maxlength="20" value="${h(x.telefono || '')}" placeholder="10 dígitos"></div>
+      <div class="campo"><label for="ei-empresa">Empresa</label><select id="ei-empresa">${empresasFiesta().map((e) => `<option ${e === x.empresa ? 'selected' : ''}>${h(e)}</option>`).join('')}</select>
+        ${esAdmin() ? '<span class="ayuda">¿No está la empresa? Ciérralo y toca “+ Agregar empresa”.</span>' : ''}</div>
+      <button class="btn principal grande" style="width:100%" data-ocupado="Guardando…">Guardar</button>
+    </form>`,
+    { chica: true },
+  )
+  $('#form-editar-invitado').addEventListener('submit', async (e) => {
+    e.preventDefault()
+    const nombre = $('#ei-nombre').value.replace(/\s+/g, ' ').trim()
+    let tel = $('#ei-tel').value.replace(/\D/g, '')
+    if (tel.length === 11 && tel.startsWith('1')) tel = tel.slice(1)
+    if (nombre.length < 2) return avisar('Escribe el nombre', true)
+    if (tel && (tel.length < 10 || tel.length > 15)) return avisar('El teléfono va a 10 dígitos (o déjalo vacío)', true)
+    await ocupado(e.submitter, async () => {
+      try {
+        await D.editarInvitado(x.id, { nombre, telefono: tel || null, empresa: $('#ei-empresa').value })
+        cerrarVentana()
+        avisar('Guardado')
+        await recargar()
+      } catch (err) {
+        falla(/duplicate|unique/i.test(err.message) ? new Error('Ese teléfono ya lo tiene otra persona de la lista') : /permiso|row-level/i.test(err.message) ? new Error('No tienes permiso para editar la lista (o falta correr el bloque nuevo de la base de datos).') : err)
+      }
+    })
+  })
 }
 
 function formInvitado() {
@@ -3301,6 +3339,7 @@ async function alClic(e) {
       pintarVista()
       return
     }
+    if (d.editarInvitado) return formEditarInvitado(d.editarInvitado)
     if (d.borrarInvitado) {
       const x = S.fiesta.find((v) => v.id === d.borrarInvitado)
       if (!x || !(await preguntar('Borrar confirmación', `¿Borrar a ${x.nombre} de la lista de la fiesta?`, { boton: 'Borrar', peligro: true }))) return
@@ -3568,6 +3607,7 @@ export async function iniciar(datos, { muestra = false, verComo = false } = {}) 
     ocupado,
     preguntar,
     pedirTexto,
+    editarInvitado: (id) => formEditarInvitado(id),
     elegirArchivos,
     opcionesEmpresa,
     fecha,
