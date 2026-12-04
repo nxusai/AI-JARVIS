@@ -46,8 +46,8 @@ const VENDEDORAS = [
 ]
 // Accesos de ejemplo (Usuarios → Accesos).
 const ACCESOS = {
-  'u-senen': ['abuelito_go', 'inv_abuelito', 'inv_semago', 'etiquetas', 'mapa', 'webs', 'contenido', 'vendedoras', 'mesas'],
-  'u-marisol': ['mesas'],
+  'u-senen': ['abuelito_go', 'inv_abuelito', 'inv_semago', 'etiquetas', 'mapa', 'webs', 'contenido', 'vendedoras', 'mesas', 'fiesta_editar', 'fiesta_agregar'],
+  'u-marisol': ['mesas', 'fiesta_editar'],
   'u-gerardo': ['abuelito_go', 'mapa', 'webs'],
   'u-equipo1': ['contenido', 'mapa'],
 }
@@ -685,7 +685,7 @@ export function crearMuestra() {
     },
     async agregarEmpresaFiesta(nombre) {
       await espera()
-      if (!admin()) no('Solo el admin agrega empresas')
+      if (!(admin() || tengo('fiesta_agregar'))) no('No tienes permiso para agregar empresas')
       const n = String(nombre).trim().replace(/\s+/g, ' ').toUpperCase()
       if (n.length < 2) no('Escribe el nombre de la empresa')
       db.fiestaEmpresas ??= ['MI SEMAGO', 'ABUELITO CORN', 'ABUELITO MEAT', 'ABUELITO CHEESE']
@@ -694,14 +694,14 @@ export function crearMuestra() {
     },
     async agregarInvitado({ nombre, telefono, empresa }) {
       await espera()
-      if (!admin()) no('Solo el admin agrega invitados')
+      if (!(admin() || tengo('fiesta_agregar'))) no('No tienes permiso para agregar invitados')
       if (telefono && db.fiesta.some((x) => x.telefono === telefono)) no('Ese teléfono ya está en la lista')
       db.fiesta.unshift({ id: uid(), nombre: String(nombre).trim(), telefono: telefono || null, empresa, origen: 'crm', agregado_por: yo, creada: ahora(), actualizada: ahora() })
       anota('creó', 'fiesta_asistentes', db.fiesta[0].id)
     },
     async editarInvitado(id, { nombre, telefono, empresa }) {
       await espera()
-      if (!(admin() || tengo('mesas'))) no('No tienes permiso para hacer eso')
+      if (!(admin() || tengo('fiesta_editar'))) no('No tienes permiso para hacer eso')
       if (telefono && db.fiesta.some((x) => x.telefono === telefono && x.id !== id)) no('Ese teléfono ya lo tiene otra persona de la lista')
       Object.assign(db.fiesta.find((x) => x.id === id), { nombre: String(nombre).trim(), telefono: telefono || null, empresa: String(empresa).toUpperCase(), actualizada: ahora() })
       anota('cambió', 'fiesta_asistentes', id)

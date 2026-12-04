@@ -25,7 +25,43 @@ export function montar(herramientas) {
   c = herramientas
   document.addEventListener('click', alClic)
   document.addEventListener('change', alCambiar)
+  // Arrastrar (en la computadora): un nombre a otra mesa, o encima de otra persona para cambiarlos.
+  document.addEventListener('dragstart', (e) => {
+    const n = e.target.closest?.('[data-mesas-mover]')
+    if (!n || !puedoEditar()) return
+    e.dataTransfer.setData('text/plain', n.dataset.mesasMover)
+    e.dataTransfer.effectAllowed = 'move'
+    n.classList.add('arrastrando')
+  })
+  document.addEventListener('dragend', () => document.querySelectorAll('.arrastrando, .mesa-sobre').forEach((x) => x.classList.remove('arrastrando', 'mesa-sobre')))
+  document.addEventListener('dragover', (e) => {
+    const t = e.target.closest?.('[data-mesa-num]')
+    if (!t || !puedoEditar()) return
+    e.preventDefault()
+    document.querySelectorAll('.mesa-sobre').forEach((x) => x !== t && x.classList.remove('mesa-sobre'))
+    t.classList.add('mesa-sobre')
+  })
+  document.addEventListener('drop', async (e) => {
+    const t = e.target.closest?.('[data-mesa-num]')
+    if (!t || !puedoEditar()) return
+    e.preventDefault()
+    t.classList.remove('mesa-sobre')
+    const id = e.dataTransfer.getData('text/plain')
+    if (!id) return
+    const sobre = e.target.closest('[data-mesas-mover]')?.dataset.mesasMover
+    try {
+      if (sobre && sobre !== id) return confirmarCambio(id, sobre)
+      await llevarA(id, Number(t.dataset.mesaNum), { arrastrado: true })
+    } catch (err) {
+      c.falla(err)
+    }
+  })
 }
+
+// -- deshacer ------------------------------------------------------------------------
+// Cada cambio guarda cómo estaban las personas que tocó; "↶ Deshacer" lo regresa.
+const pila = []
+const nombreDe = (id) => (S().fiesta || []).find((x) => x.id === id)?.nombre ?? 'alguien'
 
 const S = () => c.S
 const D = () => c.D()
@@ -62,7 +98,9 @@ export async function cargar(forzar = false) {
 }
 
 /** Guarda cambios: [{ asistente_id, mesa|null }]. */
-async function fijar(lista) {
+async function fijar(lista, que = '') {
+  if (que !== null) pila.push({ que: que || 'último cambio', antes: lista.map((x) => ({ asistente_id: x.asistente_id, mesa: guardado.fijos[x.asistente_id] ?? null })) })
+  if (pila.length > 30) pila.shift()
   for (const x of lista) {
     if (x.mesa) guardado.fijos[x.asistente_id] = x.mesa
     else delete guardado.fijos[x.asistente_id]
@@ -183,12 +221,13 @@ export function vista() {
   const fijos = Object.keys(p.g.fijos).length
   return `
     <div class="fiesta-cabeza">
-      <div><h2>🪑 Mesas de la fiesta</h2><p class="ayuda">${EVENTO}. Cada empresa se sienta junta; a quien se le pone mesa a mano se queda ahí (📌).${editar ? ' Toca un nombre para moverlo o cambiarlo de lugar, y el nombre de una mesa para ponerle nombre.' : ' Lo editan Eduardo, Senen y Marisol.'}${enBase ? '' : ' <b>Ojo: estos cambios se guardan solo en este navegador (falta el bloque de la base de datos).</b>'}</p></div>
+      <div><h2>🪑 Mesas de la fiesta</h2><p class="ayuda">${EVENTO}. Cada empresa se sienta junta; a quien se le pone mesa a mano se queda ahí (📌).${editar ? ' Toca un nombre para moverlo (o arrástralo a otra mesa en la computadora). Si la mesa está llena, te pregunto a quién pasamos a su lugar. Toca el nombre de una mesa para ponerle nombre.' : ' Lo editan Eduardo, Senen y Marisol.'}${enBase ? '' : ' <b>Ojo: estos cambios se guardan solo en este navegador (falta el bloque de la base de datos).</b>'}</p></div>
       <div class="fiesta-botones">
         <button class="btn chico" data-mesas="volver">← Lista de invitados</button>
         <button class="btn chico principal" data-mesas="imprimir">🖨️ Imprimir</button>
         <button class="btn chico" data-mesas="excel">⬇️ Excel</button>
         <button class="btn chico" data-mesas="actualizar">↻ Actualizar</button>
+        ${editar && pila.length ? `<button class="btn chico" data-mesas="deshacer" title="Regresa: ${h(pila.at(-1).que)}">↶ Deshacer</button>` : ''}
         ${editar ? `<button class="btn chico" data-mesas="fijar-todo" title="Que ya nadie se mueva aunque se agregue gente">📌 Fijar este acomodo</button>${fijos ? '<button class="btn chico peligro" data-mesas="reiniciar">↺ Acomodo automático</button>' : ''}` : ''}
       </div>
     </div>
@@ -210,10 +249,10 @@ export function vista() {
         ? '<div class="vacio-msg">Todavía no hay invitados en la lista.</div>'
         : `<div class="mesas-rejilla">${p.mesas
             .map(
-              (m) => `<div class="mesa-tarjeta ${m.invitados.length ? '' : 'libre'} ${m.invitados.length > p.g.sillas ? 'pasada' : ''}">
+              (m) => `<div class="mesa-tarjeta ${m.invitados.length ? '' : 'libre'} ${m.invitados.length > p.g.sillas ? 'pasada' : ''}" data-mesa-num="${m.numero}">
         <div class="mesa-titulo">${editar ? `<button data-mesas-nombre="${m.numero}" title="Ponerle nombre">${h(tituloMesa(m))} ✏️</button>` : h(tituloMesa(m))}</div>
         ${dibujoMesa(m, p.g.sillas, p.color)}
-        <ol class="mesa-nombres">${m.invitados.map((x) => `<li>${editar ? `<button data-mesas-mover="${x.id}">` : '<span>'}<i style="background:${p.color[x.empresa]}"></i>${h(x.nombre)}${x.fijo ? ' <em>📌</em>' : ''}${editar ? '</button>' : '</span>'}</li>`).join('') || '<li class="ayuda">Mesa libre</li>'}</ol>
+        <ol class="mesa-nombres">${m.invitados.map((x) => `<li>${editar ? `<button data-mesas-mover="${x.id}" draggable="true">` : '<span>'}<i style="background:${p.color[x.empresa]}"></i>${h(x.nombre)}${x.fijo ? ' <em>📌</em>' : ''}${editar ? '</button>' : '</span>'}</li>`).join('') || '<li class="ayuda">Mesa libre</li>'}</ol>
       </div>`,
             )
             .join('')}</div>`
@@ -303,32 +342,104 @@ function imprimir() {
 
 // -- editar ------------------------------------------------------------------------
 
+const mesaDe = (p, id) => p.mesas.find((m) => m.invitados.some((y) => y.id === id))
+const punto = (p, x) => `<i style="background:${p.color[x.empresa]}"></i>`
+
+/** Paso 1: ¿a qué mesa lo pasamos? */
 function mover(id) {
   const p = plan()
   const x = p.invitados.find((y) => y.id === id)
   if (!x) return
-  const actual = p.mesas.find((m) => m.invitados.some((y) => y.id === id))
+  const actual = mesaDe(p, id)
   c.abrirVentana(
     `Mover a ${h(x.nombre)}`,
-    `<p class="ayuda" style="margin-top:0">${h(x.empresa)} · ahora en la <b>${actual ? h(tituloMesa(actual)) : 'ninguna mesa'}</b>${p.g.fijos[id] ? ' 📌 (fijo)' : ''}. Elige su mesa nueva; si está llena, elige con quién cambia de lugar.</p>
+    `<div id="mesas-paso">
+     <p class="mesas-guia">${punto(p, x)}<b>${h(x.nombre)}</b> · ${h(x.empresa)}<br>Está en la <b>${actual ? h(tituloMesa(actual)) : 'ninguna mesa'}</b>${p.g.fijos[id] ? ' 📌' : ''}. <b>¿A qué mesa lo pasamos?</b></p>
      <div class="mesas-elegir">${p.mesas
-       .map((m) => `<button class="btn ${m === actual ? 'principal' : ''} ${m.invitados.length >= p.g.sillas && m !== actual ? 'llena' : ''}" data-mesas-a="${m.numero}" data-mesas-quien="${id}">${m.numero}${m.nombre ? ` · ${h(m.nombre)}` : ''}<small>${m.invitados.length}/${p.g.sillas}${m.invitados.length >= p.g.sillas && m !== actual ? ' llena' : ''}</small></button>`)
+       .map((m) => {
+         const llena = m.invitados.length >= p.g.sillas && m !== actual
+         return `<button class="btn ${m === actual ? 'principal' : ''} ${llena ? 'llena' : 'con-lugar'}" data-mesas-a="${m.numero}" data-mesas-quien="${id}" ${m === actual ? 'disabled' : ''}>${m.numero}${m.nombre ? ` · ${h(m.nombre)}` : ''}<small>${m === actual ? 'aquí está' : llena ? 'llena' : `${p.g.sillas - m.invitados.length} libre${p.g.sillas - m.invitados.length === 1 ? '' : 's'}`}</small></button>`
+       })
        .join('')}</div>
-     <div id="mesas-cambio"></div>
-     <button class="btn chico" style="margin-top:12px" data-mesas-editar="${id}">✏️ Editar nombre o empresa</button>
-     ${p.g.fijos[id] ? `<button class="btn chico" style="margin-top:12px" data-mesas-soltar="${id}">Quitarle la mesa fija (que el sistema lo acomode)</button>` : ''}`,
+     <p class="ayuda">Las mesas en gris están llenas: si eliges una, te pregunto a quién pasamos a su lugar.</p>
+     <div class="v-botones"><button class="btn chico" data-mesas-editar="${id}">✏️ Editar nombre o empresa</button>
+     ${p.g.fijos[id] ? `<button class="btn chico" data-mesas-soltar="${id}">Que el sistema lo acomode</button>` : ''}</div>
+    </div>`,
     { chica: true },
   )
 }
 
-function elegirCambio(id, numero) {
+/** Paso 2 (mesa llena): ¿a quién quitamos de esa mesa para pasarlo a la mesa de donde viene? */
+function mesaLlena(id, numero) {
   const p = plan()
+  const x = p.invitados.find((y) => y.id === id)
   const m = p.mesas[numero - 1]
-  const caja = document.getElementById('mesas-cambio')
-  if (!caja || !m) return
-  caja.innerHTML = `<div class="etiqueta" style="margin-top:12px">La ${h(tituloMesa(m))} está llena. ¿Con quién cambia de lugar?</div><div class="mesas-cambiar">${m.invitados
-    .map((y) => `<button class="btn chico" data-mesas-cambiar="${y.id}" data-mesas-quien="${id}"><i style="background:${p.color[y.empresa]}"></i>${h(y.nombre)}</button>`)
-    .join('')}</div>`
+  const actual = mesaDe(p, id)
+  const caja = document.getElementById('mesas-paso')
+  if (!x || !m) return
+  if (!caja) return mover(id), mesaLlena(id, numero)
+  const libres = p.mesas.filter((y) => y !== actual && y.invitados.length < p.g.sillas)
+  caja.innerHTML = `
+    <p class="mesas-guia">La <b>${h(tituloMesa(m))}</b> está llena (${m.invitados.length}/${p.g.sillas}).<br>
+    ${actual ? `<b>¿A quién quitamos de la Mesa ${m.numero} para pasarlo a la ${h(tituloMesa(actual))}</b>, donde estaba ${h(x.nombre)}?` : `${h(x.nombre)} no tiene mesa, así que no hay a dónde pasar a otra persona: elige una mesa con lugar.`}</p>
+    ${actual ? `<div class="mesas-cambiar">${m.invitados.map((y) => `<button class="btn" data-mesas-confirmar="${y.id}" data-mesas-quien="${id}"><span class="mc-n">${punto(p, y)}${h(y.nombre)}</span><small>${h(y.empresa)}${y.fijo ? ' · 📌' : ''}</small></button>`).join('')}</div>` : ''}
+    <div class="mesas-o">o</div>
+    <button class="btn" data-mesas-libres="${id}">Mejor mándalo a una mesa con lugar (${libres.length})</button>
+    <div class="v-botones"><button class="btn chico fantasma" data-mesas-mover="${id}">← Elegir otra mesa</button></div>`
+}
+
+/** Paso 3: confirmar el cambio de lugar. */
+function confirmarCambio(a, b) {
+  const p = plan()
+  const xa = p.invitados.find((y) => y.id === a)
+  const xb = p.invitados.find((y) => y.id === b)
+  const ma = mesaDe(p, a)
+  const mb = mesaDe(p, b)
+  if (!xa || !xb || !ma || !mb) return c.avisar('Alguno de los dos no tiene mesa', true)
+  if (ma === mb) return c.avisar('Ya están en la misma mesa', true)
+  const html = `
+    <p class="mesas-guia"><b>¿Confirmas el cambio?</b></p>
+    <div class="mesas-resumen">
+      <div>${punto(p, xa)}<b>${h(xa.nombre)}</b><span>${h(tituloMesa(ma))} → <b>${h(tituloMesa(mb))}</b></span></div>
+      <div>${punto(p, xb)}<b>${h(xb.nombre)}</b><span>${h(tituloMesa(mb))} → <b>${h(tituloMesa(ma))}</b></span></div>
+    </div>
+    <div class="v-botones"><button class="btn principal" data-mesas-cambiar="${b}" data-mesas-quien="${a}">✅ Sí, cambiarlos</button><button class="btn" data-mesas-a="${mb.numero}" data-mesas-quien="${a}">← Elegir a otra persona</button></div>`
+  const caja = document.getElementById('mesas-paso')
+  if (caja) caja.innerHTML = html
+  else c.abrirVentana('Cambiar de lugar', `<div id="mesas-paso">${html}</div>`, { chica: true })
+}
+
+/** La opción de no intercambiar: solo las mesas con sillas libres. */
+function mesasConLugar(id) {
+  const p = plan()
+  const x = p.invitados.find((y) => y.id === id)
+  const actual = mesaDe(p, id)
+  // Primero las de su misma empresa; las mesas con nombre (Dueños, Banda…) al final.
+  const libres = p.mesas
+    .filter((m) => m !== actual && m.invitados.length < p.g.sillas)
+    .sort((a, b) => Boolean(a.nombre) - Boolean(b.nombre) || b.invitados.some((y) => y.empresa === x?.empresa) - a.invitados.some((y) => y.empresa === x?.empresa) || a.numero - b.numero)
+  const caja = document.getElementById('mesas-paso')
+  if (!caja || !x) return
+  caja.innerHTML = `
+    <p class="mesas-guia">Mesas con lugar para <b>${h(x.nombre)}</b>:</p>
+    ${
+      libres.length
+        ? `<div class="mesas-elegir">${libres.map((m) => `<button class="btn con-lugar" data-mesas-a="${m.numero}" data-mesas-quien="${id}">${m.numero}${m.nombre ? ` · ${h(m.nombre)}` : ''}<small>${p.g.sillas - m.invitados.length} libre${p.g.sillas - m.invitados.length === 1 ? '' : 's'}</small></button>`).join('')}</div>`
+        : '<div class="vacio-msg">No hay mesas con lugar. Sube el número de <b>Mesas</b> arriba (o de sillas) y vuelve a intentar.</div>'
+    }
+    <div class="v-botones"><button class="btn chico fantasma" data-mesas-mover="${id}">← Elegir otra mesa</button></div>`
+}
+
+/** Lleva a alguien a una mesa: si hay lugar, listo; si está llena, la pregunta de a quién quitar. */
+async function llevarA(id, numero, { arrastrado = false } = {}) {
+  const r = await moverA(id, numero)
+  if (r.llena) {
+    if (arrastrado) mover(id)
+    return mesaLlena(id, numero)
+  }
+  c.cerrarVentana()
+  c.pintarVista()
+  c.avisar(`${nombreDe(id)} pasó a la ${tituloMesa(r.mesa)} · si te equivocaste, toca ↶ Deshacer`)
 }
 
 /** Pone a una persona en una mesa (y la deja fija). Si está llena, avisa. */
@@ -342,7 +453,7 @@ export async function moverA(id, numero) {
   // Los que estaban en su mesa actual sin fijar se quedan donde están (para que no se reacomoden).
   const fijarTambien = actual ? actual.invitados.filter((y) => y.id !== id && !p.g.fijos[y.id]).map((y) => ({ asistente_id: y.id, mesa: actual.numero })) : []
   const destinoFijar = m.invitados.filter((y) => !p.g.fijos[y.id]).map((y) => ({ asistente_id: y.id, mesa: m.numero }))
-  await fijar([...fijarTambien, ...destinoFijar, { asistente_id: id, mesa: numero }])
+  await fijar([...fijarTambien, ...destinoFijar, { asistente_id: id, mesa: numero }], `${nombreDe(id)} → ${tituloMesa(m)}`)
   return { llena: false, mesa: m }
 }
 
@@ -354,7 +465,7 @@ export async function cambiarLugar(a, b) {
   const mb = p.mesas.find((m) => m.invitados.some((x) => x.id === b))
   if (!ma || !mb) throw new Error('Alguno de los dos no tiene mesa')
   const resto = [...ma.invitados, ...mb.invitados].filter((x) => x.id !== a && x.id !== b && !p.g.fijos[x.id]).map((x) => ({ asistente_id: x.id, mesa: ma.invitados.includes(x) ? ma.numero : mb.numero }))
-  await fijar([...resto, { asistente_id: a, mesa: mb.numero }, { asistente_id: b, mesa: ma.numero }])
+  await fijar([...resto, { asistente_id: a, mesa: mb.numero }, { asistente_id: b, mesa: ma.numero }], `${nombreDe(a)} ⇄ ${nombreDe(b)}`)
   return { ma, mb }
 }
 
@@ -366,7 +477,7 @@ export async function nombrar(numero, nombre) {
 }
 
 async function alClic(e) {
-  const b = e.target.closest('[data-mesas], [data-mesas-editar], [data-mesas-mover], [data-mesas-a], [data-mesas-cambiar], [data-mesas-soltar], [data-mesas-nombre]')
+  const b = e.target.closest('[data-mesas], [data-mesas-editar], [data-mesas-mover], [data-mesas-a], [data-mesas-cambiar], [data-mesas-confirmar], [data-mesas-libres], [data-mesas-soltar], [data-mesas-nombre]')
   if (!b || !c) return
   const d = b.dataset
   try {
@@ -386,15 +497,23 @@ async function alClic(e) {
       return c.pintarVista()
     }
     if (!puedoEditar()) return
+    if (d.mesas === 'deshacer') {
+      const ultimo = pila.pop()
+      if (!ultimo) return
+      await c.ocupado(b, () => fijar(ultimo.antes, null))
+      c.avisar(`Deshecho: ${ultimo.que}`)
+      return c.pintarVista()
+    }
     if (d.mesas === 'fijar-todo') {
       const p = plan()
       const lista = p.mesas.flatMap((m) => m.invitados.map((x) => ({ asistente_id: x.id, mesa: m.numero })))
-      await c.ocupado(b, () => fijar(lista))
+      await c.ocupado(b, () => fijar(lista, 'fijar el acomodo'))
       c.avisar('Listo: el acomodo quedó fijo. Si se agrega alguien, solo a esa persona la acomoda el sistema.')
       return c.pintarVista()
     }
     if (d.mesas === 'reiniciar') {
       if (!(await c.preguntar('Acomodo automático', 'Se quitan TODAS las mesas fijas (también la de los Dueños) y el sistema acomoda a todos otra vez. ¿Seguro?', { boton: 'Sí, reacomodar', peligro: true }))) return
+      pila.push({ que: 'acomodo automático', antes: Object.entries(guardado.fijos).map(([asistente_id, mesa]) => ({ asistente_id, mesa })) })
       guardado.fijos = {}
       if (enBase) await D().quitarTodasLasMesas()
       else alNavegador()
@@ -402,19 +521,18 @@ async function alClic(e) {
     }
     if (d.mesasEditar) return c.editarInvitado(d.mesasEditar)
     if (d.mesasMover) return mover(d.mesasMover)
-    if (d.mesasA) {
-      const r = await moverA(d.mesasQuien, Number(d.mesasA))
-      if (r.llena) return elegirCambio(d.mesasQuien, Number(d.mesasA))
-      c.cerrarVentana()
-      return c.pintarVista()
-    }
+    if (d.mesasA) return llevarA(d.mesasQuien, Number(d.mesasA))
+    if (d.mesasConfirmar) return confirmarCambio(d.mesasQuien, d.mesasConfirmar)
+    if (d.mesasLibres) return mesasConLugar(d.mesasLibres)
     if (d.mesasCambiar) {
-      await cambiarLugar(d.mesasQuien, d.mesasCambiar)
+      const r = await cambiarLugar(d.mesasQuien, d.mesasCambiar)
       c.cerrarVentana()
-      return c.pintarVista()
+      c.pintarVista()
+      c.avisar(`Listo: ${nombreDe(d.mesasQuien)} → ${tituloMesa(r.mb)} y ${nombreDe(d.mesasCambiar)} → ${tituloMesa(r.ma)} · ↶ Deshacer si te equivocaste`)
+      return
     }
     if (d.mesasSoltar) {
-      await fijar([{ asistente_id: d.mesasSoltar, mesa: null }])
+      await fijar([{ asistente_id: d.mesasSoltar, mesa: null }], `${nombreDe(d.mesasSoltar)}: que lo acomode el sistema`)
       c.cerrarVentana()
       return c.pintarVista()
     }

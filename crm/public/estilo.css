@@ -1504,3 +1504,20 @@ body.ver-fondo { cursor: zoom-out; }
 .mesas-elegir .btn.llena { opacity: .6; }
 .mesas-cambiar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .mesas-cambiar .btn i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+/* Mesas: mover con guía, arrastrar y deshacer (5 dic 2026) */
+.mesas-guia { margin: 0 0 12px; font-size: 15px; line-height: 1.45; }
+.mesas-guia i, .mesas-cambiar .btn i, .mesas-resumen i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; flex: none; }
+.mesas-elegir .btn.con-lugar { border-color: rgba(22, 163, 74, .45); }
+.mesas-elegir .btn.con-lugar small { color: #15803d; font-weight: 700; opacity: 1; }
+.mesas-elegir .btn.llena { background: rgba(120, 113, 108, .12); }
+.mesas-cambiar { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.mesas-cambiar .btn { flex-direction: column; align-items: flex-start; text-align: left; gap: 2px; padding: 10px 12px; }
+.mesas-cambiar .btn small { font-size: 11.5px; color: #6b625a; }
+.mesas-o { text-align: center; margin: 12px 0 8px; color: #78716c; font-weight: 600; }
+.mesas-resumen { display: grid; gap: 8px; margin-bottom: 6px; }
+.mesas-resumen div { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, .8); border: 1px solid rgba(28, 25, 23, .1); }
+.mesas-resumen span { margin-left: auto; color: #44403c; }
+.mesa-nombres button[draggable="true"] { cursor: grab; }
+.mesa-nombres button.arrastrando { opacity: .4; }
+.mesa-tarjeta.mesa-sobre { outline: 3px dashed #7c3aed; outline-offset: 2px; background: rgba(237, 233, 254, .9); }
+.mesas-cambiar .mc-n { display: inline-flex; align-items: center; font-weight: 700; }

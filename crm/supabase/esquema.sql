@@ -2100,3 +2100,18 @@ end $$;
 drop policy if exists fiesta_editar on public.fiesta_asistentes;
 create policy fiesta_editar on public.fiesta_asistentes for update to authenticated
   using (es_admin() or edito_mesas()) with check (es_admin() or edito_mesas());
+
+-- Fiesta: permisos por persona (5 dic 2026)
+drop policy if exists fiesta_editar on public.fiesta_asistentes;
+create policy fiesta_editar on public.fiesta_asistentes for update to authenticated
+  using (es_admin() or tengo_acceso('fiesta_editar')) with check (es_admin() or tengo_acceso('fiesta_editar'));
+drop policy if exists fiesta_agregar on public.fiesta_asistentes;
+create policy fiesta_agregar on public.fiesta_asistentes for insert to authenticated
+  with check (es_admin() or tengo_acceso('fiesta_agregar'));
+drop policy if exists fiesta_empresas_agregar on public.fiesta_empresas;
+create policy fiesta_empresas_agregar on public.fiesta_empresas for insert to authenticated
+  with check (es_admin() or tengo_acceso('fiesta_agregar'));
+
+-- Quien ya organizaba las mesas (Senen y Marisol) sigue pudiendo corregir la lista.
+update public.perfiles set accesos = array_append(accesos, 'fiesta_editar')
+where 'mesas' = any (accesos) and not ('fiesta_editar' = any (accesos));

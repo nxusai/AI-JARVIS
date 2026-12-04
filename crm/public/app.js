@@ -664,7 +664,7 @@ const ACCESOS = [
   { k: 'webs', marca: 'mi-semago', ico: '🌐', titulo: 'Website Mi Semago', enlace: 'web_semago' },
   { k: 'contenido', o: 'vendedoras', marca: '', ico: '📣', titulo: 'Contenido para vender', sub: 'El material de las vendedoras y quién lo usa', vista: 'contenido' },
 ]
-const NOMBRE_ACCESO = { mesas: 'Fiesta: editar las mesas', abuelito_go: 'Abuelito GO', inv_abuelito: 'Inventario El Abuelito', inv_semago: 'Inventario Mi Semago', etiquetas: 'Etiquetas Zebra', mapa: 'Mapa', webs: 'Websites', contenido: 'Contenido para vender (subir y ver)', vendedoras: 'Vendedoras: ranking e historial' }
+const NOMBRE_ACCESO = { mesas: 'Fiesta: acomodar las mesas (mover gente, nombrar mesas)', fiesta_editar: 'Fiesta: corregir invitados (nombre, teléfono y empresa)', fiesta_agregar: 'Fiesta: agregar invitados y empresas', abuelito_go: 'Abuelito GO', inv_abuelito: 'Inventario El Abuelito', inv_semago: 'Inventario Mi Semago', etiquetas: 'Etiquetas Zebra', mapa: 'Mapa', webs: 'Websites', contenido: 'Contenido para vender (subir y ver)', vendedoras: 'Vendedoras: ranking e historial' }
 const NOMBRE_ENLACE = { abuelito_go: 'Abuelito GO', inv_semago: 'Inventario Mi Semago', etiquetas: 'Etiquetas Zebra (link de la carpeta o del programa)', web_semago: 'Website Mi Semago', web_abuelito: 'Website El Abuelito' }
 const hostDe = (u) => {
   try {
@@ -953,7 +953,7 @@ function vistaFiesta() {
         <button class="btn chico" data-accion="copiar-fiesta">🔗 Copiar enlace</button>
         <button class="btn chico principal" data-mesas="abrir" ${todos.length ? '' : 'disabled'} title="Acomodar a los invitados en las mesas, por empresa">🪑 Acomodar mesas</button>
         <button class="btn chico" data-accion="excel-fiesta" ${todos.length ? '' : 'disabled'} title="Un Excel con una hoja de todos y una hoja por empresa">⬇️ Exportar Excel</button>
-        ${esAdmin() ? `<button class="btn chico principal" data-accion="agregar-invitado">+ Agregar invitado</button><button class="btn chico" data-accion="agregar-empresa-fiesta">+ Agregar empresa</button>` : ''}
+        ${agregoFiesta() ? `<button class="btn chico principal" data-accion="agregar-invitado">+ Agregar invitado</button><button class="btn chico" data-accion="agregar-empresa-fiesta">+ Agregar empresa</button>` : ''}
       </div>
     </div>
     <div class="fiesta-cuentas">
@@ -998,7 +998,9 @@ function excelFiesta() {
 }
 
 /** Quién corrige la lista de la fiesta: el admin y quien organiza las mesas (Senen y Marisol). */
-const editoFiesta = () => esAdmin() || tengo('mesas')
+const editoFiesta = () => esAdmin() || tengo('fiesta_editar')
+/** Quién agrega invitados y empresas a la fiesta: el admin y quien tenga el permiso. */
+const agregoFiesta = () => esAdmin() || tengo('fiesta_agregar')
 
 /** ✏️ Editar invitado: nombre, teléfono y empresa. */
 function formEditarInvitado(id) {
@@ -1010,7 +1012,7 @@ function formEditarInvitado(id) {
       <div class="campo"><label for="ei-nombre">Nombre</label><input id="ei-nombre" type="text" maxlength="80" required value="${h(x.nombre)}" autocomplete="off"></div>
       <div class="campo"><label for="ei-tel">Teléfono (opcional)</label><input id="ei-tel" type="tel" inputmode="tel" maxlength="20" value="${h(x.telefono || '')}" placeholder="10 dígitos"></div>
       <div class="campo"><label for="ei-empresa">Empresa</label><select id="ei-empresa">${empresasFiesta().map((e) => `<option ${e === x.empresa ? 'selected' : ''}>${h(e)}</option>`).join('')}</select>
-        ${esAdmin() ? '<span class="ayuda">¿No está la empresa? Ciérralo y toca “+ Agregar empresa”.</span>' : ''}</div>
+        ${agregoFiesta() ? '<span class="ayuda">¿No está la empresa? Ciérralo y toca “+ Agregar empresa”.</span>' : ''}</div>
       <button class="btn principal grande" style="width:100%" data-ocupado="Guardando…">Guardar</button>
     </form>`,
     { chica: true },
