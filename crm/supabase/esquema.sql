@@ -2115,3 +2115,25 @@ create policy fiesta_empresas_agregar on public.fiesta_empresas for insert to au
 -- Quien ya organizaba las mesas (Senen y Marisol) sigue pudiendo corregir la lista.
 update public.perfiles set accesos = array_append(accesos, 'fiesta_editar')
 where 'mesas' = any (accesos) and not ('fiesta_editar' = any (accesos));
+
+-- Tareas: nunca dos veces (5 dic 2026)
+alter table public.tareas add column if not exists clave_envio uuid;
+create unique index if not exists tareas_clave_envio on public.tareas (clave_envio) where clave_envio is not null;
+
+create or replace function public.evitar_tarea_doble() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare v_folio int;
+begin
+  select folio into v_folio from tareas
+  where cliente_id = new.cliente_id and empresa_id = new.empresa_id
+    and lower(btrim(titulo)) = lower(btrim(new.titulo))
+    and pedida > now() - interval '3 minutes'
+  order by pedida desc limit 1;
+  if v_folio is not null then
+    raise exception 'TAREA_REPETIDA:%', v_folio using hint = 'Esa tarea ya se registró hace un momento';
+  end if;
+  return new;
+end $$;
+drop trigger if exists crm_evitar_tarea_doble on public.tareas;
+create trigger crm_evitar_tarea_doble before insert on public.tareas
+  for each row execute function public.evitar_tarea_doble();

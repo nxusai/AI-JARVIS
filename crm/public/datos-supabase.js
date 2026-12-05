@@ -151,14 +151,42 @@ export function crearSupabase({ url, anon }, { verComo = null } = {}) {
         notas: notas.filter((n) => n.tarea_id === t.id),
       }))
     },
-    async pedir({ cliente_id, empresa_id, titulo, descripcion, urgente, archivos }) {
+    // Una tarea nunca se registra dos veces: cada formulario trae su "clave" y,
+    // si el mismo envío llega otra vez (doble toque, mala señal), se usa la que ya
+    // existe. Los archivos que ya subieron no se vuelven a subir. Si un archivo
+    // falla, la tarea ya quedó: el error lo dice (err.tarea) para no reintentarla.
+    async pedir({ cliente_id, empresa_id, titulo, descripcion, urgente, archivos, clave = null }) {
       if (!empresa_id) throw new Error('Elige la empresa')
       if (!titulo) throw new Error('Escribe qué necesitas')
-      const t = ok(await sb.from('tareas').insert({ cliente_id, empresa_id, titulo, descripcion, urgente }).select().single())
-      for (const f of archivos ?? []) {
-        const s = await subir(`ref/${yo.id}/${t.id}`, f)
-        ok(await sb.from('archivos').insert({ tipo: 'referencia', empresa_id, tarea_id: t.id, nombre: f.name, ...s }))
+      let t = null
+      if (clave) {
+        const ya = await sb.from('tareas').select('*').eq('clave_envio', clave).maybeSingle()
+        if (!ya.error && ya.data) t = ya.data
       }
+      if (!t) {
+        const r = await sb.from('tareas').insert({ cliente_id, empresa_id, titulo, descripcion, urgente, ...(clave ? { clave_envio: clave } : {}) }).select().single()
+        if (r.error && /clave_envio/.test(r.error.message) && /column/i.test(r.error.message)) {
+          // Sin el bloque nuevo de la base de datos: como antes.
+          t = ok(await sb.from('tareas').insert({ cliente_id, empresa_id, titulo, descripcion, urgente }).select().single())
+        } else if (r.error && /tareas_clave_envio|duplicate key/i.test(r.error.message) && clave) {
+          t = ok(await sb.from('tareas').select('*').eq('clave_envio', clave).single())
+        } else if (r.error && /TAREA_REPETIDA:(\d+)/.test(r.error.message)) {
+          const folio = r.error.message.match(/TAREA_REPETIDA:(\d+)/)[1]
+          throw Object.assign(new Error(`Esa tarea ya se registró hace un momento (#${folio}). No se duplicó.`), { repetida: Number(folio) })
+        } else t = ok(r)
+      }
+      const yaSubidos = new Set(ok(await sb.from('archivos').select('nombre').eq('tarea_id', t.id).eq('tipo', 'referencia')).map((a) => a.nombre))
+      const fallaron = []
+      for (const f of archivos ?? []) {
+        if (yaSubidos.has(f.name)) continue
+        try {
+          const s = await subir(`ref/${yo.id}/${t.id}`, f)
+          ok(await sb.from('archivos').insert({ tipo: 'referencia', empresa_id, tarea_id: t.id, nombre: f.name, ...s }))
+        } catch (err) {
+          fallaron.push(`${f.name} (${claro(err).message})`)
+        }
+      }
+      if (fallaron.length) throw Object.assign(new Error(`La tarea #${t.folio} sí quedó registrada, pero no se subió: ${fallaron.join(', ')}. Ábrela y agrégalo con “+ Agregar instrucciones o archivos”.`), { tarea: t })
       return t
     },
     async agregarNota(tarea, texto, archivos = []) {

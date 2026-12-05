@@ -35,6 +35,10 @@ const HOJAS = [
   { k: 'aprobadas', titulo: 'Aprobadas', estatus: ['aprobada'], toca: '' },
 ]
 const hojaDe = (estatus) => HOJAS.find((x) => x.estatus.includes(estatus)) ?? HOJAS[0]
+/** Una corrección recién pedida que el equipo no ha tomado: la tarea regresa a "Pedidas" (como nueva). */
+const correccionNueva = (t) => t.estatus === 'en-correccion' && (t.correcciones ?? []).some((c) => c.estatus === 'pedida')
+/** En qué hoja va una tarea (Pedidas, En proceso, Para revisar, Aprobadas). */
+const hojaDeTarea = (t) => (correccionNueva(t) ? HOJAS[0] : hojaDe(t.estatus))
 
 let nLogo = 0
 /** El logo NXUS (N y X con el degradado cian → azul → violeta). */
@@ -67,6 +71,7 @@ import { descargar, excel } from './excel.js'
 import * as Vender from './vender.js'
 import * as Mapa from './mapa.js'
 import * as Mesas from './mesas.js'
+import * as Pro from './pro.js'
 
 let D // los datos
 let MUESTRA = false
@@ -263,14 +268,19 @@ async function cargarTodo() {
     D.plan ? D.plan() : [],
   ])
   Object.assign(S, { empresas, tareas, carpetas, biblioteca, catalogos, clientes, contenidos, plan })
-  S.fiesta = D.fiesta ? await D.fiesta().catch(() => null) : []
-  S.fiestaEmpresas = D.fiestaEmpresas ? await D.fiestaEmpresas().catch(() => null) : null
-  S.web = D.webLeads && veoLeads() ? await D.webLeads().catch(() => null) : []
-  S.leads = D.leads && veoLeads() ? await D.leads() : []
-  if (esAdmin()) S.usuarios = await D.usuarios()
-  S.enlaces = D.enlaces ? await D.enlaces().catch(() => ({})) : {}
-  if (D.piezas && (tengo('contenido') || tengo('vendedoras'))) await Vender.cargar().catch(() => {})
-  S.personas = (D.gente ? await D.gente().catch(() => null) : null) ?? [...(S.usuarios ?? []), ...S.clientes.map((c) => ({ ...c, rol: 'cliente' })), S.yo]
+  // Lo demás, todo al mismo tiempo (antes iba uno tras otro y tardaba más).
+  const [fiesta, fiestaEmpresas, web, leads, usuarios, enlaces, gente] = await Promise.all([
+    D.fiesta ? D.fiesta().catch(() => null) : [],
+    D.fiestaEmpresas ? D.fiestaEmpresas().catch(() => null) : null,
+    D.webLeads && veoLeads() ? D.webLeads().catch(() => null) : [],
+    D.leads && veoLeads() ? D.leads() : [],
+    esAdmin() ? D.usuarios() : S.usuarios ?? [],
+    D.enlaces ? D.enlaces().catch(() => ({})) : {},
+    D.gente ? D.gente().catch(() => null) : null,
+    D.piezas && (tengo('contenido') || tengo('vendedoras')) ? Vender.cargar().catch(() => {}) : null,
+  ])
+  Object.assign(S, { fiesta, fiestaEmpresas, web, leads, usuarios, enlaces })
+  S.personas = gente ?? [...(S.usuarios ?? []), ...S.clientes.map((c) => ({ ...c, rol: 'cliente' })), S.yo]
 }
 
 // -- quién es quién (para la página y para Ultron) ----------------------------
@@ -307,6 +317,26 @@ function lineaQuien(t, opciones) {
   ]
     .filter(Boolean)
     .join(' · ')
+}
+
+/** Después de aprobar, pedir corrección o recibir: cierra la tarea, cambia a la hoja
+ *  donde quedó y la ilumina un momento, para que se vea que sí se movió. */
+async function moverYMostrar(id, hoja, aviso) {
+  if (!$('#modal').hidden) cerrarVentana()
+  S.abierta = null
+  S.vista = 'tareas'
+  S.mes = 'pendientes'
+  S.hoja = hoja
+  S.busca = ''
+  await recargar()
+  avisar(aviso)
+  requestAnimationFrame(() => {
+    const el = document.querySelector(`[data-tarea="${id}"]`)
+    if (!el) return
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    el.classList.add('recien-movida')
+    setTimeout(() => el.classList.remove('recien-movida'), 2600)
+  })
 }
 
 async function recargar() {
@@ -389,9 +419,18 @@ function verFondo(ms = 780) {
   tiempoFondo = setTimeout(volver, ms)
 }
 
+/** Mientras carga: la forma de la página (no un texto), como las apps buenas. */
+const esqueleto = () => `<div class="esqueleto" aria-label="Cargando">
+  <div class="esq-cab"><i class="esq b1"></i><i class="esq b2"></i></div>
+  <div class="esq-pestanas">${'<i class="esq p"></i>'.repeat(6)}</div>
+  <div class="esq-hola"><i class="esq t1"></i><i class="esq t2"></i></div>
+  <div class="esq-cuadros">${'<i class="esq c"></i>'.repeat(4)}</div>
+  ${'<i class="esq f"></i>'.repeat(4)}
+</div>`
+
 async function empezar() {
   S.hoja = null
-  $('#app').innerHTML = '<div class="cargando">Cargando…</div>'
+  $('#app').innerHTML = esqueleto()
   await cargarTodo()
   const vistas = vistasPermitidas()
   if (!vistas.includes(S.vista)) S.vista = vistas[0] ?? 'tareas'
@@ -491,6 +530,7 @@ function pintar() {
       ${MUESTRA && !S.verComoMuestra ? `<div class="franja-muestra">Muestra con datos de ejemplo · nada se guarda de verdad <button class="btn chico" data-accion="cambiar-muestra">Cambiar de persona</button></div>` : ''}
       <div class="cabeza-fila">
         <div class="marca">${logo()}<div><b>MI SEMAGO · ABUELITO</b><span>Centro de trabajo · NXUS AI</span></div></div>
+        <button class="btn chico buscar-btn" data-accion="buscador" title="Buscar (⌘K)">🔍<span class="solo-ancho"> Buscar</span> <kbd class="solo-ancho">⌘K</kbd></button>
         ${selectorMarca()}
         <div class="quien"><b>${h(S.yo.nombre)}</b><span>${ROLES[S.yo.rol]}</span></div>
         ${esVendedora() || VER_COMO || S.verComoMuestra ? '' : '<button class="btn chico" data-accion="mi-clave" title="Cambiar mi contraseña" aria-label="Cambiar mi contraseña">🔑<span class="solo-ancho"> Contraseña</span></button>'}
@@ -554,7 +594,7 @@ function cabezaMovil() {
   const titulo = esVendedora() ? 'Contenido para vender' : S.vista === 'mas' ? 'Más' : S.vista === 'web' ? 'Website leads' : NOMBRES_VISTA[S.vista] || ''
   const hoy = new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'short' })
   return `<div class="m-cab">
-    <div class="m-fila"><button class="m-menu" data-accion="menu-movil" aria-label="Menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span class="m-fecha">${S.vista === 'leads' ? 'Mi Semago · WhatsApp' : h(hoy)}</span></div>
+    <div class="m-fila"><button class="m-menu" data-accion="menu-movil" aria-label="Menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span class="m-fecha">${S.vista === 'leads' ? 'Mi Semago · WhatsApp' : h(hoy)}</span>${esVendedora() ? '' : '<button class="m-buscar" data-accion="buscador" aria-label="Buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>'}</div>
     <h1 class="m-titulo">${titulo}</h1>
     ${selectorMarca(true)}
     ${esCliente() && S.vista === 'tareas' ? `<p class="m-frase">${fraseDelDia(datosFrase())}</p>` : ''}
@@ -1189,16 +1229,16 @@ function herramientasUltron() {
     resumen_centro: () => {
       const base = S.tareas
       const cuenta = HOJAS.map((x) => {
-        const n = x.k === 'aprobadas' ? base.filter((t) => t.estatus === 'aprobada' && t.aprobada && aFecha(t.aprobada).getMonth() === new Date().getMonth()).length : base.filter((t) => x.estatus.includes(t.estatus)).length
+        const n = x.k === 'aprobadas' ? base.filter((t) => t.estatus === 'aprobada' && t.aprobada && aFecha(t.aprobada).getMonth() === new Date().getMonth()).length : base.filter((t) => hojaDeTarea(t).k === x.k).length
         return `${x.titulo}: ${n}`
       })
-      const mias = base.filter((t) => hojaDe(t.estatus).toca && (hojaDe(t.estatus).toca === 'cliente') === esCliente())
+      const mias = base.filter((t) => hojaDeTarea(t).toca && (hojaDeTarea(t).toca === 'cliente') === esCliente())
       const tarde = base.filter(atrasada)
       return [
         cuenta.join(', ') + (cuenta.length ? ' (aprobadas: este mes)' : ''),
         ...(esAdmin()
           ? ['equipo', 'cliente'].map((quien) => {
-              const l = base.filter((t) => hojaDe(t.estatus).toca === quien)
+              const l = base.filter((t) => hojaDeTarea(t).toca === quien)
               return `Le tocan ${quien === 'equipo' ? 'al equipo (tomarlas o terminarlas)' : 'a los clientes (revisar y aprobar)'}: ${l.length}${l.length ? ` (${l.slice(0, 3).map((t) => `${t.folio} ${t.titulo}`).join('; ')})` : ''}`
             })
           : [`Le tocan a ${primerNombre(S.yo.nombre) || 'quien te habla'}: ${mias.length}${mias.length ? ` (${mias.slice(0, 3).map((t) => `${t.folio} ${t.titulo}`).join('; ')})` : ''}`]),
@@ -1216,7 +1256,7 @@ function herramientasUltron() {
       const h = String(hoja).toLowerCase()
       if (h === 'atrasadas') l = l.filter(atrasada)
       else if (h === 'urgentes') l = l.filter((t) => t.urgente && t.estatus !== 'aprobada')
-      else if (HOJAS.find((x) => x.k === h)) l = l.filter((t) => HOJAS.find((x) => x.k === h).estatus.includes(t.estatus))
+      else if (HOJAS.find((x) => x.k === h)) l = l.filter((t) => hojaDeTarea(t).k === h)
       if (String(texto).trim()) l = l.filter((t) => coincide(textoTarea(t), String(texto)))
       l = [...l].sort((a, b) => aFecha(b.pedida) - aFecha(a.pedida))
       return l.length ? `${l.length} encontradas.\n${l.slice(0, 6).map(linea).join('\n')}` : 'Ninguna tarea con eso.'
@@ -1228,7 +1268,7 @@ function herramientasUltron() {
       return [
         linea(t),
         `Lo que pidió: ${(t.descripcion || t.titulo).slice(0, 400)}`,
-        `A quién le toca: ${hojaDe(t.estatus).toca === 'cliente' ? 'al cliente (revisar y aprobar)' : hojaDe(t.estatus).toca ? 'al equipo' : 'a nadie, ya está aprobada'}`,
+        `A quién le toca: ${hojaDeTarea(t).toca === 'cliente' ? 'al cliente (revisar y aprobar)' : hojaDeTarea(t).toca ? 'al equipo' : 'a nadie, ya está aprobada'}`,
         `Historia: pedida ${fecha(t.pedida)} por ${quien(t.cliente_id)}${historiaTarea(t).registro ? ` (la registró ${quien(historiaTarea(t).registro)})` : ''}${t.tomada ? `; la tomó ${quien(t.tomada_por)} el ${fecha(t.tomada)}` : ''}${archivos.filter((a) => a.tipo === 'entrega').map((a) => `; entregó ${quien(a.subido_por)} «${a.nombre}» el ${fecha(a.subido)}`).join('')}${t.aprobada ? `; aprobada el ${fecha(t.aprobada)}` : ''}`,
         `Correcciones: ${t.correcciones.length}${t.correcciones.map((c) => `\n  - corrección ${c.n} (pedida por ${quien(c.pedida_por)} el ${fecha(c.pedida)}; ${c.estatus === 'entregada' ? 'ya entregada' : c.estatus === 'en-proceso' ? 'el equipo la está haciendo' : 'pendiente'}): ${c.instrucciones.slice(0, 160)}`).join('')}`,
         `Actualizaciones: ${(t.notas ?? []).length}${(t.notas ?? []).slice(-2).map((n) => `\n  - de ${quien(n.autor)} el ${fecha(n.creada)}: ${String(n.texto || '').slice(0, 160)}`).join('')}`,
@@ -1317,7 +1357,7 @@ function herramientasUltron() {
 
 /** La hoja que se abre sola: al cliente, lo que le toca revisar; al equipo, lo que le toca trabajar. */
 function hojaInicial(base) {
-  const hay = (k) => base.some((t) => HOJAS.find((x) => x.k === k).estatus.includes(t.estatus))
+  const hay = (k) => base.some((t) => hojaDeTarea(t).k === k)
   const orden = esCliente() ? ['revisar', 'proceso', 'pedidas'] : ['pedidas', 'proceso', 'revisar']
   return orden.find(hay) ?? orden[0]
 }
@@ -1337,7 +1377,7 @@ function vistaTareas() {
     lista = base.filter((t) => coincide(textoTarea(t), busca)).sort((a, b) => aFecha(b.pedida) - aFecha(a.pedida))
     titulo = `Resultados de “${h(busca)}” en todas las hojas y meses`
   } else if (hoja.k !== 'aprobadas') {
-    lista = base.filter((t) => hoja.estatus.includes(t.estatus)).sort((a, b) => Number(b.urgente) - Number(a.urgente) || aFecha(a.pedida) - aFecha(b.pedida))
+    lista = base.filter((t) => hojaDeTarea(t).k === hoja.k).sort((a, b) => Number(b.urgente) - Number(a.urgente) || aFecha(a.pedida) - aFecha(b.pedida))
     const mia = (hoja.toca === 'cliente') === esCliente()
     titulo = {
       pedidas: esCliente() ? '⏳ Le toca al equipo: recibirlas y empezar.' : '👉 Te toca: abre cada una y dale “Recibir y empezar”.',
@@ -1409,14 +1449,14 @@ function saludo(base) {
   return `
     <div class="hola"><div><h1>${hola}, <span class="grad">${h(primerNombre(S.yo.nombre))}</span></h1><p>${frase}</p></div></div>
     ${(() => {
-      const mias = base.filter((t) => (hojaDe(t.estatus).toca === 'cliente') === esCliente() && hojaDe(t.estatus).toca).length
+      const mias = base.filter((t) => (hojaDeTarea(t).toca === 'cliente') === esCliente() && hojaDeTarea(t).toca).length
       if (!mias) return ''
       const que = esCliente() ? (mias === 1 ? 'tarea te toca revisar' : 'tareas te toca revisar') : mias === 1 ? 'tarea por trabajar' : 'tareas por trabajar'
       return `<button class="m-toca" data-hoja="${esCliente() ? 'revisar' : base.some((t) => t.estatus === 'recibida') ? 'pedidas' : 'proceso'}"><i></i>${mias} ${que}</button>`
     })()}
     <div class="resumen hojas" role="tablist" aria-label="Hojas de tareas">
       ${HOJAS.map((x) => {
-        const n = x.k === 'aprobadas' ? aprobadasMes : base.filter((t) => x.estatus.includes(t.estatus)).length
+        const n = x.k === 'aprobadas' ? aprobadasMes : base.filter((t) => hojaDeTarea(t).k === x.k).length
         const mia = x.toca && (x.toca === 'cliente') === esCliente()
         const sub = x.k === 'aprobadas' ? 'Este mes' : !n ? (mia ? 'Nada pendiente' : 'Nada aquí') : mia ? '👉 Te toca a ti' : esCliente() ? '⏳ Le toca al equipo' : '⏳ Le toca al cliente'
         return `<button class="dato d-${x.k} ${S.hoja === x.k && !S.busca.trim() ? 'activo' : ''} ${mia && n ? 'llama' : ''}" role="tab" aria-selected="${S.hoja === x.k}" data-hoja="${x.k}"><span class="hoja-nombre">${x.titulo}</span><b>${n}</b><span>${sub}</span></button>`
@@ -1442,14 +1482,14 @@ function avance(estatus) {
 
 /** "👉 Te toca" o "⏳ Le toca al equipo / al cliente", según la hoja y quién mira. */
 function tocaChip(t) {
-  const toca = hojaDe(t.estatus).toca
+  const toca = hojaDeTarea(t).toca
   if (!toca) return ''
   return (toca === 'cliente') === esCliente() ? '<span class="chip te-toca">👉 Te toca</span>' : `<span class="chip le-toca">⏳ Le toca ${toca === 'cliente' ? 'al cliente' : 'al equipo'}</span>`
 }
 
 /** En el celular, el avance es un anillo (1/4 … 4/4) en lugar de las 4 bolitas. */
 function anilloMovil(t) {
-  const n = pasoDe(t.estatus) + 1
+  const n = (correccionNueva(t) ? 0 : pasoDe(t.estatus)) + 1
   const color = { 1: '#64748b', 2: '#2563eb', 3: '#8b5cf6', 4: '#16a34a' }[n]
   const largo = 2 * Math.PI * 17
   return `<span class="m-anillo" aria-hidden="true"><svg viewBox="0 0 42 42"><circle cx="21" cy="21" r="17" stroke="rgba(0,0,0,.1)" stroke-width="4" fill="none"/><circle cx="21" cy="21" r="17" stroke="${color}" stroke-width="4" fill="none" stroke-linecap="round" stroke-dasharray="${((largo * n) / 4).toFixed(1)} ${largo.toFixed(1)}"/></svg><span>${n}/4</span></span>`
@@ -1464,12 +1504,12 @@ function tarjetaTarea(t) {
       <div class="tarjeta-titulo"><span class="folio">#${t.folio}</span>${h(t.titulo)}</div>
       <div class="chips">
         <span class="chip emp">${h(e.nombre)}</span>
-        <span class="chip est-${t.estatus}">${textoEstatus(t.estatus)}</span>
+        ${correccionNueva(t) ? '<span class="chip est-en-correccion">↩︎ Corrección pedida</span>' : `<span class="chip est-${t.estatus}">${textoEstatus(t.estatus)}</span>`}
         ${tocaChip(t)}
         ${t.urgente ? '<span class="chip urgente">Urgente</span>' : ''}
         ${(t.notas ?? []).length ? `<span class="chip nuevo">${t.notas.length} ${t.notas.length === 1 ? 'actualización' : 'actualizaciones'}</span>` : ''}
         ${esEquipo() ? `<span class="chip">${h(nombreCliente(t.cliente_id))}</span>` : ''}
-      </div></div>${avance(t.estatus)}${anilloMovil(t)}</div>
+      </div></div>${avance(correccionNueva(t) ? 'recibida' : t.estatus)}${anilloMovil(t)}</div>
       <div class="t-m">${h(e.nombre)}${t.urgente ? '<i></i><b>Urgente</b>' : ''}<i></i>${t.estatus === 'entregada' && t.entregada ? `Entregada ${fecha(t.entregada)}` : t.aprobada ? `Aprobada ${fecha(t.aprobada)}` : t.compromiso ? `Compromiso ${fecha(t.compromiso)}` : `Pedida ${fecha(t.pedida)}`}</div>
       <div class="tarjeta-meta">
         <span>Pedida ${fecha(t.pedida)}</span>
@@ -1501,15 +1541,23 @@ function formNuevaTarea() {
     { chica: true },
   )
   let refs = []
+  // Un solo envío por formulario: la misma clave aunque se toque dos veces o se reintente.
+  const clave = crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`.replace(/[^0-9]/g, '')
+  let enviando = false
   $('[data-accion="elegir-refs"]').addEventListener('click', async () => {
     refs = [...refs, ...(await elegirArchivos({ multiple: true }))]
     $('#refs-elegidas').textContent = refs.map((f) => f.name).join(', ')
   })
   $('#form-tarea').addEventListener('submit', async (e) => {
     e.preventDefault()
-    await ocupado(e.submitter, async () => {
+    if (enviando) return
+    enviando = true
+    // En el iPhone, al enviar con el teclado no hay "submitter": se usa el botón del formulario.
+    const boton = e.submitter || $('#form-tarea button.principal')
+    await ocupado(boton, async () => {
       try {
         const t = await D.pedir({
+          clave: /^[0-9a-f-]{36}$/.test(clave) ? clave : null,
           cliente_id: esEquipo() ? $('#t-cliente').value : S.yo.id,
           empresa_id: $('#t-empresa').value,
           titulo: $('#t-titulo').value.trim(),
@@ -1517,14 +1565,17 @@ function formNuevaTarea() {
           urgente: $('#t-urgente').checked,
           archivos: refs,
         })
-        cerrarVentana()
-        avisar(`Listo: tarea #${t.folio} registrada`)
-        S.mes = 'pendientes'
-        S.hoja = 'pedidas'
-        S.busca = ''
-        await recargar()
+        await moverYMostrar(t.id, 'pedidas', `Listo: tarea #${t.folio} registrada`)
       } catch (err) {
-        falla(err)
+        if (err.tarea || err.repetida) {
+          // La tarea ya existe: nunca dejar el formulario para que se vuelva a mandar.
+          cerrarVentana()
+          await recargar()
+          avisar(err.message, true)
+        } else {
+          enviando = false
+          falla(err)
+        }
       }
     })
   })
@@ -1532,14 +1583,35 @@ function formNuevaTarea() {
 
 // -- detalle de una tarea -----------------------------------------------------
 
-function filaArchivo(a, { borrar = false, guardarBib = false, anteriores = null } = {}) {
+/** Las entregas de una tarea, en rondas (lo que el equipo subió junto, o para la misma
+ *  corrección): Entrega 1, 2, 3… La última es "la que cuenta"; las anteriores se
+ *  quedan solo como historial (nada se borra). */
+function rondasEntrega(t) {
+  const entregas = (t.archivos ?? []).filter((a) => a.tipo === 'entrega').sort((a, b) => aFecha(a.subido) - aFecha(b.subido))
+  const rondas = []
+  for (const a of entregas) {
+    const ultima = rondas.at(-1)
+    const misma = ultima && (ultima.correccion_id ?? null) === (a.correccion_id ?? null) && aFecha(a.subido) - aFecha(ultima.archivos.at(-1).subido) < 15 * 60e3
+    if (misma) ultima.archivos.push(a)
+    else rondas.push({ n: rondas.length + 1, correccion_id: a.correccion_id ?? null, archivos: [a] })
+  }
+  const total = rondas.length
+  const de = new Map()
+  for (const r of rondas) for (const a of r.archivos) de.set(a.id, { n: r.n, total, vigente: r.n === total, aprobada: t.estatus === 'aprobada' && r.n === total, correccion: r.correccion_id ? (t.correcciones ?? []).find((c) => c.id === r.correccion_id)?.n : null })
+  return { rondas, de, vigente: rondas.at(-1) ?? null }
+}
+
+function filaArchivo(a, { borrar = false, guardarBib = false, anteriores = null, ronda = null } = {}) {
   const ext = (a.nombre.split('.').pop() || '').toLowerCase()
   const tipo = ext === 'pdf' ? '' : /^(png|jpe?g|gif|webp|svg|heic)$/.test(ext) ? 'img' : 'otro'
   const n = anteriores ? anteriores.length + 1 : 0
+  const etiqueta = ronda
+    ? `<span class="ronda ${ronda.vigente ? 'cuenta' : 'vieja'}">${ronda.total > 1 ? `Entrega ${ronda.n} de ${ronda.total}` : 'Entrega'}${ronda.correccion ? ` · corrección ${ronda.correccion}` : ''}</span>${ronda.vigente ? `<span class="ronda cuenta-sello">${ronda.aprobada ? '✅ La aprobada' : '⭐ La que cuenta'}</span>` : '<span class="ronda vieja">Historial · ya no cuenta</span>'}`
+    : ''
   return `
-    <div class="archivo">
+    <div class="archivo ${ronda && !ronda.vigente ? 'anterior' : ''} ${ronda?.vigente ? 'vigente' : ''}">
       <div class="archivo-icono ${tipo}">${h(ext.slice(0, 4).toUpperCase() || 'ARCH')}</div>
-      <div class="archivo-nombre"><b>${h(a.nombre)}${n > 1 ? `<span class="version">v${n}</span>` : ''}</b><span>Subido ${fecha(a.subido, true)}${a.tamano ? ` · ${peso(a.tamano)}` : ''}${a.notas ? ` · ${h(a.notas)}` : ''}</span></div>
+      <div class="archivo-nombre">${etiqueta ? `<div class="rondas">${etiqueta}</div>` : ''}<b>${h(a.nombre)}${n > 1 ? `<span class="version">v${n}</span>` : ''}</b><span>Subido ${fecha(a.subido, true)}${a.tamano ? ` · ${peso(a.tamano)}` : ''}${a.notas ? ` · ${h(a.notas)}` : ''}</span></div>
       <div class="archivo-acciones">
         <button class="btn chico" data-ver="${a.id}">Ver</button>
         <button class="btn chico" data-bajar="${a.id}">⬇️ Descargar</button>
@@ -1553,8 +1625,8 @@ function filaArchivo(a, { borrar = false, guardarBib = false, anteriores = null 
 /** El detalle en el celular: arriba lo importante y el resto en filas que se abren (como Ajustes). */
 function cuerpoTareaMovil(t, x) {
   const e = empresa(t.empresa_id)
-  const paso = pasoDe(t.estatus) + 1
-  const toca = hojaDe(t.estatus).toca
+  const paso = (correccionNueva(t) ? 0 : pasoDe(t.estatus)) + 1
+  const toca = hojaDeTarea(t).toca
   const mio = toca && (toca === 'cliente') === esCliente()
   const ult = x.ultimo
   const fila = (ico, fondo, titulo, valor, contenido, abierto = false) =>
@@ -1563,11 +1635,13 @@ function cuerpoTareaMovil(t, x) {
   return `
     <div class="m-det-top">
       <span class="m-folio">${h(e.grupo ? `${e.grupo} · ` : '')}${h(e.nombre)}${esEquipo() ? ` · ${h(primerNombre(nombreCliente(t.cliente_id)))}` : ''}</span>
-      <div class="chips">${mio ? `<span class="chip te-toca">👉 Te toca ${esCliente() ? 'revisar' : 'a ti'}</span>` : toca ? `<span class="chip le-toca">⏳ Le toca ${toca === 'cliente' ? 'al cliente' : 'al equipo'}</span>` : ''}${t.urgente ? '<span class="chip urgente">Urgente</span>' : ''}<span class="chip est-${t.estatus}">${textoEstatus(t.estatus)}</span></div>
+      <div class="chips">${mio ? `<span class="chip te-toca">👉 Te toca ${esCliente() ? 'revisar' : 'a ti'}</span>` : toca ? `<span class="chip le-toca">⏳ Le toca ${toca === 'cliente' ? 'al cliente' : 'al equipo'}</span>` : ''}${t.urgente ? '<span class="chip urgente">Urgente</span>' : ''}${correccionNueva(t) ? '<span class="chip est-en-correccion">↩︎ Corrección pedida</span>' : `<span class="chip est-${t.estatus}">${textoEstatus(t.estatus)}</span>`}</div>
     </div>
     <p class="quien-tarea">👤 ${h(lineaQuien(t))}</p>
     <div class="m-paso"><div class="m-paso-r"><b>Paso ${paso} de 4 · ${AVANCE[paso - 1]}</b><span>${cuando}</span></div><div class="m-prog"><i style="width:${paso * 25}%"></i></div></div>
+    ${x.cuentaHTML ?? ''}
     ${esEquipo() && t.estatus === 'recibida' ? `<div class="recibir"><b>👉 Tarea nueva sin recibir.</b> Al recibirla pasa a “En proceso” y el cliente ve que ya la están trabajando.<button class="btn principal" data-accion="recibir-tarea" data-ocupado="Recibiendo…">📥 Recibir y empezar</button></div>` : ''}
+      ${esEquipo() && correccionNueva(t) ? `<div class="recibir"><b>↩︎ ${h(primerNombre(nombreCliente(t.cliente_id)))} pidió una corrección.</b> Al recibirla pasa a “En proceso” y ve que ya la están corrigiendo.<button class="btn principal" data-accion="recibir-correccion" data-ocupado="Recibiendo…">📥 Recibir la corrección y empezar</button></div>` : ''}
     <div class="m-grupo m-grupo-det">
       ${fila('📄', '#e8eefc', esEquipo() ? 'Trabajo y entrega' : 'Entrega final', ult ? h(ult.nombre) : 'Todavía no', x.equipoHTML, esEquipo() && t.estatus !== 'aprobada' && t.estatus !== 'recibida')}
       ${fila('✏️', '#fbf1e0', esEquipo() ? `Lo que pidió ${h(primerNombre(x.quien))}` : 'Tu pedido', 'Ver', x.pedidoHTML)}
@@ -1603,6 +1677,11 @@ function abrirTarea(id) {
   const autor = (id) => (id === t.cliente_id ? (esCliente() ? 'Tú' : primerNombre(nombreCliente(id))) : id === S.yo.id ? 'Tú' : 'Equipo')
   const entregas = t.archivos.filter((a) => a.tipo === 'entrega' && !a.correccion_id)
   const correcciones = [...t.correcciones].sort((a, b) => a.n - b.n)
+  const R = rondasEntrega(t)
+  // Arriba de todo: cuál es la entrega que cuenta (las anteriores son solo historial).
+  const cuentaHTML = R.vigente
+    ? `<div class="la-que-cuenta"><div class="lqc-txt"><span class="lqc-sello">${t.estatus === 'aprobada' ? '✅ La entrega aprobada' : '⭐ La entrega que cuenta'}</span><b>${R.rondas.length > 1 ? `Entrega ${R.vigente.n} de ${R.rondas.length}` : 'Entrega'}${R.vigente.correccion_id ? ` · con la corrección ${(t.correcciones ?? []).find((c) => c.id === R.vigente.correccion_id)?.n ?? ''}` : ''}</b><span>Subida ${fecha(R.vigente.archivos[0].subido, true)} · ${R.vigente.archivos.map((a) => h(a.nombre)).join(', ')}</span>${R.rondas.length > 1 ? `<small>${R.rondas.length - 1 === 1 ? 'La entrega anterior se queda solo como historial (prueba del trabajo): ya no cuenta.' : `Las ${R.rondas.length - 1} entregas anteriores se quedan solo como historial (prueba del trabajo): ya no cuentan.`}</small>` : ''}</div><div class="lqc-botones"><button class="btn chico principal" data-ver="${R.vigente.archivos[0].id}">Ver</button><button class="btn chico" data-bajar="${R.vigente.archivos[0].id}">⬇️ Descargar</button></div></div>`
+    : ''
   const abierta = t.estatus !== 'aprobada'
   // "Entregada" también cuando el equipo la marcó a mano sin subir el PDF con el botón.
   const entregado = Boolean(t.entregada) || t.estatus === 'entregada'
@@ -1641,6 +1720,7 @@ function abrirTarea(id) {
       }`
   const equipoHTML = `
       ${esEquipo() && t.estatus === 'recibida' ? `<div class="recibir"><b>👉 Tarea nueva sin recibir.</b> Al recibirla pasa a “En proceso” y el cliente ve que ya la están trabajando.<button class="btn principal" data-accion="recibir-tarea" data-ocupado="Recibiendo…">📥 Recibir y empezar</button></div>` : ''}
+      ${esEquipo() && correccionNueva(t) ? `<div class="recibir"><b>↩︎ ${h(primerNombre(nombreCliente(t.cliente_id)))} pidió una corrección.</b> Al recibirla pasa a “En proceso” y ve que ya la están corrigiendo.<button class="btn principal" data-accion="recibir-correccion" data-ocupado="Recibiendo…">📥 Recibir la corrección y empezar</button></div>` : ''}
       ${
         esEquipo() && abierta
           ? `<div class="dos">
@@ -1651,7 +1731,7 @@ function abrirTarea(id) {
           : ''
       }
       <div class="etiqueta" style="margin:4px 0 6px">Entrega</div>
-      <div class="archivos">${entregas.length ? entregas.map((a) => filaArchivo(a, { borrar: true, guardarBib: esEquipo() })).join('') : '<p class="ayuda" style="margin:0">Todavía no se sube el trabajo.</p>'}</div>
+      <div class="archivos">${entregas.length ? entregas.map((a) => filaArchivo(a, { borrar: true, guardarBib: esEquipo(), ronda: R.de.get(a.id) })).join('') : '<p class="ayuda" style="margin:0">Todavía no se sube el trabajo.</p>'}</div>
       ${esEquipo() && abierta ? `<button class="btn principal" style="margin-top:10px" data-subir-entrega="" data-ocupado="Subiendo…">⬆️ Subir PDF final</button>` : ''}`
   const correccionesHTML = `
     ${correcciones
@@ -1667,7 +1747,7 @@ function abrirTarea(id) {
           <div class="etiqueta" style="margin-bottom:4px">Instrucciones <span class="candado">🔒 nadie las puede cambiar</span></div>
           <div class="texto-cliente">${h(c.instrucciones)}</div>
           ${esEquipo() && abierta ? `<div class="campo" style="margin-top:10px;max-width:260px"><label>Estatus de la corrección</label><select data-cambiar-correccion="${c.id}">${Object.entries(ESTATUS_CORR).map(([k, v]) => `<option value="${k}" ${c.estatus === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>` : ''}
-          <div class="archivos" style="margin-top:10px">${archivos.map((a) => filaArchivo(a, { borrar: true, guardarBib: esEquipo() })).join('')}</div>
+          <div class="archivos" style="margin-top:10px">${archivos.map((a) => filaArchivo(a, { borrar: true, guardarBib: esEquipo(), ronda: R.de.get(a.id) })).join('')}</div>
           ${esEquipo() && abierta ? `<button class="btn principal" style="margin-top:10px" data-subir-entrega="${c.id}" data-ocupado="Subiendo…">⬆️ Subir PDF corregido</button>` : ''}
         </div>`
       })
@@ -1696,18 +1776,19 @@ function abrirTarea(id) {
     ${t.estatus === 'aprobada' ? `<div class="seccion aprobada-caja">✅ Aprobada el ${fecha(t.aprobada, true)}. Tarea concluida.${ultimo && esEquipo() ? `<div style="margin-top:10px"><button class="btn chico" data-a-biblioteca="${ultimo.id}">📚 Guardar el PDF final en la Biblioteca</button></div>` : ''}</div>` : ''}
   `
   const cuerpo = esMovil()
-    ? cuerpoTareaMovil(t, { pedidoHTML, notasHTML, equipoHTML, correccionesHTML, finalHTML, notas, correcciones, entregas, ultimo, quien, todasEntregas })
+    ? cuerpoTareaMovil(t, { pedidoHTML, notasHTML, equipoHTML, correccionesHTML, finalHTML, notas, correcciones, entregas, ultimo, quien, todasEntregas, cuentaHTML })
     : `
     <div class="chips" style="margin:0 0 12px">
       <span class="chip emp" style="--color-emp:${color(t.empresa_id)}">${h(e.grupo ? `${e.grupo} · ` : '')}${h(e.nombre)}</span>
-      <span class="chip est-${t.estatus}">${textoEstatus(t.estatus)}</span>
+      ${correccionNueva(t) ? '<span class="chip est-en-correccion">↩︎ Corrección pedida</span>' : `<span class="chip est-${t.estatus}">${textoEstatus(t.estatus)}</span>`}
       ${t.urgente ? '<span class="chip urgente">Urgente</span>' : ''}
       ${esEquipo() ? `<span class="chip">Cliente: ${h(nombreCliente(t.cliente_id))}</span>` : ''}
     </div>
     ${revisa ? `<div class="revisar-ya"><div>${porQuien ? `<b>👉 Le toca a ${h(porQuien)} revisarla.</b> Como administrador, tú también puedes aprobarla o pedir corrección.` : '<b>👉 Te toca revisarla.</b> Si ya quedó, apruébala y se va a “Aprobadas”.'}</div><div class="revisar-botones"><button class="btn" data-accion="m-correccion">Pedir corrección</button><button class="btn ok" data-accion="aprobar" data-ocupado="Aprobando…">✅ Aprobar</button></div></div>` : ''}
     ${juntos}
     <p class="quien-tarea">👤 ${h(lineaQuien(t))}</p>
-    <div class="seccion" style="padding:16px 10px 12px">${avance(t.estatus)}</div>
+    <div class="seccion" style="padding:16px 10px 12px">${avance(correccionNueva(t) ? 'recibida' : t.estatus)}</div>
+    ${cuentaHTML}
     <div class="fechas" style="margin-bottom:12px">
       <div class="fecha-caja auto"><span>Pedida</span><b>${fecha(t.pedida, true)}</b></div>
       <div class="fecha-caja"><span>Compromiso</span><b>${fecha(t.compromiso)}</b></div>
@@ -1753,8 +1834,7 @@ ${finalHTML}
     await ocupado(ev.submitter, async () => {
       try {
         await D.corregir(t.id, $('#c-texto').value.trim())
-        avisar('Corrección enviada al equipo')
-        await recargar()
+        await moverYMostrar(t.id, 'pedidas', 'Corrección enviada: la tarea regresó a “Pedidas” para que el equipo la tome')
       } catch (err) {
         falla(err)
       }
@@ -3103,7 +3183,8 @@ async function alClic(e) {
       if (!$('#modal').hidden) cerrarVentana()
       const otra = S.vista !== d.vista
       S.vista = d.vista
-      pintar()
+      navigator.vibrate?.(6)
+      Pro.transicion(() => pintar())
       if (otra) scrollTo(0, 0)
       if (otra) verFondo()
       return
@@ -3415,9 +3496,17 @@ async function alClic(e) {
         return
       case 'recibir-tarea':
         await ocupado(b, () => D.cambiarTarea(S.abierta, { estatus: 'en-proceso' }))
-        avisar('Recibida: pasó a “En proceso”')
-        await recargar()
+        await moverYMostrar(S.abierta, 'proceso', 'Recibida: pasó a “En proceso”')
         return
+      case 'recibir-correccion': {
+        const t = S.tareas.find((x) => x.id === S.abierta)
+        const pendientes = (t?.correcciones ?? []).filter((c) => c.estatus === 'pedida')
+        await ocupado(b, async () => {
+          for (const c of pendientes) await D.cambiarCorreccion(c.id, { estatus: 'en-proceso' })
+        })
+        await moverYMostrar(S.abierta, 'proceso', 'Corrección recibida: pasó a “En proceso”')
+        return
+      }
       case 'menu-movil':
         abrirMenuMovil()
         return
@@ -3461,10 +3550,10 @@ async function alClic(e) {
         return
       case 'aprobar': {
         if (!(await preguntar('Aprobar tarea', '¿Te gustó y la damos por terminada? La tarea se cierra y queda guardada.', { boton: '✅ Sí, aprobar' }))) return
-        await ocupado(b, () => D.aprobar(S.abierta))
+        const id = S.abierta
+        await ocupado(b, () => D.aprobar(id))
         confeti()
-        avisar('¡Aprobada! Quedó guardada. Gracias 🎉')
-        await recargar()
+        await moverYMostrar(id, 'aprobadas', '¡Aprobada! Se movió a “Aprobadas”. Gracias 🎉')
         return
       }
       case 'subir-biblioteca':
@@ -3627,6 +3716,23 @@ export async function iniciar(datos, { muestra = false, verComo = false } = {}) 
     quien: (id) => personaDe(id)?.nombre ?? S.rankingV?.find((r) => r.id === id)?.nombre ?? S.usuarios?.find((u) => u.id === id)?.nombre ?? 'Alguien',
     empresasActivas: () => S.empresas.filter((e) => e.activa).sort((a, b) => a.orden - b.orden),
   }
+  Object.assign(herramientas, {
+    vistas: () => vistasPermitidas(),
+    nombreVista: (v) => (v === 'web' ? 'Website leads' : NOMBRES_VISTA[v] ?? v),
+    irA: (v, antes) => {
+      if (!$('#modal').hidden) cerrarVentana()
+      S.vista = v
+      antes?.()
+      Pro.transicion(() => pintar())
+      scrollTo(0, 0)
+    },
+    puedoPedir: () => vistasPermitidas().includes('tareas') && (esCliente() || esEquipo()) && !VER_COMO && !S.verComoMuestra,
+    nuevaTarea: () => formNuevaTarea(),
+    recargar: () => recargar(),
+    abrirTarea: (id) => abrirTarea(id),
+    textoHoja: (t) => hojaDeTarea(t).titulo,
+  })
+  Pro.montar(herramientas)
   Vender.montar(herramientas)
   Mapa.montar(herramientas)
   Mesas.montar(herramientas)

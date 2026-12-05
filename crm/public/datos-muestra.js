@@ -450,12 +450,15 @@ export function crearMuestra() {
         notas: copia(db.notas.filter((x) => x.tarea_id === t.id)),
       }))
     },
-    async pedir({ cliente_id, empresa_id, titulo, descripcion, urgente, archivos }) {
+    async pedir({ cliente_id, empresa_id, titulo, descripcion, urgente, archivos, clave = null }) {
       await espera(300)
+      if (clave && db.tareas.some((x) => x.clave_envio === clave)) return copia(db.tareas.find((x) => x.clave_envio === clave))
+      const rep = db.tareas.find((x) => x.cliente_id === cliente_id && x.empresa_id === empresa_id && String(x.titulo).trim().toLowerCase() === String(titulo).trim().toLowerCase() && Date.now() - new Date(x.pedida) < 180000)
+      if (rep) throw Object.assign(new Error(`Esa tarea ya se registró hace un momento (#${rep.folio}). No se duplicó.`), { repetida: rep.folio })
       if (!empresa_id) no('Elige la empresa')
       if (!titulo) no('Escribe qué necesitas')
       if (rol() === 'cliente' ? cliente_id !== yo || !veo('tareas', empresa_id) : !(equipo() && veo('tareas', empresa_id) && db.perfiles.some((p) => p.id === cliente_id && p.rol === 'cliente' && p.activo && !p.eliminado))) no('No tienes permiso para pedir esa tarea')
-      const t = { id: uid(), folio: ++folio, cliente_id, empresa_id, titulo, descripcion, urgente, pedida: ahora(), creada_por: yo, estatus: 'recibida', compromiso: null, entregada: null, aprobada: null, actualizada: ahora() }
+      const t = { id: uid(), folio: ++folio, clave_envio: clave, cliente_id, empresa_id, titulo, descripcion, urgente, pedida: ahora(), creada_por: yo, estatus: 'recibida', compromiso: null, entregada: null, aprobada: null, actualizada: ahora() }
       db.tareas.push(t)
       anota('creó', 'tareas', t.id, { titulo })
       for (const f of archivos ?? []) nuevoArchivo({ tipo: 'referencia', tarea_id: t.id, nombre: f.name }, f)
