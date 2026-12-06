@@ -1,7 +1,7 @@
 #!/bin/bash
 # Mezcla voz + música y arma el video final. Antes: node tomarv.cjs cuadros && python musica.py
 set -e
-D=(400 6000 11500 16100 19900 23700 28100 33100)
+D=(1000 6400 12000 16100 19900 23700 28300 33100)
 IN=""; FC=""; MX=""
 for i in 1 2 3 4 5 6 7 8; do IN="$IN -i voz/v$i.mp3"; FC="$FC[$((i-1))]highpass=f=80,adelay=${D[$((i-1))]}|${D[$((i-1))]}[a$i];"; MX="$MX[a$i]"; done
 ffmpeg -v error -y $IN -filter_complex "${FC}${MX}amix=inputs=8:normalize=0,apad=whole_dur=37,loudnorm=I=-15:TP=-1.5:LRA=7,aformat=channel_layouts=stereo:sample_rates=44100[v]" -map "[v]" -t 37 voz_mezcla.wav
