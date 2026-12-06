@@ -1,0 +1,88 @@
+<!doctype html><meta charset="utf-8">
+<style>
+@font-face{font-family:Cinzel;font-weight:500;src:url(../marca/fuentes/cinzel-latin-500-normal.woff2)}
+@font-face{font-family:Cinzel;font-weight:700;src:url(../marca/fuentes/cinzel-latin-700-normal.woff2)}
+@font-face{font-family:Pinyon;src:url(../marca/fuentes/pinyon-script-latin-400-normal.woff2)}
+*{margin:0;box-sizing:border-box}body{background:#000}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;background:#000;font-family:Cinzel;text-align:center}
+.L{position:absolute;inset:0}
+.gold{background:linear-gradient(100deg,#8a5a12,#CE9841 30%,#f6dc9c 48%,#B8842c 62%,#8a5a12);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cap{position:absolute;left:60px;right:60px;color:#f6ecd6;font-weight:700;text-shadow:0 4px 18px rgba(0,0,0,.9),0 0 3px #000}
+.wood{background:repeating-linear-gradient(90deg,#5a3a1c 0 46px,#3a2411 46px 52px,#6a4623 52px 98px,#2e1c0c 98px 106px)}
+.lg b,.lg u{position:absolute;inset:0;display:block}
+.lg u{-webkit-mask:url(../marca/sil.png) 0 0/100% 100%;mask:url(../marca/sil.png) 0 0/100% 100%}
+.lg b{-webkit-mask:url(../marca/lines-2x.png) 0 0/100% 100%;mask:url(../marca/lines-2x.png) 0 0/100% 100%}
+</style>
+<div id="stage">
+ <!-- 1. el antes -->
+ <div class="L" id="old"><img id="oi" style="position:absolute;inset:0;width:1080px;height:1920px;filter:saturate(.7) contrast(1.08) brightness(.86) sepia(.18)">
+  <div class="L" style="background:radial-gradient(ellipse 75% 60% at 50% 45%,transparent 40%,rgba(0,0,0,.72)),linear-gradient(180deg,rgba(0,0,0,.35),transparent 20%,transparent 55%,rgba(0,0,0,.85))"></div>
+  <div class="cap" id="c1" style="top:1330px;font-size:64px;line-height:1.15">NACIÓ DE UNA IDEA</div>
+  <div class="cap" id="c2" style="top:1330px;font-size:60px;line-height:1.15">Y UNA NOCHE<br><span style="color:#f0cf8a">SE HIZO REALIDAD</span></div>
+  <div class="cap" id="c3" style="top:1330px;font-size:54px;line-height:1.25">CORRIDOS · AMIGOS<br><span style="color:#f0cf8a">COMER SIN LÍMITE</span></div>
+  <div class="cap" id="c4" style="top:1350px;font-size:60px;line-height:1.15">Y USTEDES<br><span style="color:#f0cf8a">ESTUVIERON AHÍ</span></div>
+ </div>
+ <!-- 2. el cambio -->
+ <div class="L" id="blk" style="background:#000">
+  <div class="cap" id="k1" style="top:800px;font-size:92px">POR ESO<br>CERRAMOS</div>
+  <div class="cap" id="k2" style="top:860px;font-size:56px;font-weight:500;letter-spacing:6px;color:#b9ad96">NO SOLO PARA<br>REMODELAR</div>
+ </div>
+ <div class="L wood" id="w1"><div class="L" id="w1l" style="background:radial-gradient(ellipse 85% 50% at 50% 0%,rgba(255,196,110,.85),rgba(255,170,70,.2) 55%,transparent 78%),linear-gradient(180deg,transparent 45%,rgba(20,11,4,.8))"></div>
+  <div class="cap gold" id="k3" style="top:820px;font-size:98px;text-shadow:none;filter:drop-shadow(0 6px 14px rgba(0,0,0,.6))">PARA<br>EVOLUCIONAR</div>
+  <div class="cap" id="n1" style="top:860px;font-size:104px">NUEVO<br>ESPACIO</div>
+ </div>
+ <div class="L" id="g1" style="background:radial-gradient(ellipse 80% 55% at 50% 40%,#5d6326,#3c4118 55%,#23260d)"><div class="cap gold" id="n2" style="top:860px;font-size:104px;text-shadow:none">NUEVA<br>IMAGEN</div></div>
+ <div class="L" id="m1" style="background:linear-gradient(160deg,#fbf5e8,#eadfc6)"><div class="lg" style="position:absolute;left:400px;top:520px;width:280px;height:366px"><b style="background:#3E2A14"></b></div>
+  <div class="cap" id="n3" style="top:940px;font-size:96px;color:#3E2A14;text-shadow:none">LA MISMA<br><span class="gold">CONQUISTA</span></div></div>
+ <!-- 3. la tarjeta -->
+ <div class="L" id="card" style="background:#1a0f06">
+  <img src="Aurelius-Invitacion.jpg" style="position:absolute;left:-420px;top:-240px;width:1920px;height:2400px;filter:blur(40px) brightness(.5)">
+  <div id="cz" style="position:absolute;left:0;top:285px;width:1080px;height:1350px;transform-origin:0 0">
+   <img src="Aurelius-Invitacion.jpg" style="width:1080px;height:1350px;box-shadow:0 0 90px rgba(0,0,0,.8)">
+   <div id="gl" style="position:absolute;inset:0;background:linear-gradient(105deg,transparent 42%,rgba(255,240,200,.38) 50%,transparent 58%);background-size:300% 100%;mix-blend-mode:screen"></div>
+  </div>
+  <div class="cap sc" id="tu" style="top:108px;font:400 104px Pinyon;color:#f0cf8a">Esta es la tuya</div>
+  <div class="cap" id="tu2" style="top:1700px;font-size:38px;letter-spacing:8px;font-weight:500">ENTRADA SOLO CON INVITACIÓN</div>
+ </div>
+ <!-- 4. cierre -->
+ <div class="L wood" id="fin"><div class="L" style="background:radial-gradient(ellipse 85% 45% at 50% 0%,rgba(255,196,110,.7),rgba(255,170,70,.15) 55%,transparent 78%),linear-gradient(180deg,rgba(20,11,4,.25),rgba(20,11,4,.86))"></div>
+  <div class="lg" id="fl" style="position:absolute;left:345px;top:330px;width:390px;height:510px"><u style="background:linear-gradient(160deg,#fff3d6,#e8c783)"></u><b style="background:#2a1b0c"></b></div>
+  <div class="cap gold" id="f1" style="top:900px;font-size:150px;letter-spacing:6px;text-shadow:none;filter:drop-shadow(0 6px 14px rgba(0,0,0,.6))">AURELIUS</div>
+  <div class="cap" id="f2" style="top:1090px;font-size:40px;letter-spacing:10px;font-weight:500">LA CONQUISTA CONTINÚA</div>
+  <div class="cap" id="f3" style="top:1260px;font-size:50px;line-height:1.5;color:#f0cf8a">VIERNES 11 DE DICIEMBRE<br><span style="color:#f6ecd6">5:00 PM · COACALCO</span></div>
+ </div>
+ <div class="L" id="fade" style="background:#000;opacity:0"></div>
+ <div class="L" id="flash" style="background:#fff3d6;opacity:0"></div>
+</div>
+<script>
+const T={old:11.4,k1:11.6,k2:13.0,k3:14.5,n1:16.1,n2:17.3,n3:18.45,card:19.85,date:23.7,addr:25.9,full:28.1,end:33.0,fin:37};window.T=T;
+const $=id=>document.getElementById(id),cl=(x)=>Math.max(0,Math.min(1,x)),ss=x=>{x=cl(x);return x*x*(3-2*x)},eo=x=>1-Math.pow(1-cl(x),3);
+const win=(t,a,b,f=.25)=>cl((t-a)/f)*cl((b-t)/f);
+function pop(el,t,a,b,dy=30){const o=win(t,a,b,.3);el.style.opacity=o;el.style.transform=`translateY(${(1-eo((t-a)/.5))*dy}px) scale(${1+.03*cl((t-a)/(b-a))})`;}
+const cuts=[0,1.6,4.0,6.0,7.8,9.4,11.4];
+window.render=async t=>{
+ const show=(id,on)=>$(id).style.display=on?'block':'none';
+ show('old',t<T.old+.05);show('blk',t>=T.old-.4&&t<T.k3+.7);show('w1',t>=T.k3-.1&&t<T.n2+.1);show('g1',t>=T.n2&&t<T.n3+.1);show('m1',t>=T.n3&&t<T.card+.5);show('card',t>=T.card&&t<T.end+.5);show('fin',t>=T.end);
+ if(t<T.old+.05){const i=Math.min(342,Math.max(1,Math.floor(t*30)+1));const im=$('oi');const src='_old/f_'+String(i).padStart(4,'0')+'.jpg';if(!im.src.endsWith(src)){im.src=src;await im.decode();}
+  let k=0;for(let j=0;j<6;j++)if(t>=cuts[j])k=j;const lt=(t-cuts[k])/(cuts[k+1]-cuts[k]);im.style.transform=`scale(${1.04+.07*lt})`;
+  pop($('c1'),t,.5,2.9);pop($('c2'),t,3.1,5.7);pop($('c3'),t,6.1,8.9);pop($('c4'),t,9.1,11.2);}
+ $('blk').style.opacity=t<T.old?cl((t-(T.old-.4))/.4):1;
+ pop($('k1'),t,T.k1,T.k2-.05);pop($('k2'),t,T.k2,T.k3-.05);
+ $('w1').style.opacity=eo((t-(T.k3-.1))/.5);$('w1l').style.opacity=.35+.65*eo((t-T.k3)/1.2);
+ pop($('k3'),t,T.k3,T.n1-.1,40);pop($('n1'),t,T.n1,T.n2+.2,0);pop($('n2'),t,T.n2,T.n3+.2,0);pop($('n3'),t,T.n3,T.card+.6,0);
+ $('m1').style.opacity=1-cl((t-T.card)/.5);
+ // tarjeta: cámara (escala, centro x,y en coords de la tarjeta 1080x1350)
+ const K=[[T.card,2.5,540,300],[T.card+3.2,1,540,675],[T.date-.1,1,540,675],[T.date+.9,1.85,540,790],[T.addr-.2,1.85,540,790],[T.addr+.8,1.85,540,985],[T.full-.3,1.85,540,985],[T.full+1.3,1,540,675],[99,1,540,675]];
+ let a=K[0],b=K[0];for(let i=0;i<K.length-1;i++)if(t>=K[i][0]){a=K[i];b=K[i+1];}
+ const u=ss((t-a[0])/(b[0]-a[0])),s=a[1]+(b[1]-a[1])*u,cx=a[2]+(b[2]-a[2])*u,cy=a[3]+(b[3]-a[3])*u,dr=1+.012*Math.sin(t*.9);
+ $('cz').style.transform=`translate(${540-cx*s*dr}px,${675-cy*s*dr}px) scale(${s*dr})`;
+ const gp=((t-T.card)%4.2)/1.6;$('gl').style.backgroundPosition=`${130-gp*160}% 0`;
+ pop($('tu'),t,T.full+1.6,T.end+.2,-20);pop($('tu2'),t,T.full+2.2,T.end+.2,20);
+ $('card').style.opacity=1-cl((t-T.end)/.5)*0+0; 
+ $('fin').style.opacity=eo((t-T.end)/.6);
+ $('fl').style.opacity=eo((t-T.end-.1)/.7);$('fl').style.transform=`scale(${.92+.08*eo((t-T.end)/1.2)})`;
+ pop($('f1'),t,T.end+.5,99,30);pop($('f2'),t,T.end+1.0,99,20);pop($('f3'),t,T.end+1.5,99,20);
+ $('flash').style.opacity=Math.max(.5*win(t,T.k3-.05,T.k3+.35,.18),.45*win(t,T.card-.05,T.card+.3,.15));
+ $('fade').style.opacity=Math.max(1-cl(t/.5),cl((t-(T.fin-.6))/.6));
+};
+</script>
