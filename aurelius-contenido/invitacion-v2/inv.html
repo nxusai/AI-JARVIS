@@ -11,6 +11,9 @@
 .gold{background:linear-gradient(100deg,#8a5a12,#CE9841 30%,#f0cf8a 48%,#B8842c 62%,#8a5a12);-webkit-background-clip:text;background-clip:text;color:transparent}
 .arch{overflow:hidden;border-radius:999px 999px 0 0;background:radial-gradient(ellipse 70% 55% at 50% 45%,#6b4520,#3E2A14 60%,#22160a)}
 .arch i{position:absolute;display:block;background:linear-gradient(135deg,#f3d08c,#CE9841 45%,#A36F1C);-webkit-mask:url(../marca/lines-2x.png) 0 0/100% 100%;mask:url(../marca/lines-2x.png) 0 0/100% 100%}
+.lg{position:absolute}.lg b,.lg u{position:absolute;inset:0;display:block}
+.lg u{-webkit-mask:url(../marca/sil.png) 0 0/100% 100%;mask:url(../marca/sil.png) 0 0/100% 100%}
+.lg b{-webkit-mask:url(../marca/lines-2x.png) 0 0/100% 100%;mask:url(../marca/lines-2x.png) 0 0/100% 100%}
 .sc{font-family:Pinyon;font-weight:400}.it{font-family:Corm;font-style:italic}
 .row{display:flex;align-items:center;justify-content:center}
 .seal{width:150px;height:150px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#7d8436,#4C511E 55%,#2e3211);box-shadow:0 10px 18px rgba(0,0,0,.45),inset 0 0 0 9px rgba(0,0,0,.13),inset 0 3px 5px rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font:700 78px Cinzel;color:#343914;text-shadow:0 2px 1px rgba(255,255,255,.22),0 -2px 2px rgba(0,0,0,.4)}
@@ -23,22 +26,22 @@ if(v=='1'){ // Carta con sello sobre lambrín de madera
 S.innerHTML=`
 <div class="abs" style="inset:0;background:repeating-linear-gradient(90deg,#5a3a1c 0 46px,#3a2411 46px 52px,#6a4623 52px 98px,#2e1c0c 98px 106px)"></div>
 <div class="abs" style="inset:0;background:radial-gradient(ellipse 75% 45% at 50% -5%,rgba(255,196,110,.75),rgba(255,170,70,.18) 55%,transparent 75%),linear-gradient(180deg,transparent 40%,rgba(20,11,4,.78))"></div>
-<div class="abs" style="left:122px;top:118px;width:836px;height:1130px;transform:rotate(-1.6deg);background:linear-gradient(160deg,#fbf5e8,#efe4cd);box-shadow:0 50px 70px rgba(0,0,0,.6),0 8px 14px rgba(0,0,0,.4);border-radius:5px">
+<div class="abs" style="left:122px;top:92px;width:836px;height:1176px;transform:rotate(-1.6deg);background:linear-gradient(160deg,#fbf5e8,#efe4cd);box-shadow:0 50px 70px rgba(0,0,0,.6),0 8px 14px rgba(0,0,0,.4);border-radius:5px">
  <div class="grain"></div>
  <div class="abs" style="inset:22px;border:2px solid #B8842c"></div><div class="abs" style="inset:30px;border:1px solid #CE9841"></div>
- <div class="abs arch" style="left:308px;top:66px;width:220px;height:250px;box-shadow:0 0 0 3px #fbf5e8,0 0 0 5px #B8842c">${gaze(220)}</div>
- <div class="abs sc" style="left:0;right:0;top:318px;font-size:104px;color:#8f6218">Estás invitado</div>
- <div class="abs" style="left:0;right:0;top:462px;font:500 25px Cinzel;letter-spacing:11px;color:#6b4a1e">A LA GRAN REAPERTURA DE</div>
- <div class="abs gold" style="left:0;right:0;top:498px;font:700 118px Cinzel;letter-spacing:5px">AURELIUS</div>
- <div class="abs row" style="left:70px;right:70px;top:668px;color:#3E2A14">
+ <div class="lg" style="left:298px;top:52px;width:240px;height:314px"><u style="background:#fffaf0"></u><b style="background:linear-gradient(160deg,#4a3118,#2a1b0c)"></b></div>
+ <div class="abs sc" style="left:0;right:0;top:364px;font-size:104px;color:#8f6218">Estás invitado</div>
+ <div class="abs" style="left:0;right:0;top:508px;font:500 25px Cinzel;letter-spacing:11px;color:#6b4a1e">A LA GRAN REAPERTURA DE</div>
+ <div class="abs gold" style="left:0;right:0;top:544px;font:700 118px Cinzel;letter-spacing:5px">AURELIUS</div>
+ <div class="abs row" style="left:70px;right:70px;top:714px;color:#3E2A14">
    <div style="flex:1;border-top:2px solid #B8842c;border-bottom:2px solid #B8842c;padding:13px 0;font:700 29px Cinzel;letter-spacing:6px">VIERNES</div>
    <div style="width:210px;font:700 138px/1 Cinzel;color:#3E2A14">11</div>
    <div style="flex:1;border-top:2px solid #B8842c;border-bottom:2px solid #B8842c;padding:13px 0;font:700 29px Cinzel;letter-spacing:6px">5:00 PM</div>
  </div>
- <div class="abs" style="left:0;right:0;top:808px;font:700 34px Cinzel;letter-spacing:12px;color:#8f6218">DICIEMBRE · 2026</div>
- <div class="abs it" style="left:90px;right:90px;top:882px;font-size:35px;line-height:1.22;color:#4a3519">Plaza Allende · C. Ignacio Allende 20-A-N. 2<br>Zacuauhtitla, San Francisco Coacalco</div>
- <div class="abs" style="left:0;right:0;top:1004px;font:700 21px Cinzel;letter-spacing:5px;color:#3E2A14">ENTRADA SOLO CON ESTA INVITACIÓN</div>
- <div class="abs it" style="left:0;right:0;top:1036px;font-size:31px;color:#6b4a1e">Válida para ti y tus acompañantes</div>
+ <div class="abs" style="left:0;right:0;top:854px;font:700 34px Cinzel;letter-spacing:12px;color:#8f6218">DICIEMBRE · 2026</div>
+ <div class="abs it" style="left:90px;right:90px;top:928px;font-size:35px;line-height:1.22;color:#4a3519">Plaza Allende · C. Ignacio Allende 20-A-N. 2<br>Zacuauhtitla, San Francisco Coacalco</div>
+ <div class="abs" style="left:0;right:0;top:1050px;font:700 21px Cinzel;letter-spacing:5px;color:#3E2A14">ENTRADA SOLO CON ESTA INVITACIÓN</div>
+ <div class="abs it" style="left:0;right:0;top:1082px;font-size:31px;color:#6b4a1e">Válida para ti y tus acompañantes</div>
  <div class="abs seal" style="right:-38px;bottom:-34px;transform:rotate(12deg)">A</div>
 </div>`;
 }else{ // Arco dorado sobre verde olivo
@@ -46,7 +49,7 @@ S.innerHTML=`
 <div class="abs" style="inset:0;background:radial-gradient(ellipse 80% 60% at 50% 30%,#5d6326,#3c4118 55%,#23260d)"></div><div class="grain" style="opacity:.6"></div>
 <div class="abs" style="inset:34px;border:2px solid #CE9841;opacity:.8"></div>
 <div class="abs sc" style="left:0;right:0;top:64px;font-size:112px;color:#f0cf8a;text-shadow:0 3px 10px rgba(0,0,0,.4)">Estás invitado</div>
-<div class="abs arch" style="left:330px;top:232px;width:420px;height:470px;box-shadow:0 0 0 6px #3c4118,0 0 0 9px #CE9841,0 0 0 20px #3c4118,0 0 0 22px #A36F1C,0 30px 60px rgba(0,0,0,.5)">${gaze(420)}</div>
+<div class="abs arch" style="left:330px;top:232px;width:420px;height:470px;box-shadow:0 0 0 6px #3c4118,0 0 0 9px #CE9841,0 0 0 20px #3c4118,0 0 0 22px #A36F1C,0 30px 60px rgba(0,0,0,.5)"><div class="lg" style="left:52px;top:38px;width:316px;height:413px"><u style="background:linear-gradient(160deg,#fff3d6,#e8c783)"></u><b style="background:#2a1b0c"></b></div></div>
 <div class="abs" style="left:0;right:0;top:742px;font:500 27px Cinzel;letter-spacing:13px;color:#e9dcc0">GRAN REAPERTURA</div>
 <div class="abs gold" style="left:0;right:0;top:776px;font:700 136px Cinzel;letter-spacing:6px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.45))">AURELIUS</div>
 <div class="abs row" style="left:110px;right:110px;top:956px;color:#f6ecd6">
