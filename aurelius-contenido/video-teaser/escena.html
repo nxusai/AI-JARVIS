@@ -1,0 +1,160 @@
+<!doctype html>
+<meta charset="utf-8">
+<!-- Teaser de reinauguración de Aurelius (9:16, 16 s). window.render(t) dibuja el cuadro del segundo t. -->
+<style>
+@font-face{font-family:Cinzel;font-weight:500;src:url(../marca/fuentes/cinzel-latin-500-normal.woff2)}
+@font-face{font-family:Cinzel;font-weight:700;src:url(../marca/fuentes/cinzel-latin-700-normal.woff2)}
+*{margin:0;box-sizing:border-box}
+body{background:#000}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;background:#0c0703;font-family:Cinzel,serif}
+.abs{position:absolute}.full{position:absolute;inset:0}
+.mask{-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.gold{background:linear-gradient(135deg,#f0c57a,#CE9841 45%,#A36F1C)}
+.slats{background:repeating-linear-gradient(90deg,#3E2A14 0 20px,#523819 20px 31px,#644520 31px 37px,#24170a 37px 43px)}
+.door{position:absolute;top:0;height:100%;background:repeating-linear-gradient(90deg,#0d0804 0 20px,#15100a 20px 31px,#1b140c 31px 37px,#070402 37px 43px)}
+.cap{position:absolute;left:0;width:100%;text-align:center;color:#CE9841;font-weight:700;letter-spacing:6px;line-height:1.16;text-shadow:0 4px 30px rgba(0,0,0,.95),0 0 60px rgba(0,0,0,.8)}
+.small{position:absolute;left:0;width:100%;text-align:center;color:#e2d3b5;font-weight:500;text-shadow:0 2px 18px rgba(0,0,0,.95)}
+.grain{position:absolute;inset:0;opacity:.11;mix-blend-mode:overlay;pointer-events:none}
+
+</style>
+<div id="stage">
+  <div id="content" class="full">
+    <!-- 1 · La mirada -->
+    <div id="s1" class="full" style="background:#2a1b0c">
+      <div id="eye" class="abs mask gold" style="width:2394px;height:3128px;left:-992px;top:-578px;transform-origin:1532px 1378px;-webkit-mask-image:url(../marca/lines-2x.png);mask-image:url(../marca/lines-2x.png)"></div>
+      <div class="full" style="background:radial-gradient(ellipse 62% 30% at 50% 42%,transparent 0%,rgba(20,12,5,.6) 60%,#0c0703 100%)"></div>
+      <div id="t1" class="full">
+        <div class="small" style="top:1168px;font-size:32px;letter-spacing:22px;padding-left:22px">COACALCO</div>
+        <div class="abs" style="left:440px;top:1232px;width:200px;height:2px;background:linear-gradient(90deg,transparent,#A36F1C,transparent)"></div>
+        <div class="cap" style="top:1262px;font-size:96px">CERRAMOS<br>LAS PUERTAS.</div>
+      </div>
+    </div>
+    <!-- 2 · Destellos por la rendija: SOLO gráficos de la marca (nunca fotos del local antes de abrir) -->
+    <div id="g0" class="full g" style="background:radial-gradient(ellipse 70% 42% at 50% 44%,#fff0c8 0%,#f3c06a 22%,#b9781f 52%,#3E2A14 100%)"></div>
+    <div id="g1" class="full g" style="background:radial-gradient(ellipse 80% 50% at 50% 45%,#5a3d1c,#2a1b0c)"><div class="abs mask gold" style="width:3123px;height:4080px;left:-210px;top:-420px;-webkit-mask-image:url(../marca/lines-2x.png);mask-image:url(../marca/lines-2x.png)"></div></div>
+    <div id="g2" class="full g" style="background:radial-gradient(ellipse 80% 50% at 50% 45%,#5a3d1c,#2a1b0c)"><div class="abs mask gold" style="width:3123px;height:4080px;left:-1560px;top:-2160px;-webkit-mask-image:url(../marca/lines-2x.png);mask-image:url(../marca/lines-2x.png)"></div></div>
+    <!-- 3 · El busto a contraluz -->
+    <div id="s3" class="full">
+      <div id="s3in" class="full" style="transform-origin:540px 800px">
+        <div class="full slats"></div>
+        <div class="full" style="background:radial-gradient(circle at 50% 42%,transparent 25%,rgba(12,7,3,.78) 78%)"></div>
+        <div id="halo2" class="abs" style="left:190px;top:343px;width:700px;height:914px;filter:blur(90px)"><div class="full mask" style="background:#e08a1e;-webkit-mask-image:url(../marca/sil.png);mask-image:url(../marca/sil.png)"></div></div>
+        <div id="halo" class="abs" style="left:190px;top:343px;width:700px;height:914px;filter:blur(30px) brightness(1.3)"><div class="mask abs" style="inset:-12px;background:#ffc45e;-webkit-mask-image:url(../marca/sil.png);mask-image:url(../marca/sil.png)"></div></div>
+        <div class="abs mask" style="left:190px;top:343px;width:700px;height:914px;background:#130c06;-webkit-mask-image:url(../marca/sil.png);mask-image:url(../marca/sil.png)"></div>
+      </div>
+      <div id="s3dark" class="full" style="background:#0c0703"></div>
+    </div>
+  </div>
+  <div id="doorL" class="door" style="left:0"></div>
+  <div id="doorR" class="door" style="right:0"></div>
+  <div id="edgeL" class="abs" style="top:0;width:5px;height:100%;background:linear-gradient(180deg,#A36F1C,#f0c57a,#A36F1C);box-shadow:0 0 34px 6px rgba(240,180,90,.75)"></div>
+  <div id="edgeR" class="abs" style="top:0;width:5px;height:100%;background:linear-gradient(180deg,#A36F1C,#f0c57a,#A36F1C);box-shadow:0 0 34px 6px rgba(240,180,90,.75)"></div>
+
+  <div id="shade" class="full" style="background:linear-gradient(180deg,transparent 56%,rgba(6,3,1,.82) 74%,rgba(6,3,1,.9) 100%)"></div>
+  <div id="t2" class="cap" style="top:1330px;font-size:84px">Y NO FUE<br>PARA DESCANSAR.</div>
+  <div id="t3" class="cap" style="top:1372px;font-size:84px">ALGO SE ESTÁ<br>LEVANTANDO.</div>
+  <div id="num" class="abs" style="left:0;width:100%;top:470px;text-align:center;font-weight:700;font-size:560px;line-height:1;color:#f0c57a;text-shadow:0 0 90px rgba(255,190,90,.75),0 0 12px rgba(0,0,0,.6)"></div>
+
+  <!-- Final -->
+  <div id="fin" class="full" style="background:#0c0703">
+    <div id="finin" class="full" style="transform-origin:540px 860px">
+      <div class="full" style="background:radial-gradient(circle at 50% 43%,#4a3217 0%,#2a1b0c 34%,#0c0703 78%)"></div>
+      <div class="abs mask" style="left:150px;top:300px;width:780px;height:1019px;background:#21150a;opacity:.85;-webkit-mask-image:url(../marca/sil.png);mask-image:url(../marca/sil.png)"></div>
+      <div id="burst" class="abs" style="left:-160px;top:420px;width:1400px;height:900px;background:radial-gradient(ellipse at center,rgba(255,200,110,.85),rgba(224,138,30,.25) 40%,transparent 68%)"></div>
+      <div id="fecha" class="full">
+        <div id="xi" class="abs" style="left:0;width:100%;top:700px;text-align:center;font-weight:500;font-size:236px;letter-spacing:14px;padding-left:14px;line-height:1;color:#dba651;text-shadow:0 0 70px rgba(255,180,80,.55),0 6px 24px rgba(0,0,0,.8)">XI · XII</div>
+        <div id="ln" class="abs" style="left:290px;top:972px;width:500px;height:3px;background:linear-gradient(90deg,transparent,#CE9841,transparent)"></div>
+        <div id="sub1" class="small" style="top:1012px;font-size:50px;letter-spacing:9px;padding-left:9px;color:#f1e3c6">VIERNES 11 DE DICIEMBRE</div>
+        <div id="sub2" class="small" style="top:1122px;font-size:44px;letter-spacing:9px;padding-left:9px;color:#CE9841">LA CONQUISTA CONTINÚA…</div>
+      </div>
+      <div id="marca" class="full">
+        <div class="abs" style="left:0;width:100%;top:760px;text-align:center;font-weight:500;font-size:150px;letter-spacing:18px;padding-left:18px;color:#CE9841;text-shadow:0 0 50px rgba(255,180,80,.35)">AURELIUS</div>
+        <div class="abs" style="left:390px;top:962px;width:300px;height:2px;background:linear-gradient(90deg,transparent,#A36F1C,transparent)"></div>
+        <div class="small" style="top:992px;font-size:36px;letter-spacing:20px;padding-left:20px">COACALCO</div>
+        <div id="firma" class="abs" style="left:0;width:100%;top:1470px;display:flex;justify-content:center;align-items:center;gap:14px;color:#cfc3ad;font-family:Arial,Helvetica,sans-serif;font-size:27px;letter-spacing:2px">
+          <span>Hecho por</span><span style="width:50px;height:33px;display:inline-block"><svg viewBox="160 310 950 620" width="100%" height="100%"><defs><linearGradient id="nx" gradientUnits="userSpaceOnUse" x1="177" y1="0" x2="1090" y2="0"><stop offset="0" stop-color="#00e5ff"/><stop offset=".5" stop-color="#0a6cff"/><stop offset="1" stop-color="#a01cff"/></linearGradient></defs><g fill="url(#nx)"><polygon points="177,326 305,326 645,717 558,816 294,497 294,916 177,916"/><polygon points="496,394 663,394 1080,916 928,916"/><polygon points="943,394 1090,394 642,916 484,916"/></g></svg></span><span style="font-weight:700;color:#fff">NXUS AI</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="dust" width="1080" height="1920" class="full"></canvas>
+  <div id="black" class="full" style="background:#000"></div>
+  <div id="flash" class="full" style="background:#ffe2ad"></div>
+  <div class="full" style="background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%);pointer-events:none"></div>
+  <svg class="grain" width="1080" height="1920"><filter id="n"><feTurbulence id="turb" type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="1"/></filter><rect width="1080" height="1920" filter="url(#n)"/></svg>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const lin=(t,a,b)=>cl((t-a)/(b-a));
+const eo=x=>1-Math.pow(1-x,3), ei=x=>x*x*x, eio=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+// Tiempos (segundos). Los mismos están en musica.py y armar.sh.
+const T={cierra:[2.25,2.9], g:[3.15,3.85,4.55], gd:0.6, abre:[5.3,7.9], n:[8.2,8.7,9.15,9.55,9.9], negro:10.2, boom:10.7, sub1:11.25, sub2:12.9, marca:14.45, fin:16};
+const ROM=['V','IV','III','II','I'];
+// polvo dorado (determinista)
+const P=[];let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+for(let i=0;i<70;i++)P.push({x:rnd()*1080,y:rnd()*1920,v:18+rnd()*46,r:1+rnd()*2.6,p:rnd()*6.28,a:.15+rnd()*.5});
+function dust(t,k){const c=$('dust').getContext('2d');c.clearRect(0,0,1080,1920);if(k<=0)return;
+  for(const p of P){const y=((p.y-p.v*t)%1920+1920)%1920,x=p.x+Math.sin(t*.7+p.p)*26;
+    c.globalAlpha=k*p.a*(.55+.45*Math.sin(t*2+p.p));c.fillStyle='#f3c777';c.beginPath();c.arc(x,y,p.r,0,6.3);c.fill();}}
+window.render=function(t){
+  $('turb').setAttribute('seed',1+Math.floor(t*30)%9);
+  // ── puertas
+  let w=1300;
+  if(t>=T.cierra[0]&&t<T.abre[0]){ w=1300*(1-ei(lin(t,T.cierra[0],T.cierra[1])));
+    for(const g of T.g){const u=(t-g)/T.gd;if(u>0&&u<1)w=Math.max(w,470*Math.pow(Math.sin(Math.PI*u),.55));} }
+  if(t>=T.abre[0])w=1300*eio(lin(t,T.abre[0],T.abre[1]));
+  const half=Math.max(0,540-w/2);
+  $('doorL').style.width=half+'px';$('doorR').style.width=half+'px';
+  const eOn=(w>2&&half>1)?1:0;
+  $('edgeL').style.left=(half-5)+'px';$('edgeR').style.left=(1080-half)+'px';
+  $('edgeL').style.opacity=$('edgeR').style.opacity=eOn;
+  // ── 1 mirada
+  $('s1').style.display=t<3.05?'block':'none';
+  const eyeO=.5+.5*Math.exp(-t*3.2)+(t>=1.25?.45*Math.exp(-(t-1.25)*4):0);
+  $('eye').style.opacity=cl(eyeO);$('eye').style.transform=`scale(${1+.035*t})`;
+  // ── 2 destellos
+  T.g.forEach((g,i)=>{const u=(t-g)/T.gd,el=$('g'+i);el.style.display=(u>0&&u<1)?'block':'none';
+    if(u>0&&u<1)el.style.transform=`translateY(${-40*u}px) scale(${1+.05*u})`;});
+  $('shade').style.opacity=lin(t,2.95,3.15)*(1-lin(t,7.9,8.2));
+  $('t2').style.opacity=lin(t,3.05,3.25)*(1-lin(t,5.05,5.25));
+  // ── 3 busto
+  const on3=t>=T.abre[0]&&t<T.negro;$('s3').style.display=on3?'block':'none';
+  if(on3){const u=lin(t,T.abre[0],T.negro);$('s3in').style.transform=`scale(${1+.16*eio(u)})`;
+    let h=eo(lin(t,5.6,8.0)), pulse=0;
+    for(const n of T.n){if(t>=n)pulse=Math.max(pulse,Math.exp(-(t-n)*7));}
+    const flick=(t>5.7&&t<6.5)?(Math.sin(t*61)>0.2?1:.35):1;
+    $('halo').style.opacity=cl(h*flick*(t>=T.n[0]?.55+.6*pulse:1));$('halo2').style.opacity=cl(.8*h*flick*(t>=T.n[0]?.5+.6*pulse:1));
+    $('s3dark').style.opacity=t>=T.n[0]?.42*(1-pulse*.6):0;}
+  $('t3').style.opacity=lin(t,5.45,5.7)*(1-lin(t,7.85,8.1));
+  // ── cuenta regresiva
+  let k=-1;T.n.forEach((n,i)=>{if(t>=n)k=i;});
+  const numEl=$('num');
+  if(k>=0&&t<T.negro){const n0=T.n[k],n1=k<4?T.n[k+1]:T.negro,u=lin(t,n0,n1);numEl.style.display='block';numEl.textContent=ROM[k];
+    numEl.style.opacity=1-ei(u)*.9;numEl.style.transform=`scale(${1.22-.22*eo(lin(t,n0,n0+.18))})`;}
+  else numEl.style.display='none';
+  // ── negro y final
+  $('black').style.opacity=(t>=T.negro&&t<T.boom)?1:0;
+  const fin=t>=T.boom;$('fin').style.display=fin?'block':'none';
+  if(fin){const u=t-T.boom;$('finin').style.transform=`scale(${1+.012*u})`;
+    $('burst').style.opacity=.15+.85*Math.exp(-u*2.6);
+    const out=1-lin(t,T.marca-.35,T.marca);
+    $('fecha').style.opacity=out;
+    $('xi').style.transform=`scale(${1.4-.4*eo(lin(u,0,.4))})`;
+    $('ln').style.transform=`scaleX(${eo(lin(u,.25,.8))})`;
+    $('sub1').style.opacity=lin(t,T.sub1,T.sub1+.3);$('sub1').style.transform=`translateY(${14*(1-eo(lin(t,T.sub1,T.sub1+.4)))}px)`;
+    $('sub2').style.opacity=lin(t,T.sub2,T.sub2+.35);$('sub2').style.transform=`translateY(${14*(1-eo(lin(t,T.sub2,T.sub2+.45)))}px)`;
+    $('marca').style.opacity=lin(t,T.marca,T.marca+.45);
+    $('firma').style.opacity=.8*lin(t,T.marca+.35,T.marca+.8);}
+  // ── destellos de luz y polvo
+  let f=0;
+  f=Math.max(f,.4*Math.exp(-t*11));
+  for(const g of T.g)if(t>=g)f=Math.max(f,.16*Math.exp(-(t-g)*14));
+  for(const n of T.n)if(t>=n)f=Math.max(f,.2*Math.exp(-(t-n)*16));
+  if(t>=T.boom)f=Math.max(f,.6*Math.exp(-(t-T.boom)*8));
+  $('flash').style.opacity=f;
+  dust(t, on3?lin(t,5.6,7.5)*.9:(fin?.8:0));
+};
+window.T=T;render(0);
+</script>

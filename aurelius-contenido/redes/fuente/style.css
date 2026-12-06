@@ -1,0 +1,15 @@
+@font-face{font-family:Cinzel;font-weight:500;src:url(node_modules/@fontsource/cinzel/files/cinzel-latin-500-normal.woff2)}
+@font-face{font-family:Cinzel;font-weight:700;src:url(node_modules/@fontsource/cinzel/files/cinzel-latin-700-normal.woff2)}
+@font-face{font-family:Cinzel;font-weight:900;src:url(node_modules/@fontsource/cinzel/files/cinzel-latin-900-normal.woff2)}
+*{margin:0;box-sizing:border-box}
+body{background:#000}
+.c{position:relative;overflow:hidden;background:#070504}
+.sq{width:1080px;height:1080px}
+.layer{position:absolute;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center}
+.gold{background:linear-gradient(135deg,#ffe08a 0%,#f4b521 40%,#b9800f 100%)}
+.grain{position:absolute;inset:0;opacity:.10;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E")}
+.t{font-family:Cinzel;color:#f4b521;position:absolute;text-align:center;width:100%}
+.slats{position:absolute;inset:0;background:repeating-linear-gradient(90deg,#3E2A14 0 14px,#523819 14px 22px,#644520 22px 26px,#24170a 26px 30px)}
+.vig{position:absolute;inset:0;background:radial-gradient(circle at 50% 46%,transparent 40%,rgba(20,12,4,.5) 100%)}
+.halo{position:absolute;filter:blur(26px) brightness(1.25)}
+.halo2{position:absolute;filter:blur(70px)}
