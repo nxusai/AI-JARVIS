@@ -6,7 +6,7 @@
 - Restaurante de Eduardo en Coacalco, Estado de México. Come todo de $259 por persona (tacos, quesadillas, flautas, pozole, alitas, boneless, burgers y snacks); bebidas aparte, con paquete "All you can beer". Datos y textos: `aurelius-web/src/data.js`.
 - **Dirección oficial** (dada por Eduardo el 6 dic 2026): Plaza Allende, C. Ignacio Allende 20-A-N. 2, Zacuauhtitla, 55700 San Francisco Coacalco, Méx.
 - WhatsApp y teléfono: 55 7357 3060. Página: https://aureliusmx.com (las fotos de platillos de la página son de relleno: no usarlas).
-- **Cerró por remodelación y reinaugura el viernes 11 de diciembre de 2026.** Falta confirmar la hora de apertura.
+- **Cerró por remodelación y reinaugura el viernes 11 de diciembre de 2026 a las 5:00 pm.** Ese día es solo con invitación: entran los invitados con sus familiares, amigos o conocidos. No se cobra ese día, pero **Eduardo pidió no mencionarlo** en ningún contenido.
 
 ## Marca nueva (desde la remodelación)
 - **Logo oficial:** el busto con barba y corona de laurel (`aurelius-contenido/marca/logo-busto.jpg`). El emperador amarillo con llamas ya no se usa. **El logo completo se revela hasta el día de la apertura.**
@@ -39,6 +39,8 @@
 ## Lo que ya se hizo
 - `aurelius-contenido/redes/`: foto de perfil (`perfil-B-mirada.png`), portada de Facebook, post de la fecha y una alterna a contraluz. El código para rehacerlas está en `redes/fuente/` (HTML + Playwright; `prep.py` saca las capas del logo).
 - `aurelius-contenido/video-teaser/`: teaser de 16.5 s para TikTok (ver su `LEEME.md`). Entregado a Eduardo el 6 dic; falta su aprobación y publicarlo.
+
+- `aurelius-contenido/invitacion/`: la invitación oficial "grabada en mármol" (lo oscuro del teaser era la espera; el mármol blanco y dorado es la llegada). Foto 4:5 (`Aurelius-Invitacion.jpg`) y video 9:16 de 13.5 s (`Aurelius-Invitacion.mp4`) con la voz "Conquistador... se te convoca. Viernes once de diciembre... Cinco de la tarde. Reúne a tu legión." Se rehace con `marmol.py` (textura), `invitacion.html`, `tomar.cjs`, `sonido.py` y `armar.sh`. Entregada el 6 dic; falta su aprobación. Es para mandarla a los invitados, no para publicarla abierta.
 
 ## Lo que sigue
 - Cuenta regresiva en historias hasta el viernes.
