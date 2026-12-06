@@ -2,8 +2,8 @@
 Uso: python musica.py salida.wav      Los tiempos son los mismos de escena.html (T)."""
 import sys, numpy as np, soundfile as sf
 from scipy.signal import butter, sosfilt, fftconvolve
-SR = 48000; DUR = 16.0
-T = dict(cierra=2.9, g=[3.15, 3.85, 4.55], abre=(5.3, 7.9), n=[8.2, 8.7, 9.15, 9.55, 9.9], negro=10.2, boom=10.7, marca=14.45)
+SR = 48000; DUR = 16.5
+T = dict(cierra=2.9, g=[3.15, 3.85, 4.55], abre=(5.3, 7.9), n=[8.2, 8.7, 9.15, 9.55, 9.9], negro=10.2, boom=10.7, marca=14.3)
 rng = np.random.default_rng(11)
 N = int(SR * DUR); out = np.zeros(N)
 def tt(d): return np.arange(int(SR * d)) / SR

@@ -68,12 +68,11 @@ body{background:#000}
         <div id="sub2" class="small" style="top:1122px;font-size:44px;letter-spacing:9px;padding-left:9px;color:#CE9841">LA CONQUISTA CONTINÚA…</div>
       </div>
       <div id="marca" class="full">
-        <div class="abs" style="left:0;width:100%;top:760px;text-align:center;font-weight:500;font-size:150px;letter-spacing:18px;padding-left:18px;color:#CE9841;text-shadow:0 0 50px rgba(255,180,80,.35)">AURELIUS</div>
-        <div class="abs" style="left:390px;top:962px;width:300px;height:2px;background:linear-gradient(90deg,transparent,#A36F1C,transparent)"></div>
-        <div class="small" style="top:992px;font-size:36px;letter-spacing:20px;padding-left:20px">COACALCO</div>
-        <div id="firma" class="abs" style="left:0;width:100%;top:1470px;display:flex;justify-content:center;align-items:center;gap:14px;color:#cfc3ad;font-family:Arial,Helvetica,sans-serif;font-size:27px;letter-spacing:2px">
-          <span>Hecho por</span><span style="width:50px;height:33px;display:inline-block"><svg viewBox="160 310 950 620" width="100%" height="100%"><defs><linearGradient id="nx" gradientUnits="userSpaceOnUse" x1="177" y1="0" x2="1090" y2="0"><stop offset="0" stop-color="#00e5ff"/><stop offset=".5" stop-color="#0a6cff"/><stop offset="1" stop-color="#a01cff"/></linearGradient></defs><g fill="url(#nx)"><polygon points="177,326 305,326 645,717 558,816 294,497 294,916 177,916"/><polygon points="496,394 663,394 1080,916 928,916"/><polygon points="943,394 1090,394 642,916 484,916"/></g></svg></span><span style="font-weight:700;color:#fff">NXUS AI</span>
-        </div>
+        <div class="abs" style="left:0;width:100%;top:560px;text-align:center;font-weight:500;font-size:74px;letter-spacing:22px;padding-left:22px;color:#e2d3b5;text-shadow:0 0 40px rgba(255,180,80,.3)">AURELIUS</div>
+        <div class="abs" style="left:390px;top:678px;width:300px;height:2px;background:linear-gradient(90deg,transparent,#A36F1C,transparent)"></div>
+        <div id="reap" class="abs" style="left:0;width:100%;top:742px;text-align:center;font-weight:700;font-size:116px;line-height:1.12;letter-spacing:6px;padding-left:6px;color:#dba651;text-shadow:0 0 70px rgba(255,180,80,.5),0 6px 24px rgba(0,0,0,.8)">REAPERTURA</div>
+        <div id="prox" class="abs" style="left:0;width:100%;top:890px;text-align:center;font-weight:700;font-size:90px;line-height:1.12;letter-spacing:4px;padding-left:4px;color:#f0c57a;text-shadow:0 0 70px rgba(255,180,80,.5),0 6px 24px rgba(0,0,0,.8)">PRÓXIMAMENTE</div>
+        <div class="small" style="top:1050px;font-size:36px;letter-spacing:20px;padding-left:20px">COACALCO</div>
       </div>
     </div>
   </div>
@@ -90,7 +89,7 @@ const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 const lin=(t,a,b)=>cl((t-a)/(b-a));
 const eo=x=>1-Math.pow(1-x,3), ei=x=>x*x*x, eio=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
 // Tiempos (segundos). Los mismos están en musica.py y armar.sh.
-const T={cierra:[2.25,2.9], g:[3.15,3.85,4.55], gd:0.6, abre:[5.3,7.9], n:[8.2,8.7,9.15,9.55,9.9], negro:10.2, boom:10.7, sub1:11.25, sub2:12.9, marca:14.45, fin:16};
+const T={cierra:[2.25,2.9], g:[3.15,3.85,4.55], gd:0.6, abre:[5.3,7.9], n:[8.2,8.7,9.15,9.55,9.9], negro:10.2, boom:10.7, sub1:11.25, sub2:12.9, marca:14.3, fin:16.5};
 const ROM=['V','IV','III','II','I'];
 // polvo dorado (determinista)
 const P=[];let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
@@ -146,7 +145,8 @@ window.render=function(t){
     $('sub1').style.opacity=lin(t,T.sub1,T.sub1+.3);$('sub1').style.transform=`translateY(${14*(1-eo(lin(t,T.sub1,T.sub1+.4)))}px)`;
     $('sub2').style.opacity=lin(t,T.sub2,T.sub2+.35);$('sub2').style.transform=`translateY(${14*(1-eo(lin(t,T.sub2,T.sub2+.45)))}px)`;
     $('marca').style.opacity=lin(t,T.marca,T.marca+.45);
-    $('firma').style.opacity=.8*lin(t,T.marca+.35,T.marca+.8);}
+    $('reap').style.transform=`scale(${1.18-.18*eo(lin(t,T.marca,T.marca+.4))})`;
+    $('prox').style.opacity=lin(t,T.marca+.25,T.marca+.6);}
   // ── destellos de luz y polvo
   let f=0;
   f=Math.max(f,.4*Math.exp(-t*11));

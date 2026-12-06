@@ -21,7 +21,7 @@
 - No enseñar la cara completa del logo antes de la apertura: solo la mirada, la silueta o detalles.
 - Videos con narración en español. Voz de ElevenLabs "AURELIUS VOZ" (`KXlmtU1aXoQONRn0P1X9`).
 - Enseñar vista previa antes de que suba o publique algo. No inventar datos.
-- Pendiente de confirmar: si los videos de Aurelius cierran con "Hecho por NXUS AI" (hoy sí lo llevan, chiquito).
+- **Sin "Hecho por NXUS AI"** en los videos de Aurelius: Eduardo pidió quitarlo del teaser (6 dic 2026). No ponerlo salvo que lo pida.
 
 ## Redes
 | Red | Cuenta | Estado al 6 dic 2026 |
@@ -38,7 +38,7 @@
 
 ## Lo que ya se hizo
 - `aurelius-contenido/redes/`: foto de perfil (`perfil-B-mirada.png`), portada de Facebook, post de la fecha y una alterna a contraluz. El código para rehacerlas está en `redes/fuente/` (HTML + Playwright; `prep.py` saca las capas del logo).
-- `aurelius-contenido/video-teaser/`: teaser de 16 s para TikTok (ver su `LEEME.md`). Entregado a Eduardo el 6 dic; falta su aprobación y publicarlo.
+- `aurelius-contenido/video-teaser/`: teaser de 16.5 s para TikTok (ver su `LEEME.md`). Entregado a Eduardo el 6 dic; falta su aprobación y publicarlo.
 
 ## Lo que sigue
 - Cuenta regresiva en historias hasta el viernes.

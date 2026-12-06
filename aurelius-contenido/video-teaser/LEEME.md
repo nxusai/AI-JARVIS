@@ -1,4 +1,4 @@
-# Teaser de reinauguración (16 s, 9:16)
+# Teaser de reinauguración (16.5 s, 9:16)
 
 `Aurelius-Teaser.mp4` es el video terminado. Todo se hace con código; lo único que gasta es la voz (ElevenLabs, unos 130 caracteres).
 
@@ -27,4 +27,4 @@ V=$V SALIDA=Aurelius-Teaser.mp4 bash armar.sh
 | 8.2 | (sin voz) | Cuenta regresiva V, IV, III, II, I |
 | 10.2 | (silencio) | Negro |
 | 10.7 | "Viernes once de diciembre... La conquista continúa." | "XI · XII", la fecha y la frase |
-| 14.45 | | "AURELIUS · COACALCO" y "Hecho por NXUS AI" |
+| 14.3 | | "AURELIUS", y en grande "REAPERTURA / PRÓXIMAMENTE" (sin firma de NXUS: Eduardo la quitó) |
