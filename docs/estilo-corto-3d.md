@@ -174,3 +174,13 @@ Una historia corta con personajes reales (el creador, su amigo y una mujer) **co
   - **Sudadera NEGRA cerrada, sin cierre**, holgada y con bolsa al frente.
   - **Cuerpo grande y ancho** como en su foto del espejo: hombros anchos, pecho y brazos gruesos, complexión sólida, no delgado.
   - **Cara afilada pero llena:** mandíbula y barbilla definidas, con mejillas; ni flaca ni redonda.
+
+## SU ANIME OFICIAL: "Eduardo Anime" (aprobado el 6 dic 2026)
+**Cuando Eduardo pida "un video mío en anime estilo togi", se usa siempre este personaje.**
+- **Elemento de Higgsfield:** "Eduardo Anime", handle `char_eduardo-anime`, ID **`c8a971e2-707b-4932-9b7c-e9a12a2885ab`**. Se hizo de la imagen `197a0b4c-7a94-480d-93b9-f3beeefa3c92` (cuerpo completo, 19 nov).
+- **Uso:** `<<<c8a971e2-707b-4932-9b7c-e9a12a2885ab>>>` dentro del prompt (Nano Banana Pro/2, Seedance 2.0, Cinema Studio). Con Kling 3.0 hace falta además una imagen de inicio.
+- **Cómo es:** película animada 3D, sin barba, mandíbula afilada con cara llena, cejas gruesas, pelo partido en medio cayendo a los lados, cuerpo grande y ancho, sudadera negra cerrada, jeans oscuros, tenis blancos, collar negro de cordón y reloj plateado.
+- **Fotos reales de referencia en Higgsfield:** `827a6113` (frente), `4c3fa00d` (3/4), `5ce84af6` y `a9e390d2` (perfiles), `b783f1e2` (cuerpo completo).
+- **El elemento "Eduardo-GTA" queda solo para el estilo videojuego,** que ya no le gustó para estos videos.
+- **Cómo hacer las tomas** (ver "Lo que no se analizó bien del de togi"): un personaje por toma de pecho para arriba, tomas de 2 a 3 s, la voz que sale del mismo video (sin cambiarla), actuación exagerada y la mejor calidad posible.
+- **Créditos el 19 nov:** quedaban 9.39 en Higgsfield; para un video completo hay que recargar (unos 160).
