@@ -24,16 +24,19 @@ clip c5 $S/t5.mp4 0.2 5.0 "" "[0:a]volume=1.0[m];[1:a]adelay=250:all=1,volume=0.
 clip c6 $S/n6.mp4 0.8 3.0 "" "[0:a]volume=1.0[a]"
 # 7 casco (audio propio de la toma)
 clip c7 $T/n8casco.mp4 0 1.7 "" "[0:a]volume=1.2[a]"
-# 8 Marco: ¡Un intruso! + carga (plano abierto)
-clip c8 $T/t7a.mp4 1.1 3.04 "" "[1:a]adelay=350:all=1,volume=1.1[m];[2:a]adelay=900:all=1,volume=0.8[s];[m][s]amix=inputs=2:normalize=0[a]" $V/m7.mp3 $V/charge.mp3
-# 9 Abram: grito "¡Ay weeey!" con su voz. La boca abre a los 2.0 s de la toma: de ahí en adelante va en cámara lenta (2.4x) para que quepa el grito completo.
-ffmpeg -v error -y -i $T/n7b.mp4 -i $V/grito.mp3 -filter_complex "[0:v]trim=1.25:2.25,setpts=PTS-STARTPTS,${VF},setsar=1[a0];[0:v]trim=2.25:3.04,setpts=(PTS-STARTPTS)*2.8,minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:vsbmc=1,scale=1080:1920,setsar=1[a1];[a0][a1]concat=n=2:v=1:a=0,trim=0:3.2,setpts=PTS-STARTPTS[v];[1:a]atempo=1.15,adelay=800:all=1,volume=1.2,apad=whole_dur=3.2,atrim=0:3.2,afade=t=out:st=3.05:d=0.15[ao]" -map "[v]" -map "[ao]" -c:v libx264 -crf 16 -pix_fmt yuv420p -c:a pcm_s16le $AO $O/c9.mov
+# 8 Marco descubre a Abram: "¡Un intruso!" (toma recreada: la voz y la boca nacen juntas en la toma)
+clip c8 $T/x-intruso.mp4 0.5 3.0 "" "[0:a]volume=18,alimiter=limit=0.9[m];[1:a]adelay=1900:all=1,volume=0.6[s];[m][s]amix=inputs=2:normalize=0[a]" $V/charge.mp3
+# 8b Marco lanza la antorcha (de aquí sale el fuego) y 8c el fuego llega a la cámara
+clip c8b $T/x-antorcha.mp4 0.3 1.4 "" "[0:a]volume=3[a]"
+clip c8c $T/x-antorcha.mp4 2.66 3.04 "" "[0:a]volume=3[a]"
+# 9 Abram ve venir el fuego y grita "¡Ay wey!" (grito propio de la toma: coincide con la boca)
+clip c9 $T/x-grito.mp4 0.85 3.04 "" "[0:a]volume=4[a]"
 # Mezcla final con dos buses: MARCO (salón: va con eco de piedra, lejano en los planos abiertos) y RESTO (Abram cerca, seco).
 # El eco no se corta con la toma: la cola sigue sonando encima de la siguiente, como se oiría desde el escondite.
-MAR=" c2 c3a c3b c5 c8 "; LEJ=" c2 c8 "
-L=""; FV=""; FM=""; FA=""; PRE=""; i=0; for c in c1 c2 c3a c3b c4 c5 c6 c7 c8 c9; do L="$L -i $O/$c.mov"; FV="$FV[$i:v]"
+MAR=" c2 c3a c3b c5 c8 c8b c8c "; LEJ=" c2 "
+L=""; FV=""; FM=""; FA=""; PRE=""; i=0; for c in c1 c2 c3a c3b c4 c5 c6 c7 c8 c8b c8c c9; do L="$L -i $O/$c.mov"; FV="$FV[$i:v]"
   if [[ "$MAR" == *" $c "* ]]; then m="volume=1"; r="volume=0"; else m="volume=0"; r="volume=1"; fi
   if [[ "$LEJ" == *" $c "* ]]; then m="highpass=f=180,lowpass=f=3600,volume=0.8"; fi
   PRE="$PRE[$i:a]asplit[p$i][q$i];[p$i]$m[m$i];[q$i]$r[r$i];"; FM="$FM[m$i]"; FA="$FA[r$i]"; i=$((i+1)); done
-ffmpeg -v error -y $L -stream_loop -1 -i $V/amb.mp3 -i $V/salon-ir.wav -filter_complex "${FV}concat=n=$i:v=1:a=0[v];${PRE}${FM}concat=n=$i:v=0:a=1,asplit[md][mw];${FA}concat=n=$i:v=0:a=1[rs];[mw][$((i+1)):a]afir=dry=1:wet=1[wet];[md]volume=0.6[dry];[wet]volume=${ECO:-0.9}[wv];[$i:a]volume=0.35[amb];[dry][wv][rs][amb]amix=inputs=4:normalize=0:duration=first,loudnorm=I=-15:TP=-1.5[a]" -map "[v]" -map "[a]" -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a aac -b:a 256k -movflags +faststart ../anime-v3.mp4
-ffprobe -v error -show_entries format=duration -of csv=p=0 ../anime-v3.mp4
+ffmpeg -v error -y $L -stream_loop -1 -i $V/amb.mp3 -i $V/salon-ir.wav -filter_complex "${FV}concat=n=$i:v=1:a=0[v];${PRE}${FM}concat=n=$i:v=0:a=1,asplit[md][mw];${FA}concat=n=$i:v=0:a=1[rs];[mw][$((i+1)):a]afir=dry=1:wet=1[wet];[md]volume=0.6[dry];[wet]volume=${ECO:-0.9}[wv];[$i:a]volume=0.35[amb];[dry][wv][rs][amb]amix=inputs=4:normalize=0:duration=first,loudnorm=I=-15:TP=-1.5[a]" -map "[v]" -map "[a]" -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a aac -b:a 256k -movflags +faststart ../anime-v4.mp4
+ffprobe -v error -show_entries format=duration -of csv=p=0 ../anime-v4.mp4
