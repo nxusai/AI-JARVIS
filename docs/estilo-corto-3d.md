@@ -249,3 +249,9 @@ Guion aprobado: Abram se asoma tras la lona, "golpe de memoria" → aparece esco
 - El fuego necesita origen: toma de Marco lanzando la antorcha antes del grito de Abram (imágenes de inicio `r-intruso.png` 5d742535 y `r-antorcha.png` 5d33c1bd; tomas `x-intruso`, `x-antorcha`, `x-grito`). Costo: 22 créditos (2 imágenes + 3 videos de 3 s).
 - Transición real → anime: acercamiento acelerado a la cabeza de Abram (siguiendo su posición) + destello blanco + golpe; está en `edicion/unir.sh`. Revisar el volumen de las voces propias de Kling: salen muy bajas.
 - Música (ElevenLabs `/v1/music`, instrumental; máx. 2 peticiones a la vez): `musica-real` (juguetona, parte real), `musica-anime` (sigilo → acción desde que cae el casco), `musica-cierre` (remate sobre la lona final). Va con sidechain para que baje sola cuando alguien habla; el remate no debe caer encima de la frase de la fecha.
+
+## Transiciones nuevas sobre la edición de la diseñadora (7 dic)
+- Base: "EDICION ABRAM.mp4" (55.4 s, en la carpeta de Drive de Aurelius). Solo se tocaron dos momentos; el resto y su música quedan igual.
+- **Humano → anime (20.2 a 22.27 s):** destellos de 2 cuadros del emperador y del fuego con temblor y colores separados, el acercamiento al doble de velocidad y luego la transformación hecha en Kling 3.0 con cuadro inicial (real, 21.30 s) y cuadro final (anime, 22.27 s). Job `4f25dff0-dd4b-4968-aaa8-306a9192f5fa`, 4.5 créditos; se usa de 0.9 a 3.0 s acelerada a 1.3 s.
+- **Anime → humano (48.6 a 50 s):** el cuadro de fuego se consume con un mapa de brillo + ruido y deja ver la toma real con jalón de cámara hacia atrás, resplandor naranja y brasas.
+- Archivos: `abramcito/video-reapertura/transiciones/` (`efectos.py`, `brasas.py`, `morph.mp4`, sonidos de ElevenLabs). Resultado: `abramcito/video-reapertura/EDICION ABRAM - transiciones nuevas.mp4`.
