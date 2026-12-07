@@ -28,5 +28,10 @@ ffmpeg -v error -y -i ../anime-v4.mp4 -filter_complex "[0:v]fade=t=in:st=0:d=0.2
 printf "file f1.mp4\nfile g1.mp4\n" > $O/C.txt; ffmpeg -v error -y -f concat -i $O/C.txt -c copy $O/C-v.mp4
 ffmpeg -v error -y -i $HOY -i audio/slam.mp3 -filter_complex "[0:a]atrim=73.2:78.95,asetpts=PTS-STARTPTS,loudnorm=I=-15:TP=-1.5,apad=whole_dur=7.25[v];[1:a]adelay=5750:all=1,volume=0.8[s];[v][s]amix=inputs=2:normalize=0:duration=first[a]" -map "[a]" -ar 48000 -ac 2 $O/C-a.wav
 ffmpeg -v error -y -i $O/C-v.mp4 -i $O/C-a.wav -filter_complex "[0:v]fade=t=in:st=0:d=0.25:color=white[v]" -map "[v]" -map 1:a $EN $O/C.mov
-ffmpeg -v error -y -i $O/A.mov -i $O/B.mov -i $O/C.mov -filter_complex "[0:v][0:a][1:v][1:a][2:v][2:a]concat=n=3:v=1:a=1[v][a]" -map "[v]" -map "[a]" -c:v libx264 -crf 23 -pix_fmt yuv420p -c:a aac -b:a 256k -movflags +faststart ../union-v3.mp4
-ffprobe -v error -show_entries format=duration -of csv=p=0 ../union-v3.mp4
+ffmpeg -v error -y -i $O/A.mov -i $O/B.mov -i $O/C.mov -filter_complex "[0:v][0:a][1:v][1:a][2:v][2:a]concat=n=3:v=1:a=1[v][a]" -map "[v]" -map "[a]" -c:v libx264 -crf 23 -pix_fmt yuv420p -c:a aac -b:a 256k -movflags +faststart $O/sin-musica.mp4
+# MÚSICA: real (juguetona) 0-20 s, anime (épica romana) hasta el destello, cierre. Baja sola cuando alguien habla (sidechain).
+TA=20.04; DB=$(ffprobe -v error -show_entries format=duration -of csv=p=0 ../anime-v4.mp4); TC=$(python3 -c "print($TA+$DB)")
+# anime: parte sigilosa (0-12 s de la pieza) + repetición 6-12 s + parte de acción desde que cae el casco (18.3 s del anime) hasta el destello
+AC=$(python3 -c "print(12+$DB-18.3)")
+ffmpeg -v error -y -i $O/sin-musica.mp4 -i audio/musica-real.mp3 -i audio/musica-anime.mp3 -i audio/musica-cierre.mp3 -filter_complex "[1:a]atrim=0:20.0,asetpts=PTS-STARTPTS,afade=t=in:d=0.3,volume=0.5[a];[2:a]asplit=3[b1][b2][b3];[b1]atrim=0:12.15,asetpts=PTS-STARTPTS[q1];[b2]atrim=6:12.3,asetpts=PTS-STARTPTS[q2];[b3]atrim=12:$AC,asetpts=PTS-STARTPTS[q3];[q1][q2]acrossfade=d=0.15[q12];[q12][q3]acrossfade=d=0.15,afade=t=in:d=0.2,volume=0.6,adelay=${TA}s:all=1[b];[3:a]afade=t=in:d=0.1,volume=0.8,adelay=52250:all=1[c];[a][b][c]amix=inputs=3:normalize=0[m];[0:a]asplit[v1][v2];[m][v1]sidechaincompress=threshold=0.012:ratio=10:attack=25:release=450[md];[v2][md]amix=inputs=2:normalize=0:duration=first,loudnorm=I=-14:TP=-1.5[o]" -map 0:v -map "[o]" -c:v copy -c:a aac -b:a 256k -movflags +faststart ../union-v4.mp4
+ffprobe -v error -show_entries format=duration -of csv=p=0 ../union-v4.mp4
