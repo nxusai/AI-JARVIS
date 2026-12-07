@@ -62,3 +62,137 @@ revoke all on public.comision_esquemas from anon;
 insert into public.comision_esquemas (clave, config) values
   ('asesor_diario', '{"tramos": [[95, 7], [90, 5], [85, 3]], "garantia": 2000, "nuevo": null, "ren": 0}')
 on conflict (clave) do nothing;
+
+-- ---------------------------------------------------------------------------
+-- P-026 · Modalidad diaria: se paga de lunes a viernes (no cuentan sábados ni domingos).
+-- El atraso y los pagos que tocan se calculan con ese calendario.
+-- ---------------------------------------------------------------------------
+-- Días hábiles (lun–vie) desde una fecha fija hasta f (incluida)
+create or replace function public.habiles_hasta(f date) returns integer
+language sql immutable as $$
+  select 5 * ((f - date '2000-01-03') / 7) + least((f - date '2000-01-03') % 7 + 1, 5);
+$$;
+-- Cuántos pagos ya debió hacer un crédito a la fecha f
+create or replace function public.pagos_vencidos(ini date, frec text, n integer, f date) returns integer
+language sql immutable as $$
+  select case when f <= ini then 0 else least(n, greatest(0,
+    case when frec = 'diario' then public.habiles_hasta(f) - public.habiles_hasta(ini)
+         else floor((f - ini) / (case frec when 'semanal' then 7 when 'quincenal' then 15 else 30 end)::numeric)::integer end)) end;
+$$;
+-- Fecha del pago número k
+create or replace function public.fecha_pago(ini date, frec text, k integer) returns date
+language sql immutable as $$
+  select case when frec = 'diario'
+    then date '2000-01-03' + ((public.habiles_hasta(ini) + k - 1) / 5) * 7 + ((public.habiles_hasta(ini) + k - 1) % 5)
+    else ini + k * (case frec when 'semanal' then 7 when 'quincenal' then 15 else 30 end) end;
+$$;
+drop view if exists public.v_cartera;
+create view public.v_cartera with (security_invoker = true) as
+with b as (
+  select c.*,
+         case c.frecuencia when 'diario' then 1 when 'semanal' then 7 when 'quincenal' then 15 else 30 end as per,
+         least(c.num_cuotas, floor((c.total_pagar - c.saldo) / c.cuota + 0.0001))::int as pagadas_calc
+  from public.creditos c
+), d as (
+  select b.*,
+         case when b.saldo = 0 then 0
+              when b.pagadas_calc >= public.pagos_vencidos(b.fecha_inicio, b.frecuencia, b.num_cuotas, current_date) then 0
+              else greatest(1, current_date - public.fecha_pago(b.fecha_inicio, b.frecuencia, b.pagadas_calc + 1)) end as atraso
+  from b
+)
+select d.id as credito_id, d.monto, d.total_pagar, d.cuota, d.frecuencia, d.num_cuotas,
+       d.fecha_inicio, d.pagadas_calc as cuotas_pagadas, d.saldo, d.atraso as dias_atraso, d.ultimo_pago,
+       case when d.saldo = 0 then 'liquidado'
+            when d.atraso = 0 then 'al_dia'
+            when d.atraso <= 7 then 'atrasado'
+            when d.atraso <= 30 then 'alto_riesgo'
+            else 'vencido' end as estado,
+       d.es_demo, d.tipo, d.credito_anterior_id, d.descuento_renovacion,
+       coalesce(d.entregado, d.monto - d.descuento_renovacion) as entregado, d.seguro,
+       cl.id as cliente_id, cl.codigo, cl.nombre as cliente, cl.colonia, cl.curp, cl.telefono, cl.direccion, cl.fecha_nacimiento,
+       cl.celular, cl.observaciones, cl.lat, cl.lng, cl.direccion_negocio, cl.lat_negocio, cl.lng_negocio, cl.orden_ruta,
+       cl.sexo, cl.correo, cl.telefono2, cl.referencias, cl.ingresos,
+       vr.*
+from d
+join public.clientes cl on cl.id = d.cliente_id
+join public.v_rutas vr on vr.ruta_id = cl.ruta_id;
+grant select on public.v_cartera to authenticated;
+revoke all on public.v_cartera from anon;
+
+-- ---------------------------------------------------------------------------
+-- P-035 · Si el cliente ya no quiso un crédito autorizado (antes de desembolsar), el asesor lo cancela con motivo.
+-- No se entregó dinero, así que en renovaciones el crédito anterior queda exactamente como estaba.
+-- ---------------------------------------------------------------------------
+create or replace function public.cancelar_autorizada(p_id integer, p_motivo text) returns text
+language plpgsql security definer set search_path = public as $$
+declare s public.solicitudes;
+begin
+  select * into s from public.solicitudes where id = p_id for update;
+  if s.id is null then raise exception 'La solicitud no existe.'; end if;
+  if s.estado <> 'autorizada' then raise exception 'Sólo se puede cancelar una solicitud autorizada que todavía no se desembolsa.'; end if;
+  if not ((public.tiene_permiso('desembolsar') and s.ruta_id in (select public.mis_rutas())) or public.tiene_permiso('resolver_solicitudes')) then
+    raise exception 'Tu cargo no puede cancelar esta solicitud.';
+  end if;
+  if length(trim(coalesce(p_motivo, ''))) < 3 then raise exception 'Escribe el motivo.'; end if;
+  update public.solicitudes set estado = 'cancelada', motivo = 'El cliente ya no lo quiso: ' || trim(p_motivo), revisado = now(), revisado_por = auth.uid() where id = p_id;
+  return 'cancelada';
+end $$;
+revoke all on function public.cancelar_autorizada(integer, text) from public, anon;
+grant execute on function public.cancelar_autorizada(integer, text) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- P-041 · Tiempos máximos en mesa de control y lo que pasa al vencer
+--   Pendientes mesa 24 h → rechazo por vencimiento · Excepción 12 h → rechazo por vencimiento (y necesita nota del zonal)
+--   Autorizadas sin desembolsar 36 h → vencidas · Corrección solicitada 24 h → rechazo por falta de corrección
+--   Borradores 48 h → archivadas. El reloj empieza cuando la solicitud entra a cada estado.
+-- ---------------------------------------------------------------------------
+alter table public.solicitudes add column if not exists estado_desde timestamptz;
+-- Las que ya están abiertas empiezan a contar desde hoy (para no vencer de golpe lo que ya existía)
+update public.solicitudes set estado_desde = now() where estado_desde is null;
+alter table public.solicitudes drop constraint if exists solicitudes_estado_check;
+alter table public.solicitudes add constraint solicitudes_estado_check
+  check (estado in ('borrador', 'revision', 'observada', 'excepcion', 'autorizada', 'desembolsada', 'aprobada', 'rechazada', 'cancelada', 'vencida', 'archivada'));
+create or replace function public.marcar_estado_desde() returns trigger
+language plpgsql as $$
+begin
+  if tg_op = 'INSERT' or new.estado is distinct from old.estado then new.estado_desde := now(); end if;
+  return new;
+end $$;
+drop trigger if exists marcar_estado_desde on public.solicitudes;
+create trigger marcar_estado_desde before insert or update of estado on public.solicitudes
+  for each row execute function public.marcar_estado_desde();
+
+-- Una renovación con excepción sólo se autoriza si el gerente zonal (o alguien arriba de él) dejó su nota en la conversación
+create or replace function public.nota_zonal_excepcion() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if old.estado = 'excepcion' and new.estado = 'autorizada' and not exists (
+       select 1 from public.solicitud_mensajes m join public.perfiles p on p.id = m.autor
+        where m.solicitud_id = new.id and p.rol in ('zonal', 'regional', 'direccion', 'dueno')) then
+    raise exception 'Falta la nota del gerente zonal: debe escribirla en la conversación de la solicitud antes de autorizar.';
+  end if;
+  return new;
+end $$;
+drop trigger if exists nota_zonal_excepcion on public.solicitudes;
+create trigger nota_zonal_excepcion before update of estado on public.solicitudes
+  for each row execute function public.nota_zonal_excepcion();
+
+-- Aplica los vencimientos. La página la llama sola al abrir; se puede llamar las veces que sea.
+create or replace function public.vencer_solicitudes() returns integer
+language plpgsql security definer set search_path = public as $$
+declare n integer := 0; k integer;
+begin
+  update public.solicitudes set estado = 'rechazada', motivo = 'Rechazo por vencimiento: más de 24 horas en mesa sin resolver', revisado = now()
+   where estado = 'revision' and estado_desde < now() - interval '24 hours'; get diagnostics k = row_count; n := n + k;
+  update public.solicitudes set estado = 'rechazada', motivo = 'Rechazo por vencimiento: renovación con excepción sin resolver en 12 horas', revisado = now()
+   where estado = 'excepcion' and estado_desde < now() - interval '12 hours'; get diagnostics k = row_count; n := n + k;
+  update public.solicitudes set estado = 'vencida', motivo = 'Vencida: no se desembolsó en 36 horas después de autorizada'
+   where estado = 'autorizada' and estado_desde < now() - interval '36 hours'; get diagnostics k = row_count; n := n + k;
+  update public.solicitudes set estado = 'rechazada', motivo = 'Rechazo por falta de corrección: pasaron 24 horas', revisado = now()
+   where estado = 'observada' and estado_desde < now() - interval '24 hours'; get diagnostics k = row_count; n := n + k;
+  update public.solicitudes set estado = 'archivada', motivo = 'Archivada: borrador sin enviar en 48 horas'
+   where estado = 'borrador' and estado_desde < now() - interval '48 hours'; get diagnostics k = row_count; n := n + k;
+  return n;
+end $$;
+revoke all on function public.vencer_solicitudes() from public, anon;
+grant execute on function public.vencer_solicitudes() to authenticated;
