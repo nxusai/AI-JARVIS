@@ -728,3 +728,6 @@ img, video, canvas { max-width: 100%; }
 @media (max-width: 820px) { .side.glass { background: linear-gradient(170deg, rgba(255,255,255,.06), rgba(255,255,255,0) 45%), rgb(12,16,28); } }
 /* El borde decorativo del vidrio se quedaba fijo al deslizar el menú y se veía como una línea encima de los botones */
 @media (max-width: 820px), (max-height: 920px) { .side.glass::before, .side.glass::after { display: none; } }
+/* Peticiones: folio y tarjeta por petición */
+.pet .folio { font-family: var(--font-d); letter-spacing: .02em; color: var(--teal); }
+.pet { align-items: flex-start; }

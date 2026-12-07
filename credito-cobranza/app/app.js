@@ -388,7 +388,8 @@ function showApp() {
   const S0 = DB.solicitudes.filter(inScopeDe(raiz()))
   const nRev = (esMesa() ? S0.filter((s) => s.estado === 'revision').length : 0) + (puede('autorizar_excepciones') ? S0.filter((s) => s.estado === 'excepcion').length : 0)
   const nOri = puede('crear_solicitudes') ? S0.filter((s) => s.estado === 'observada' || (s.estado === 'autorizada' && puedeDesembolsar(s))).length : 0
-  const tag = (k) => k === 'solicitudes' && nRev ? `<span class="tag">${nRev}</span>` : k === 'originacion' && nOri ? `<span class="tag">${nOri}</span>` : ''
+  const nPet = pendientesPet()
+  const tag = (k) => k === 'solicitudes' && nRev ? `<span class="tag">${nRev}</span>` : k === 'originacion' && nOri ? `<span class="tag">${nOri}</span>` : k === 'admin' && nPet ? `<span class="tag" title="Peticiones por revisar">${nPet}</span>` : ''
   const nAut = S0.filter((s) => s.estado === 'autorizada' && puedeDesembolsar(s)).length
   if (nAut && ['asesor', 'gerente'].includes(p.rol) && !showApp.avisado) { showApp.avisado = true; setTimeout(() => toast(`Mesa autorizó ${nAut === 1 ? '1 solicitud' : nAut + ' solicitudes'}: ve a «Crear crédito» para desembolsar.`), 900) }
   // Encabezados de sección sólo si debajo queda alguna opción visible
@@ -2143,14 +2144,33 @@ VIEWS.admin = {
         formModal({ titulo: 'Cambiar parámetro', nota: esc(x.descripcion), campos: [{ id: 'valor', label: 'Valor', tipo: 'number', step: 'any', min: 0, valor: x.valor ?? '' }],
           guardar: async (v) => { const ok = await escribir(() => sb.from('parametros').update({ valor: v.valor === '' ? null : +v.valor }).eq('clave', x.clave)); return ok ? 'Parámetro actualizado.' : '' } }) }))
     } else if (this.tab === 'peticiones') {
-      const L = DB.peticiones, quien = (id) => (DB.perfiles.find((u) => u.id === id) || {}).nombre
-      const EP = { nueva: ['Nueva', 'wait'], en_proceso: ['En proceso', 'mid'], lista: ['Lista', 'ok'], descartada: ['Descartada', 'off'] }
-      el.innerHTML = `<div class="card panel"><div class="ph"><div><h3>Peticiones y mejoras</h3><div class="sub">Lo que se pide desde el botón «Enviar petición» del menú; le llega al equipo de NXUS AI</div></div><button class="btn" type="button" id="ppet">Enviar petición</button></div>
-        ${tabla([{ t: 'Fecha', f: (x) => esc(String(x.creado || '').slice(0, 10)) }, { t: 'Quién', f: (x) => esc(x.nombre || quien(x.creado_por) || '') }, { t: 'Sección', f: (x) => esc(x.seccion || '') }, { t: 'Petición', f: (x) => esc(x.texto) },
-          { t: 'Estado', f: (x) => `<span class="st ${(EP[x.estado] || EP.nueva)[1]}">${(EP[x.estado] || EP.nueva)[0]}</span>` },
-          { t: '', f: (x) => DB.perfil.rol === 'soporte' ? `<select class="ctl" data-pet="${x.id}" style="height:34px">${Object.entries(EP).map(([k, [t]]) => `<option value="${k}"${k === x.estado ? ' selected' : ''}>${t}</option>`).join('')}</select>` : '' }], L)}</div>`
+      const quien = (id) => (DB.perfiles.find((u) => u.id === id) || {}).nombre
+      const soporte = DB.perfil.rol === 'soporte' && !SIM, puedeConf = (x) => !SIM && (DB.perfil.rol === 'dueno' || x.creado_por === DB.perfil.id)
+      const T = [['nuevas', 'Nuevas', (x) => x.estado === 'nueva'], ['proceso', 'En proceso', (x) => x.estado === 'en_proceso'], ['listas', 'Listas', (x) => x.estado === 'lista'],
+        ['noaplica', 'No aplica', (x) => x.estado === 'descartada'], ['todas', 'Todas', () => true]]
+      const L = DB.peticiones.slice().sort((x, y) => String(y.creado).localeCompare(String(x.creado)))
+      if (!this.pt) this.pt = L.some(T[0][2]) ? 'nuevas' : 'todas'
+      const F = (T.find(([k]) => k === this.pt) || T[4])[2], V = L.filter(F)
+      const conf = (x) => x.confirmacion === 'confirmada' ? '<span class="chip g">✔ Confirmada</span>' : x.confirmacion === 'reabierta' ? '<span class="chip r">↩ Regresada</span>' : ''
+      el.innerHTML = `<div class="card panel"><div class="ph"><div><h3>Peticiones y mejoras</h3><div class="sub">Cada petición tiene su folio. 🟡 Nueva: todavía no la revisamos · 🔵 En proceso · 🟢 Lista: ya está en el sistema, con lo que se hizo · ⚪ No aplica / ya existía, con la explicación. Cuando una esté lista, confírmala con «Ya quedó» o regrésala con «No quedó».</div></div><button class="btn" type="button" id="ppet">Enviar petición</button></div>
+        <div class="tabs" id="ptabs">${T.map(([k, t, f]) => `<button type="button" data-ptab="${k}" class="${this.pt === k ? 'on' : ''}">${t} <span class="muted">${L.filter(f).length}</span></button>`).join('')}</div>
+        <div class="list">${V.map((x) => { const e = EST_PET[x.estado] || EST_PET.nueva
+          return `<div class="rowitem inset pet"><div style="min-width:0;flex:1">
+            <div class="t"><b class="folio">${folioPet(x)}</b> <span class="st ${e[1]}">${e[0]}</span> ${conf(x)} <span class="muted" style="font-size:12px">· ${esc(fechaDoc(x.creado))} · ${esc(x.nombre || quien(x.creado_por) || '')} · ${esc(x.seccion || '')}</span></div>
+            <div class="s" style="white-space:pre-wrap;margin-top:6px;color:var(--ink)">${esc(x.texto)}</div>
+            ${x.comentario_dueno ? `<div class="note" style="margin-top:6px"><b>${x.confirmacion === 'reabierta' ? 'Lo que no quedó' : 'Comentario'}:</b> ${esc(x.comentario_dueno)}</div>` : ''}
+            ${x.respuesta ? `<div class="note-card" style="margin-top:8px"><b>Respuesta de NXUS${x.entrega ? ' · ' + esc(x.entrega) : ''}:</b><br><span style="white-space:pre-wrap">${esc(x.respuesta)}</span></div>` : ''}
+            <div class="toolbar" style="margin-top:8px">${['lista', 'descartada'].includes(x.estado) && !x.confirmacion && puedeConf(x) ? `<button class="btn sm" type="button" data-pok="${x.id}">✔ Ya quedó</button><button class="btn ghost sm" type="button" data-pno="${x.id}">↩ No quedó</button>` : ''}
+              ${soporte ? `<button class="btn ghost sm" type="button" data-presp="${x.id}">Responder / cambiar estado</button>` : ''}</div></div></div>` }).join('') || '<div class="empty"><b>Nada aquí</b>No hay peticiones en esta pestaña.</div>'}</div></div>`
       $('#ppet').addEventListener('click', enviarPeticion)
-      $$('[data-pet]').forEach((sel) => sel.addEventListener('change', async () => { try { await escribir(() => sb.from('peticiones').update({ estado: sel.value }).eq('id', +sel.dataset.pet)); toast('Petición actualizada.') } catch (e) { toast(e.userMsg || 'No se pudo actualizar.', 'warn') } }))
+      $$('[data-ptab]').forEach((b) => b.addEventListener('click', () => { this.pt = b.dataset.ptab; this.paint() }))
+      const pet = (id) => DB.peticiones.find((x) => x.id === +id)
+      $$('[data-pok]').forEach((b) => b.addEventListener('click', async () => { try { const r = await escribir(() => sb.rpc('confirmar_peticion', { p_id: +b.dataset.pok, p_ok: true })); if (r) toast('Gracias: quedó confirmada.') } catch (e) { toast(e.userMsg || 'No se pudo confirmar.', 'warn') } }))
+      $$('[data-pno]').forEach((b) => b.addEventListener('click', () => { const x = pet(b.dataset.pno); formModal({ titulo: `${folioPet(x)} · No quedó`, nota: 'Cuéntanos qué falta o qué no funciona. La petición regresa a «Nueva» para que la revisemos.', boton: 'Regresar petición',
+        campos: [{ id: 'c', label: '¿Qué no quedó?', tipo: 'textarea', req: 1 }], guardar: async (v) => { const r = await escribir(() => sb.rpc('confirmar_peticion', { p_id: x.id, p_ok: false, p_comentario: v.c })); return r ? 'Petición regresada: la revisamos.' : '' } }) }))
+      $$('[data-presp]').forEach((b) => b.addEventListener('click', () => { const x = pet(b.dataset.presp); formModal({ titulo: `${folioPet(x)} · Respuesta de NXUS`, nota: esc(x.texto.slice(0, 300)), boton: 'Guardar',
+        campos: [{ id: 'estado', label: 'Estado', tipo: 'select', req: 1, opciones: Object.entries(EST_PET).map(([k, [t]]) => [k, t]), valor: x.estado }, { id: 'resp', label: 'Respuesta (qué se hizo y cómo usarlo)', tipo: 'textarea', rows: 5, valor: x.respuesta }, { id: 'ent', label: 'Entrega (ej. Lote 4 – 7 dic)', valor: x.entrega }],
+        guardar: async (v) => { const r = await escribir(() => sb.from('peticiones').update({ estado: v.estado, respuesta: v.resp || null, entrega: v.ent || null }).eq('id', x.id)); return r ? 'Petición actualizada.' : '' } }) }))
     } else {
       // Bitácora: la escribe la base de datos sola en cada acción importante; nadie la edita.
       const NP = Object.fromEntries(PERMISOS.flatMap(([, L]) => L)), quien = (id) => id ? (DB.perfiles.find((u) => u.id === id)?.nombre || 'Usuario') : 'Sistema'
@@ -2445,6 +2465,15 @@ function bajaPersona(x) {
     guardar: async (v) => { const ok = await escribir(() => sb.from('personal').update({ fecha_baja: v.fecha, motivo_baja: v.motivo }).eq('id', x.id)); return ok ? 'Baja registrada. Recuerda desactivar su usuario.' : '' },
   })
 }
+const EST_PET = { nueva: ['🟡 Nueva', 'wait'], en_proceso: ['🔵 En proceso', 'mid'], lista: ['🟢 Lista', 'ok'], descartada: ['⚪ No aplica / ya existía', 'off'] }
+const folioPet = (x) => 'P-' + String(x.id).padStart(3, '0')
+// Cuántas peticiones esperan algo de quien entra: soporte ve las nuevas; el dueño, las listas por confirmar
+function pendientesPet() {
+  const L = DB.peticiones || []
+  if (DB.perfil.rol === 'soporte') return L.filter((x) => x.estado === 'nueva').length
+  if (DB.perfil.rol === 'dueno' && !SIM) return L.filter((x) => ['lista', 'descartada'].includes(x.estado) && !x.confirmacion).length
+  return 0
+}
 function enviarPeticion() {
   const secciones = NAV.filter(([k]) => k !== 'h').map(([k, t]) => [t, t]).concat([['Otra', 'Otra / general']])
   formModal({
@@ -2453,7 +2482,7 @@ function enviarPeticion() {
     guardar: async (v) => {
       if (v.texto.length < 3) { const e = new Error('t'); e.userMsg = 'Escribe un poco más.'; throw e }
       const ok = await escribir(() => sb.from('peticiones').insert({ seccion: v.seccion, texto: v.texto, nombre: DB.perfil.nombre || null, creado_por: DB.perfil.id }))
-      return ok ? '¡Gracias! Tu petición quedó registrada.' : ''
+      return ok ? '¡Gracias! Tu petición quedó registrada como 🟡 Nueva. La ves con su folio en Administración → Peticiones.' : ''
     },
   })
   const t = $('#f_texto'); if (t) { const a = document.createElement('textarea'); a.id = 'f_texto'; a.className = 'ctl'; a.rows = 4; a.style.cssText = 'width:100%;height:auto;padding:10px 13px;resize:vertical'; a.required = true; t.replaceWith(a) }
