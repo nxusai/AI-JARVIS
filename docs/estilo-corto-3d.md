@@ -208,3 +208,19 @@ Para el video de la reapertura de Aurelius con Abramcito (parte anime: Abram esc
 - **Cómo es:** película animada 3D, cincuentón imponente, pelo y barba rizados con canas, corona de laurel dorada, armadura de bronce con laureles dorados, túnica verde olivo, capa púrpura, espada y sandalias.
 - **Elección:** de dos versiones (A `b6468d6d` más caricatura, B `d33e098b` más seria y realista) **Eduardo eligió la B**. 4 créditos.
 - **Salón de guerra (toma 2 del guion):** imagen `bd47265f-f819-427d-b486-35489e140452` (Marco Aurelio y 5 soldados en la mesa del mapa, vista desde detrás de una columna). 2 créditos. Copia en `abramcito/video-reapertura/salon-de-guerra.jpg`.
+
+## Video "reapertura de Aurelius" con Abramcito: parte anime (7 dic 2026)
+Guion aprobado: Abram se asoma tras la lona, "golpe de memoria" → aparece escondido en el salón de guerra de Marco Aurelio, que planea la reapertura y dice la fecha; a Abram lo descubren → regresa a lo real ("Ay wey, ¿qué pasó?"). Tomas en `abramcito/video-reapertura/tomas/`, todas Kling 3.0 `pro` con `sound: on`, 9:16:
+| Toma | Job del video | Imagen de inicio | Frase |
+|---|---|---|---|
+| 1 | `a635af5d` (3 s) | `6fffc179` | Abram: "¿Dónde estoy…?" |
+| 2 | `c0847943` (3 s) | `bd47265f` (salón) | Marco: "Soldados… hemos conquistado imperios." |
+| 3 | `7215e982` (4 s) | `f3716cb3` | Marco: "Ahora… ¡conquistaremos el come todo!" |
+| 4 | `123dec86` (3 s) | `88df9608` | Abram: "¿El come todo…? ¿Aurelius?" |
+| 5 | `e6772ccc` (5 s) | `8c58425c` | Marco: "La reapertura es el viernes once de diciembre. A las cinco." |
+| 6 | `891bbce6` (4 s) | `0fd436f1` | Abram: "El pozole…" y tira el casco |
+| 7a | `6e3315a7` (3 s) | `bd47265f` | Marco: "¡Un intruso!" |
+| 7b | `11117eb3` (3 s) | `88df9608` | Abram: "¡Ay wey!" |
+- **Error y aprendizaje (lo marcó Eduardo):** la primera imagen de la toma 6 (`7d21f593`, video descartado `6edc85e9`) cambió a Abram por otro personaje, porque el escenario pesó más que el personaje en las referencias. **Para cualquier toma nueva de un personaje guardado: partir de una imagen de escena donde ya salió bien (aquí `88df9608`) y pedir "edita esta imagen, cambia solo…", y comparar la cara contra el elemento antes de mandar el video.**
+- Con `params: {ref: quote…}` en `generate_video` el modelo se pierde (se va al modelo por defecto): mandar siempre los parámetros completos con `model: kling3_0`.
+- Kling tarda de 4 a 8 minutos por toma; programar una revisión en vez de esperar con `jobs_wait`.
