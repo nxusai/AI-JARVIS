@@ -184,3 +184,19 @@ Una historia corta con personajes reales (el creador, su amigo y una mujer) **co
 - **El elemento "Eduardo-GTA" queda solo para el estilo videojuego,** que ya no le gustó para estos videos.
 - **Cómo hacer las tomas** (ver "Lo que no se analizó bien del de togi"): un personaje por toma de pecho para arriba, tomas de 2 a 3 s, la voz que sale del mismo video (sin cambiarla), actuación exagerada y la mejor calidad posible.
 - **Créditos el 19 nov:** quedaban 9.39 en Higgsfield; para un video completo hay que recargar (unos 160).
+
+## OTRO ANIME: "Abramcito Anime" (influencer; aprobado el 7 dic 2026)
+**Cuando Eduardo pida un video de Abramcito en anime estilo togi, se usa siempre este personaje.**
+- **Permiso:** es una persona real. Antes de publicar cualquier cosa con su imagen, confirmar con Eduardo que Abramcito dio su permiso (al 7 dic 2026 aún no lo confirma).
+- **Elemento de Higgsfield:** "Abramcito Anime", handle `char_abramcito-anime`, ID **`fc0dfe83-b31f-43cd-a16a-f4fd75d691b0`**. Se hizo de la imagen `f7cc235d-a032-426a-90c2-c167bcb0afce` (cuerpo completo).
+- **Uso:** `<<<fc0dfe83-b31f-43cd-a16a-f4fd75d691b0>>>` dentro del prompt (Nano Banana Pro/2, Seedance 2.0, Cinema Studio). Con Kling 3.0 hace falta además una imagen de inicio.
+- **Cómo es:** película animada 3D, veintitantos, cara ovalada y suave con mejillas llenas, cejas gruesas rectas medio tapadas por el fleco, ojos café almendrados, bigote delgado y casi nada en la barbilla, pelo chino muy voluminoso casi negro con fleco y más largo en la nuca, complexión delgada a media. **Siempre con lentes negros rectangulares gruesos** (patillas negras). Chamarra de mezclilla negra deslavada abierta, playera negra lisa, jeans negros holgados, tenis negros lisos sin marca.
+- **Fotos reales de referencia en Higgsfield:** `8b86c552` (frente sin lentes), `6e5c5cac` (frente con lentes), `13bdd62f` (perfil con lentes), `f75ce97e` (perfil derecho), `a7b79ba5` (cuerpo completo). Originales en Drive: carpeta "AURELIUS · Contenido para redes" → "Abramcito" (IMG_3267 a 3278).
+- **Cómo se hizo (Nano Banana Pro, 9:16, 2k):**
+  - Ronda 1, cara, 2 versiones (4 créditos): A `c3e57e7f` y B `f61bb979`. **Eduardo eligió la B** (la más caricatura).
+  - Ronda 2, cuerpo completo (2 créditos): `f7cc235d`, con la B y la foto de cuerpo completo de referencia. Aprobada a la primera. Total: 6 créditos.
+- **Correcciones y aprendizajes:**
+  - Eduardo mandó fotos con y sin lentes: las de sin lentes son solo para que la cara salga bien. **El personaje siempre lleva lentes.**
+  - La B salió con chamarra azul; en el cuerpo completo se regresó a la negra de su foto real y así se aprobó. Si una versión cambia la ropa, corregirla con la foto real de referencia.
+  - Sus tenis reales traen letras blancas de marca: se dejan lisos (sin logos ni marcas).
+  - Las comparativas que vio Eduardo están en `abramcito/` (`comparativa-ronda1.jpg` y `comparativa-ronda2.jpg`).
