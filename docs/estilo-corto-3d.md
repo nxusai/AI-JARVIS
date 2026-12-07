@@ -224,3 +224,14 @@ Guion aprobado: Abram se asoma tras la lona, "golpe de memoria" → aparece esco
 - **Error y aprendizaje (lo marcó Eduardo):** la primera imagen de la toma 6 (`7d21f593`, video descartado `6edc85e9`) cambió a Abram por otro personaje, porque el escenario pesó más que el personaje en las referencias. **Para cualquier toma nueva de un personaje guardado: partir de una imagen de escena donde ya salió bien (aquí `88df9608`) y pedir "edita esta imagen, cambia solo…", y comparar la cara contra el elemento antes de mandar el video.**
 - Con `params: {ref: quote…}` en `generate_video` el modelo se pierde (se va al modelo por defecto): mandar siempre los parámetros completos con `model: kling3_0`.
 - Kling tarda de 4 a 8 minutos por toma; programar una revisión en vez de esperar con `jobs_wait`.
+
+### Corrección de la parte anime (v2, 7 dic 2026) — lo que pidió Eduardo: "la secuencia falla, sé profesional"
+- **Regla de cámara (eje) para escenas de espía:** el que espía siempre del mismo lado mirando hacia el mismo lado (Abram a la izquierda, mirando a la derecha) y **detrás de él solo pared/cortina, nunca a quienes espía**. Los espiados se ven desde el escondite, con la columna borrosa en primer plano. Si el espía sale de frente con los soldados a su espalda, se rompe la geografía.
+- **Imagen maestra:** `a6df6bdb-0887-47f2-9c30-2fbdccd4a4a3` (Abram asomado a la columna, sin soldados). De ella salen todas sus tomas: editarla ("cambia solo…") o recortarla y subirla (gratis) para un acercamiento. Así el personaje no cambia.
+- **Tomas nuevas (Kling 3.0 pro, 3 s):** 4 `71a6001f` (murmullo), 6 `99ab3a13` (pozole; imagen `3c921f84`), 7b `00c1c3e3` (grito; inicio = recorte de la maestra, media `87a683d8`), casco `6b3b833a` (inserto a ras de piso; imagen `b0a7d6d6`). Las acciones clave (el casco) van en su propio inserto, no dentro de otra toma.
+- **Voces:** Kling inventa una voz distinta por toma. Se unifican en edición:
+  - Marco Aurelio = voz de ElevenLabs "Leónidas - Legendary Spartan Warrior" `YKrm0N1EAM9Bw27j8kuD`, frases hechas con `eleven_v3` y colocadas en los tiempos de la toma.
+  - Abram = su audio de Kling limpiado (`/v1/audio-isolation`) y convertido a "Voz de Abramcito" con `/v1/speech-to-speech` (`eleven_multilingual_sts_v2`): conserva el ritmo y los labios. Ambos servicios piden mínimo 4.6 s: rellenar con silencio. No sirve para gritos ni tomas con multitud (sale basura): ahí se deja el audio original o se usa texto a voz.
+  - El ajuste de labios `sync_so` cuesta ~18 créditos por toma de 5 s y Wan 2.7 con audio ~12.5: no se usaron.
+- **Efectos:** ElevenLabs `/v1/sound-generation` (ambiente, golpe, grito de soldados, daga, carga). Sin costo de Higgsfield.
+- **Armado:** `abramcito/video-reapertura/edicion/armar-anime.sh` → `anime-v2.mp4` (23.8 s, 10 cortes).
