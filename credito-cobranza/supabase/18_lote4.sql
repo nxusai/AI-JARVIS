@@ -1,6 +1,9 @@
 -- Sistema de crédito y cobranza · Lote 4 (peticiones P-024 a P-047) (NXUS AI)
 --
 -- Se corre DESPUÉS de 17_peticiones_lote2.sql. Se puede volver a correr sin perder nada.
+-- Documentos obligatorios, fecha fija en tesorería, ubicación de los pagos, comisiones por normalidad,
+-- diario sin fines de semana, cancelar autorizada, tiempos de mesa, retiro de utilidad autorizado por el dueño
+-- y marca las peticiones del Lote 4 como «Lista» con su respuesta.
 
 -- ---------------------------------------------------------------------------
 -- P-037 · Foto del cliente, comprobante, carta de ingresos y fotos de mercancía también son obligatorios
@@ -255,3 +258,47 @@ begin
 end $$;
 revoke all on function public.resolver_retiro(bigint, boolean, text) from public, anon;
 grant execute on function public.resolver_retiro(bigint, boolean, text) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Peticiones P-024 a P-047: quedan como «Lista» con la respuesta de lo que se hizo (Lote 4 – 7 dic)
+-- ---------------------------------------------------------------------------
+drop table if exists _resp4;
+create temp table _resp4 (patron text, respuesta text);
+insert into _resp4 values
+('%reporte de cobranza en donde pueda verlo por semana mes y%', 'Reportes → «Cobranza y colocación»: botones Esta semana, Semana pasada, Este mes y Este año, o el rango de fechas que quieras. Por asesor: cobrado, nuevos, renovaciones (lo renovado en total y el dinero entregado) y recompras. «Ver cliente por cliente» y botones de Excel para cobros y colocación.'),
+('%exportar la cartera ya sea por regi%', 'Reportes → «A la medida»: un renglón por crédito con ruta, cliente, teléfono, dirección y las 4 referencias con su celular. Filtro «Atraso» (al corriente, con atraso o por tramo de 7 días) y Excel. Cada quien ve sólo lo de su ámbito.'),
+('%interés a 30 pagos%', 'La modalidad diaria ya no cuenta sábados ni domingos: los pagos son de lunes a viernes, y el atraso, la normalidad y la fecha de vencimiento se calculan así.'),
+('%Cuando le doy en estructura%', 'Administración → Estructura: tocas la región y se despliegan sus zonas, tocas la zona y salen sus gerencias, y en la gerencia sus rutas. Cada nivel tiene «Editar» para cambiarle nombre, responsable o a qué zona o gerencia pertenece. Botones «Abrir todo» y «Cerrar todo».'),
+('%inactivar y reactivar%', 'Administración → Usuarios: cada usuario tiene el botón «Inactivar» (ya no entra, se conserva todo su historial) y «Reactivar». Queda en la bitácora.'),
+('%el sistema calcula las comiciones%', 'Reportes → Comisiones: la comisión de cobranza depende de la normalidad (95 % → 7 %, 90 % → 5 %, 85 % → 3 %; abajo, 0 % y garantía de $2,000 por semana; nunca se suman), más clientes nuevos y renovaciones (0 % en el diario). Con «Configurar comisiones» pones tus reglas para asesor y gerente, diario y semanal. Ya quedó tu regla del asesor del diario; las del semanal y los gerentes salen «Falta configurar» hasta que las pongas.'),
+('%donde veo los rechazos que hizo mesa%', 'En «Crear crédito» aparece «Rechazadas o canceladas por mesa» (últimos 30 días) con el motivo que escribió mesa.'),
+('%Cuando quiero cambiar direcciones aparece%', 'El aviso ahora dice «Sólo quien autorice el administrador puede cambiarlo».'),
+('%no debe de aparecerle el repote de gastos%', 'El asesor ya no ve el reporte ni la tarjeta de gastos administrativos.'),
+('%reporte por año al asesor%', 'El asesor ya no ve la opción «Año» (tablero, colocación ni normalidad).'),
+('%cuanto cobre del 28 al 30%', 'Reportes → «Cobranza y colocación»: eliges las fechas (por ejemplo del 28 al 30) y ves cuánto cobraste y colocaste; con «Ver cliente por cliente» salen qué clientes pagaron y cuánto, y a quién colocaste. También en Excel.'),
+('%desembolsos pendientes y el cliente ya no lo quiso%', 'En «Desembolsos pendientes» (y en la solicitud) está «Ya no lo quiso»: pide el motivo y la solicitud queda cancelada. Como no se entregó dinero, si era renovación el crédito anterior queda exactamente como estaba.'),
+('%Cuando le doy renovación has que todos los datos se llenen%', 'La renovación y la recompra se llenan con lo último del cliente: referencias, ingresos y gastos, monto y domicilio. Se pueden corregir antes de mandar a mesa (teléfono y dirección sólo los cambia quien autorice el administrador).'),
+('%carta de declaracion de ingresos , foto de mercancia%', 'Foto del cliente, comprobante de domicilio, carta de declaración de ingresos y fotos de mercancía ya son obligatorios para mandar a mesa. En renovación, la foto, la INE y el comprobante reciente se toman solos del crédito anterior.'),
+('%En antigüedad el saldo agrupado por fecha%', 'El reporte ahora se llama «Monitor de atrasos», en tramos de 7 días: 1-7, 8-14, 15-21, 22-28, 29-35 y más de 35.'),
+('%La bitácora requiero que tenga un filtro%', 'Administración → Bitácora tiene «Desde» y «Hasta» además del buscador.'),
+('%le da en ver un archivo entra normal%', 'Al cerrar un archivo, mesa regresa a la solicitud (botón «← Regresar a la solicitud»). El «Expediente PDF» ahora es un archivo PDF de verdad: en el teléfono se descarga o se comparte directo a ChatGPT o WhatsApp.'),
+('%Tiempo máximo Acción al vencer%', 'Mesa de control: cada tarjeta muestra cuánto le queda (⏱). Pendientes 24 h → rechazo por vencimiento; excepción 12 h → rechazo (y no se autoriza sin la nota del zonal en la conversación); autorizadas 36 h → pasan a «Vencidas»; corrección 24 h → rechazo por falta de corrección; borradores 48 h → «Archivados»; desembolsadas de hoy y videos 7 días, luego al historial.'),
+('%Efectivo asesores cámbialo%', 'Tesorería: las tarjetas dicen «Saldo asesores», «Saldo gerentes» y «Valor cartera total», y los movimientos se descargan en Excel.'),
+('%El flujo de tesorería es el siguiente%', 'Tesorería: el flujo ahora es Nexus Capital MX → Tesorería → Gerentes → Asesores → Clientes; donde decía «Bancos» dice «Nexus Capital MX».'),
+('%se puede ajustar la fecha%', 'La fecha de cada movimiento de tesorería es la del día en que se registra y no se puede cambiar; la bitácora guarda fecha y hora.'),
+('%Invercion a socios%', 'Se quitó «Inversión de capital». Tesorería ya no puede sacar utilidad sola: usa «Solicitar retiro de utilidad» y el dinero sólo sale cuando tú lo autorizas en Tesorería («Retiros de utilidad por autorizar»).'),
+('%reporte de ubicaciones de el asesor%', 'Reportes → «Mapa de cobros»: eliges día y asesor y ves en el mapa, numerados en orden, los lugares donde registró cada pago; tocas un punto y ves el cliente. Desde hoy cada pago guarda su ubicación (el celular del asesor debe dar permiso).'),
+('%En reportes de el diario solo aparecen totales%', 'Reporte del día: al tocar un asesor aparece abajo, cliente por cliente, quién pagó, quién renovó y quién es nuevo, y cómo empezó y terminó su caja; botón «Excel: cliente por cliente» para mandarlo por WhatsApp.');
+update public.peticiones p
+   set estado = 'lista', respuesta = r.respuesta, entrega = 'Lote 4 – 7 dic'
+  from _resp4 r
+ where p.creado >= '2026-11-28 00:00:00+00' and p.texto ilike r.patron and p.respuesta is null;
+drop table if exists _resp4;
+
+-- Verificación: debe dar peticiones_lote4 24 · pagos_con_ubicacion 3 · reglas_mesa 1 · retiros 1 · comisiones 1 · diario_habiles 1
+select (select count(*) from public.peticiones where entrega = 'Lote 4 – 7 dic') as peticiones_lote4,
+       (select count(*) from information_schema.columns where table_name = 'pagos' and column_name in ('lat', 'lng', 'precision_m')) as pagos_con_ubicacion,
+       (select count(*) from pg_proc where proname = 'vencer_solicitudes') as reglas_mesa,
+       (select count(*) from pg_proc where proname = 'resolver_retiro') as retiros,
+       (select count(*) from information_schema.tables where table_name = 'comision_esquemas') as comisiones,
+       (select count(*) from pg_proc where proname = 'pagos_vencidos') as diario_habiles;
