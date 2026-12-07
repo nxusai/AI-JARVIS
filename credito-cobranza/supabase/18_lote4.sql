@@ -39,3 +39,26 @@ select p.id, p.credito_id, p.fecha, p.monto, p.tipo, p.observacion, p.creado, p.
 from public.pagos p
 where p.fecha >= current_date - 800;
 grant select on public.v_pagos to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- P-029 · Comisiones por normalidad, configurables por el dueño
+-- (asesor y gerente, diario y semanal: tramos de normalidad → % de lo cobrado, garantía semanal,
+--  monto por cliente nuevo y % de lo entregado en renovaciones)
+-- ---------------------------------------------------------------------------
+create table if not exists public.comision_esquemas (
+  clave text primary key check (clave in ('asesor_diario', 'asesor_semanal', 'gerente_diario', 'gerente_semanal')),
+  config jsonb not null,
+  actualizado timestamptz not null default now(),
+  actualizado_por uuid default auth.uid()
+);
+alter table public.comision_esquemas enable row level security;
+drop policy if exists leer on public.comision_esquemas;
+create policy leer on public.comision_esquemas for select to authenticated using (public.usuario_activo());
+drop policy if exists editar on public.comision_esquemas;
+create policy editar on public.comision_esquemas for all to authenticated using (public.es_administrador()) with check (public.es_administrador());
+grant select, insert, update, delete on public.comision_esquemas to authenticated;
+revoke all on public.comision_esquemas from anon;
+-- Lo que mandó el dueño para el asesor del diario (producto 30 días). Los demás los configura él.
+insert into public.comision_esquemas (clave, config) values
+  ('asesor_diario', '{"tramos": [[95, 7], [90, 5], [85, 3]], "garantia": 2000, "nuevo": null, "ren": 0}')
+on conflict (clave) do nothing;

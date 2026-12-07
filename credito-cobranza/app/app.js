@@ -191,7 +191,7 @@ async function fetchAll(table, build) {
 async function loadRaw(perfil) {
   const desde = addDays(iso(new Date()), -400)
   const opt = async (t, b) => { try { return await fetchAll(t, b) } catch (e) { console.warn('sin acceso a', t); return [] } }
-  const [rutas, cartera, recaudo, solicitudes, movimientos, cuentas, perfiles, regiones, zonas, gerencias, oficinas, rutasT, pagos, parametros, proyecciones, personal, peticiones, documentos, permisos, condiciones, mensajes, permisosUsuario, bitacora, gestiones, comOfi] = await Promise.all([
+  const [rutas, cartera, recaudo, solicitudes, movimientos, cuentas, perfiles, regiones, zonas, gerencias, oficinas, rutasT, pagos, parametros, proyecciones, personal, peticiones, documentos, permisos, condiciones, mensajes, permisosUsuario, bitacora, gestiones, comOfi, comEsq] = await Promise.all([
     fetchAll('v_rutas', (q) => q.order('ruta_id')),
     fetchAll('v_cartera', (q) => q.order('credito_id')),
     fetchAll('v_recaudo_diario', (q) => q.gte('fecha', desde).order('fecha')),
@@ -208,8 +208,9 @@ async function loadRaw(perfil) {
     opt('bitacora', (q) => q.gte('cuando', addDays(iso(new Date()), -120)).order('cuando', { ascending: false })),
     opt('gestiones', (q) => q.gte('creado', addDays(iso(new Date()), -120)).order('creado')),
     opt('comisiones_oficina', (q) => q),
+    opt('comision_esquemas', (q) => q),
   ])
-  return { rutas, cartera, recaudo, solicitudes, movimientos, cuentas, perfiles, est: { regiones, zonas, gerencias, oficinas, rutas: rutasT }, perfil, pagos, parametros, proyecciones, personal, peticiones, documentos, permisos, condiciones, mensajes, permisosUsuario, bitacora, gestiones, comOfi }
+  return { rutas, cartera, recaudo, solicitudes, movimientos, cuentas, perfiles, est: { regiones, zonas, gerencias, oficinas, rutas: rutasT }, perfil, pagos, parametros, proyecciones, personal, peticiones, documentos, permisos, condiciones, mensajes, permisosUsuario, bitacora, gestiones, comOfi, comEsq }
 }
 async function reload() {
   if (!sb) { toast('Modo de prueba: los cambios no se guardan.'); return }
@@ -257,7 +258,7 @@ function prep(raw) {
     param: Object.fromEntries((raw.parametros || []).map((x) => [x.clave, x.valor == null ? null : +x.valor])), parametros: raw.parametros || [],
     proyecciones: (raw.proyecciones || []).map((x) => ({ ...x, ...(Object.fromEntries(['meta_cobro', 'meta_colocacion', 'logro_cobro', 'logro_colocacion'].map((k) => [k, x[k] == null ? null : +x[k]]))) })),
     personal: raw.personal || [], peticiones: raw.peticiones || [], documentos: raw.documentos || [], permisos: raw.permisos || [],
-    permisosUsuario: raw.permisosUsuario || [], bitacora: raw.bitacora || [], gestiones: (raw.gestiones || []).map((g) => ({ ...g, promesa_monto: g.promesa_monto == null ? null : +g.promesa_monto })), comOfi: raw.comOfi || [],
+    permisosUsuario: raw.permisosUsuario || [], bitacora: raw.bitacora || [], gestiones: (raw.gestiones || []).map((g) => ({ ...g, promesa_monto: g.promesa_monto == null ? null : +g.promesa_monto })), comOfi: raw.comOfi || [], comEsq: raw.comEsq || [],
     condiciones: (raw.condiciones || []).map((x) => ({ ...x, interes_pct: +x.interes_pct, num_cuotas: +x.num_cuotas })), mensajes: raw.mensajes || [],
     est: raw.est || { regiones: [], zonas: [], gerencias: [], oficinas: [], rutas: [] },
     hoy: iso(new Date()),
@@ -1929,7 +1930,7 @@ const REPORTES = {
   cliente: { t: 'Por cliente', d: 'Deuda de cada cliente, de mayor a menor.' },
   antiguedad: { t: 'Monitor de atrasos', d: 'Saldo agrupado por días de atraso, en tramos de 7 días.' },
   colocacion: { t: 'Nuevos y renovaciones', d: 'Colocación por asesor: clientes nuevos, renovaciones y recompras.' },
-  comisiones: { t: 'Comisiones', d: 'Nuevos: monto fijo por cliente. Renovaciones: porcentaje del dinero entregado. Cobranza: porcentaje de lo cobrado en las fechas elegidas. Pueden ser distintas por gerencia.' },
+  comisiones: { t: 'Comisiones', d: 'La comisión de cobranza depende de la normalidad (tramos), con garantía semanal si queda abajo; más clientes nuevos y renovaciones. Distinta para diario y semanal, asesores y gerentes.' },
   seguros: { t: 'Gastos administrativos', d: 'Gastos administrativos cobrados por ruta.' },
   medida: { t: 'A la medida', d: 'Un renglón por crédito, con las columnas del Excel del dueño. Elige las columnas que quieras ver y descárgalo en Excel.' },
 }
@@ -2067,16 +2068,29 @@ VIEWS.reportes = {
         body = `<div class="card panel">${hdr(fechas)}${tabla(cols, rows, true)}<div class="note">«Entregado» en renovaciones = nuevo crédito menos lo que debía el cliente.</div></div>`
         exp = () => csv('nuevos_y_renovaciones', [['Asesor', 'asesor'], ['Ruta', 'ruta'], ['Nuevos', 'nuevos'], ['Base nuevos', 'base_nuevos'], ['Renovaciones', 'renov'], ['Renovaciones base', 'base_ren'], ['Renovaciones entregado', 'entregado_ren'], ['Recompras', 'recompras'], ['Base recompras', 'base_rec']], rows)
       } else {
-        const falta = cn == null || cr == null || cc == null
-        const tasa = (r, k, f) => (r.k[k] == null ? '' : `<div class="muted" style="font-size:11px">${f(r.k[k])}${r.k.propia ? ' · gerencia' : ''}</div>`)
-        const cols = [{ t: 'Asesor', k: 'asesor', b: 1 }, { t: 'Ruta', k: 'ruta' }, { t: 'Gerencia', k: 'oficina' }, { ...n('nuevos'), t: 'Clientes nuevos' }, { t: 'Comisión nuevos', num: 1, f: (r) => (r.com_n == null ? '—' : peso(r.com_n)) + tasa(r, 'nuevo', (v) => peso(v) + ' c/u'), tot: (rr) => peso(sum(rr, (x) => x.com_n || 0)) },
-          { t: 'Renovaciones (entregado)', num: 1, f: P('entregado_ren'), tot: T('entregado_ren') }, { t: 'Comisión renovaciones', num: 1, f: (r) => (r.com_r == null ? '—' : peso(r.com_r)) + tasa(r, 'ren', (v) => v + ' %'), tot: (rr) => peso(sum(rr, (x) => x.com_r || 0)) },
-          { t: 'Cobrado en el periodo', num: 1, f: P('cobrado'), tot: T('cobrado') }, { t: 'Comisión cobranza', num: 1, f: (r) => (r.com_c == null ? '—' : peso(r.com_c)) + tasa(r, 'cob', (v) => v + ' %'), tot: (rr) => peso(sum(rr, (x) => x.com_c || 0)) },
-          { ...n('recompras'), t: 'Recompras' }, { t: 'Total a pagar', num: 1, b: 1, f: P('com'), tot: T('com') }]
-        const bcom = esAdmin() ? '<button class="btn" type="button" id="rcom">Cambiar comisiones</button>' : ''
-        body = `<div class="card panel">${hdr(bcom + fechas)}${falta ? `<div class="note-card"><b>Falta capturar las comisiones.</b> ${esAdmin() ? 'Da clic en «Cambiar comisiones» y pon' : 'El dueño debe capturar'} el monto por cliente nuevo, el porcentaje por renovación y el porcentaje por cobranza.</div>` : ''}${tabla(cols, rows, true)}
-          <div class="note">Elige las fechas de la semana (por ejemplo de lunes a sábado) para ver la comisión semanal. «Comisión cobranza» = lo que cobró el asesor en esas fechas × el porcentaje. Si una gerencia tiene comisiones propias, se usan las suyas. Las recompras se muestran aparte mientras se define si pagan como cliente nuevo o como renovación.</div></div>`
-        exp = () => csv('comisiones', [['Asesor', 'asesor'], ['Ruta', 'ruta'], ['Clientes nuevos', 'nuevos'], ['Comisión nuevos', 'com_n'], ['Renovaciones entregado', 'entregado_ren'], ['Comisión renovaciones', 'com_r'], ['Cobrado', 'cobrado'], ['Comisión cobranza', 'com_c'], ['Recompras', 'recompras'], ['Total', 'com']], rows)
+        // Producto de cada asesor: la modalidad de la mayoría de sus créditos activos
+        const prod = (rutas) => { const A = act.filter((c) => rutas.has(c.ruta_id)); return A.filter((c) => c.frecuencia === 'diario').length > A.length / 2 ? 'diario' : 'semanal' }
+        const sem = Math.max(1, Math.round((dias(this.desde, this.hasta) + 1) / 7))
+        const fila = (y, rutas, cargo) => { const pr = prod(rutas), e = esquema(cargo + '_' + pr), nor = normalidadAl(this.hasta, rutas), k = calcComision(e, y.cobrado, nor, y.nuevos, y.entregado_ren, sem)
+          return { ...y, prod: pr, norm: nor, esq: e, k, pct: k?.pct, c_cob: k?.cCob, gar: k?.garantia, c_nue: k?.cNue, c_ren: k?.cRen, total: k?.total } }
+        const RA = rows.map((r) => fila(r, new Set([r.ruta_id]), 'asesor'))
+        const G = new Map(); rows.forEach((r) => { const g = DB.R[r.ruta_id]?.gerencia_id; const y = G.get(g) || { asesor: DB.R[r.ruta_id]?.gerente || '', ruta: DB.R[r.ruta_id]?.gerencia || '', rutas: new Set(), cobrado: 0, nuevos: 0, entregado_ren: 0 }
+          y.rutas.add(r.ruta_id); y.cobrado += r.cobrado; y.nuevos += r.nuevos; y.entregado_ren += r.entregado_ren; G.set(g, y) })
+        const RG = [...G.values()].map((y) => fila(y, y.rutas, 'gerente'))
+        const money = (k) => ({ num: 1, f: (r) => r.esq ? peso(r[k] || 0) : '—', tot: (rr) => peso(sum(rr, (x) => x[k] || 0)) })
+        const cols = (quien) => [{ t: quien, k: 'asesor', b: 1 }, { t: quien === 'Asesor' ? 'Ruta' : 'Gerencia', k: 'ruta' }, { t: 'Producto', f: (r) => r.prod === 'diario' ? 'Diario' : 'Semanal' },
+          { t: 'Cobrado', num: 1, f: P('cobrado'), tot: T('cobrado') }, { t: 'Normalidad', num: 1, f: (r) => `<span class="st ${semaforo(r.norm)}">${p2(r.norm)}%</span>` },
+          { t: '% aplicado', num: 1, f: (r) => r.esq ? (r.pct ? r.pct + ' %' : '0 %') : '<span class="chip a">Falta configurar</span>' },
+          { t: 'Comisión cobranza', ...money('c_cob') }, { t: 'Garantía', ...money('gar') }, { ...n('nuevos'), t: 'Nuevos' }, { t: 'Comisión nuevos', ...money('c_nue') },
+          { t: 'Renov. (entregado)', num: 1, f: P('entregado_ren'), tot: T('entregado_ren') }, { t: 'Comisión renov.', ...money('c_ren') }, { t: 'Total a pagar', b: 1, ...money('total') }]
+        const bcom = esAdmin() ? '<button class="btn" type="button" id="rcesq">Configurar comisiones</button>' : ''
+        const reglas = Object.keys(ESQ_NOM).map((k) => { const e = esquema(k); return `<div class="r"><span class="k">${ESQ_NOM[k]}</span><span class="v">${e ? e.tramos.slice().sort((a, b) => b[0] - a[0]).map(([m, q]) => `≥${m} % → ${q} %`).join(' · ') + ` · abajo: 0 % + garantía ${peso(e.garantia || 0)}/sem · nuevo ${peso(e.nuevo || 0)} · renov. ${e.ren || 0} %` : '<span class="chip a">Falta configurar</span>'}</span></div>` }).join('')
+        body = `<div class="card panel">${hdr(bcom + rapido + fechas)}<div class="kv">${reglas}</div>
+          <h3 class="sec-title" style="margin-top:10px">Asesores</h3>${tabla(cols('Asesor'), RA, true)}
+          ${esAsesor() ? '' : `<h3 class="sec-title" style="margin-top:10px">Gerentes</h3>${tabla(cols('Gerente'), RG, true)}`}
+          <div class="note">Del ${fechaCorta(this.desde)} al ${fechaCorta(this.hasta)} (${sem} semana${sem > 1 ? 's' : ''}). La normalidad es la de cada asesor (o de toda la gerencia) al ${fechaCorta(this.hasta)}. El producto (diario o semanal) es el de la mayoría de sus créditos. La garantía se paga por semana sólo si la normalidad queda abajo del último tramo; nunca se suma con la comisión de cobranza.</div></div>`
+        const xc = [['Nombre', 'asesor'], ['Ruta / gerencia', 'ruta'], ['Producto', 'prod'], ['Cobrado', 'cobrado'], ['Normalidad', 'n', (r) => p2(r.norm)], ['% aplicado', 'pct'], ['Comisión cobranza', 'c_cob'], ['Garantía', 'gar'], ['Nuevos', 'nuevos'], ['Comisión nuevos', 'c_nue'], ['Renovaciones entregado', 'entregado_ren'], ['Comisión renovaciones', 'c_ren'], ['Total', 'total']]
+        exp = () => csv('comisiones', xc, [...RA, ...(esAsesor() ? [] : RG.map((r) => ({ ...r, asesor: 'Gerente · ' + r.asesor })))])
       }
     } else if (this.tab === 'seguros') {
       const M = DB.movimientos.filter((x) => esGA(x) && enRango(x.fecha) && cajasAmbito().has(x.caja_destino))
@@ -2127,6 +2141,7 @@ VIEWS.reportes = {
     $('#rh')?.addEventListener('change', (e) => { if (e.target.value) { this.hasta = e.target.value; this.paint() } })
     $('#rag')?.addEventListener('change', (e) => { this.agrupar = e.target.value; this.paint() })
     $('#rcom')?.addEventListener('click', editarComisiones)
+    $('#rcesq')?.addEventListener('click', () => configurarComisiones())
     $$('[data-col]').forEach((c) => c.addEventListener('change', () => { this.cols = Object.keys(RCOLS).filter((k) => $(`[data-col="${k}"]`).checked); this.paint() }))
     $$('[data-pcol]').forEach((c) => c.addEventListener('change', () => { this.pcols = PCOLS.map(([k]) => k).filter((k) => $(`[data-pcol="${k}"]`).checked); this.paint() }))
     $('#rpliq')?.addEventListener('change', (e) => { this.pliq = e.target.checked; this.paint() })
@@ -2584,6 +2599,63 @@ function enviarPeticion() {
   const t = $('#f_texto'); if (t) { const a = document.createElement('textarea'); a.id = 'f_texto'; a.className = 'ctl'; a.rows = 4; a.style.cssText = 'width:100%;height:auto;padding:10px 13px;resize:vertical'; a.required = true; t.replaceWith(a) }
 }
 
+// ---------------------------------------------------------------- Comisiones por normalidad (P-029)
+// Cada esquema: tramos de normalidad → % de lo cobrado; abajo del último tramo, 0 % y garantía semanal (nunca se suman);
+// más un monto por cliente nuevo y un % de lo entregado en renovaciones. El dueño los cambia cuando quiera.
+const ESQ_NOM = { asesor_diario: 'Asesor · diario', asesor_semanal: 'Asesor · semanal', gerente_diario: 'Gerente · diario', gerente_semanal: 'Gerente · semanal' }
+const ESQ_DEF = {
+  asesor_diario: { tramos: [[95, 7], [90, 5], [85, 3]], garantia: 2000, nuevo: null, ren: 0 },
+  asesor_semanal: null,
+  gerente_diario: null, gerente_semanal: null,
+}
+function esquema(clave) {
+  const x = (DB.comEsq || []).find((e) => e.clave === clave)
+  const c = x?.config || ESQ_DEF[clave]
+  if (!c) return null
+  return { ...c, nuevo: c.nuevo ?? PARAM('comision_nuevo'), ren: c.ren ?? PARAM('comision_renovacion_pct') ?? 0, propio: !!x }
+}
+const tramoDe = (e, n) => { for (const [min, pct] of (e.tramos || []).slice().sort((a, b) => b[0] - a[0])) if (n >= min - 1e-9) return pct; return 0 }
+// Normalidad (en dinero) de un grupo de rutas a una fecha: saldo al día ÷ saldo total
+function normalidadAl(fecha, rutas) {
+  const umbral = PARAM('atraso_dias', 1), porCred = new Map()
+  // lo pagado después de la fecha se resta de lo pagado hoy
+  DB.pagos.forEach((x) => { if (x.fecha > fecha) porCred.set(x.credito_id, (porCred.get(x.credito_id) || 0) + x.monto) })
+  let tot = 0, ok = 0
+  DB.cartera.filter((c) => rutas.has(c.ruta_id) && c.fecha_inicio <= fecha).forEach((c) => {
+    const pagado = (c.total_pagar - c.saldo) - (porCred.get(c.credito_id) || 0)
+    const saldo = c.total_pagar - pagado; if (saldo <= 0.5) return
+    const per = PER[c.frecuencia] || 7, esperadas = Math.min(c.num_cuotas, Math.floor(dias(c.fecha_inicio, fecha) / per)), pagadas = Math.floor(pagado / c.cuota + 1e-4)
+    const atraso = pagadas >= esperadas ? 0 : Math.max(1, dias(addDays(c.fecha_inicio, (pagadas + 1) * per), fecha))
+    tot += saldo; if (atraso < umbral) ok += saldo
+  })
+  return tot ? (ok / tot) * 100 : 0
+}
+function calcComision(e, cobrado, norm, nuevos, entregadoRen, semanas) {
+  if (!e) return null
+  const pct = tramoDe(e, norm), garantia = pct > 0 ? 0 : (+e.garantia || 0) * semanas
+  const cCob = pct > 0 ? cobrado * pct / 100 : 0, cNue = (+e.nuevo || 0) * nuevos, cRen = entregadoRen * (+e.ren || 0) / 100
+  return { pct, cCob, garantia, cNue, cRen, total: cCob + garantia + cNue + cRen }
+}
+function configurarComisiones(clave = 'asesor_diario') {
+  const e = esquema(clave) || { tramos: [[95, 0], [90, 0], [85, 0]], garantia: 0, nuevo: 0, ren: 0 }, T3 = [...(e.tramos || []), [0, 0], [0, 0], [0, 0]].slice(0, 3)
+  formModal({
+    titulo: 'Configurar comisiones', boton: 'Guardar', nota: 'Elige el esquema y pon sus reglas. <b>Cobranza:</b> si la normalidad del periodo llega al tramo, se paga ese % de lo cobrado. Si queda abajo del último tramo, la comisión es 0 % y se paga la <b>garantía semanal</b> (nunca se suman). Más el monto por cada cliente nuevo y el % de lo entregado en renovaciones (en el diario normalmente 0).',
+    campos: [{ id: 'clave', label: 'Esquema', tipo: 'select', opciones: Object.entries(ESQ_NOM), valor: clave },
+      ...T3.flatMap(([min, pct], i) => [{ id: 'm' + i, label: `Tramo ${i + 1}: normalidad desde (%)`, tipo: 'number', step: '0.01', min: 0, valor: min || '' }, { id: 'p' + i, label: `Tramo ${i + 1}: paga (% de lo cobrado)`, tipo: 'number', step: '0.1', min: 0, valor: pct || '' }]),
+      { id: 'gar', label: 'Garantía semanal (pesos) si queda abajo del último tramo', tipo: 'number', min: 0, step: '50', valor: e.garantia ?? '' },
+      { id: 'nue', label: 'Por cada cliente nuevo (pesos)', tipo: 'number', min: 0, step: '1', valor: e.nuevo ?? '' },
+      { id: 'ren', label: 'Renovaciones: % del dinero entregado', tipo: 'number', min: 0, step: '0.1', valor: e.ren ?? '' }],
+    guardar: async (v) => {
+      const err = (m) => { const x = new Error(m); x.userMsg = m; throw x }
+      const tramos = [0, 1, 2].map((i) => [+v['m' + i], +v['p' + i]]).filter(([m, q]) => m > 0 && q >= 0)
+      if (tramos.some(([m, q]) => m > 100 || q > 100) || +v.ren > 100) err('Los porcentajes no pueden pasar de 100.')
+      if (!sb) { toast('Modo de prueba: los cambios no se guardan.'); return '' }
+      const ok = await escribir(() => sb.from('comision_esquemas').upsert({ clave: v.clave, config: { tramos, garantia: +v.gar || 0, nuevo: +v.nue || 0, ren: +v.ren || 0 }, actualizado: new Date().toISOString() }))
+      return ok ? `Comisiones de «${ESQ_NOM[v.clave]}» guardadas.` : ''
+    },
+  })
+  $('#f_clave').addEventListener('change', (ev) => configurarComisiones(ev.target.value))
+}
 // Comisiones: las decide el dueño (generales o por gerencia); se aplican al reporte de inmediato
 function comisionDe(oficinaId) {
   // Las comisiones de una gerencia se guardan en su oficina principal y aplican a todas sus rutas
