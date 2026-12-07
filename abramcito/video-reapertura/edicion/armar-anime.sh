@@ -26,8 +26,8 @@ clip c6 $S/n6.mp4 0.8 3.0 "" "[0:a]volume=1.0[a]"
 clip c7 $T/n8casco.mp4 0 1.7 "" "[0:a]volume=1.2[a]"
 # 8 Marco: ¡Un intruso! + carga (plano abierto)
 clip c8 $T/t7a.mp4 1.1 3.04 "" "[1:a]adelay=350:all=1,volume=1.1[m];[2:a]adelay=900:all=1,volume=0.8[s];[m][s]amix=inputs=2:normalize=0[a]" $V/m7.mp3 $V/charge.mp3
-# 9 Abram: ¡Ay wey! con su voz, justo cuando abre la boca (2.0 s de la toma)
-clip c9 $T/n7b.mp4 1.25 3.04 "" "[1:a]adelay=750:all=1,volume=1.6[a]" $V/a9.mp3
+# 9 Abram: grito "¡Ay weeey!" con su voz. La boca abre a los 2.0 s de la toma: de ahí en adelante va en cámara lenta (2.4x) para que quepa el grito completo.
+ffmpeg -v error -y -i $T/n7b.mp4 -i $V/grito.mp3 -filter_complex "[0:v]trim=1.25:2.25,setpts=PTS-STARTPTS,${VF},setsar=1[a0];[0:v]trim=2.25:3.04,setpts=(PTS-STARTPTS)*2.8,minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:vsbmc=1,scale=1080:1920,setsar=1[a1];[a0][a1]concat=n=2:v=1:a=0,trim=0:3.2,setpts=PTS-STARTPTS[v];[1:a]atempo=1.15,adelay=800:all=1,volume=1.2,apad=whole_dur=3.2,atrim=0:3.2,afade=t=out:st=3.05:d=0.15[ao]" -map "[v]" -map "[ao]" -c:v libx264 -crf 16 -pix_fmt yuv420p -c:a pcm_s16le $AO $O/c9.mov
 L=""; F=""; i=0; for c in c1 c2 c3a c3b c4 c5 c6 c7 c8 c9; do L="$L -i $O/$c.mov"; F="$F[$i:v][$i:a]"; i=$((i+1)); done
 ffmpeg -v error -y $L -stream_loop -1 -i $V/amb.mp3 -filter_complex "${F}concat=n=$i:v=1:a=1[v][d];[$i:a]volume=0.35[amb];[d][amb]amix=inputs=2:normalize=0:duration=first,loudnorm=I=-15:TP=-1.5[a]" -map "[v]" -map "[a]" -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a aac -b:a 256k -movflags +faststart ../anime-v3.mp4
 ffprobe -v error -show_entries format=duration -of csv=p=0 ../anime-v3.mp4
