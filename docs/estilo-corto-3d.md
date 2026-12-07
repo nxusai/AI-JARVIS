@@ -242,3 +242,6 @@ Guion aprobado: Abram se asoma tras la lona, "golpe de memoria" → aparece esco
 - Costo: ~3.6 créditos por segundo de toma (3 s = 11, 4 s = 14.5, 5 s = 18). Tarda 2–8 min. Probar una toma antes de mandar las demás.
 - Solo en tomas donde se ve la boca. Planos abiertos: basta el tiempo. Grito final: no se ajusta (la boca ya abre); la voz se pone justo cuando abre.
 - Tomas ajustadas en `abramcito/video-reapertura/tomas/ls/`; armado en `edicion/armar-anime.sh` → `anime-v3.mp4`.
+- Grito final: el TTS hablado sonaba "súper falso" (Eduardo). Sirvió `eleven_v3` con estabilidad 0, estilo 0.8 y etiqueta `[panicked, screaming at the top of his lungs]`; la toma va en cámara lenta desde que la boca ya está abierta (interpolar antes deja cuadros rotos).
+- Voz de Marco: seca suena "con micrófono". Va por un bus con eco de salón de piedra (`edicion/audio/salon-ir.wav`, cola ~2.3 s) y, en planos abiertos, filtrada para que suene lejos. Abram se queda seco (está cerca).
+- Unión con el video real: `edicion/unir.sh` → `union-v1.mp4` (primer corte, 50 s). Los recuerdos de la inauguración van acercados para tapar los subtítulos viejos.
