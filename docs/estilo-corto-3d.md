@@ -207,3 +207,4 @@ Para el video de la reapertura de Aurelius con Abramcito (parte anime: Abram esc
 - **Elemento de Higgsfield:** "Marco Aurelio Anime", handle `char_marco-aurelio-anime`, ID **`54612c2a-b75d-401f-8271-8e29e601a238`**. Se hizo de la imagen `d33e098b-9f4a-4c9d-8b5e-ca6ef8852f1f`.
 - **Cómo es:** película animada 3D, cincuentón imponente, pelo y barba rizados con canas, corona de laurel dorada, armadura de bronce con laureles dorados, túnica verde olivo, capa púrpura, espada y sandalias.
 - **Elección:** de dos versiones (A `b6468d6d` más caricatura, B `d33e098b` más seria y realista) **Eduardo eligió la B**. 4 créditos.
+- **Salón de guerra (toma 2 del guion):** imagen `bd47265f-f819-427d-b486-35489e140452` (Marco Aurelio y 5 soldados en la mesa del mapa, vista desde detrás de una columna). 2 créditos. Copia en `abramcito/video-reapertura/salon-de-guerra.jpg`.
