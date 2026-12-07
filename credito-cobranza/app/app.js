@@ -209,7 +209,7 @@ async function loadRaw(perfil) {
   try { await sb.rpc('vencer_solicitudes') } catch {}
   const desde = addDays(iso(new Date()), -400)
   const opt = async (t, b) => { try { return await fetchAll(t, b) } catch (e) { console.warn('sin acceso a', t); return [] } }
-  const [rutas, cartera, recaudo, solicitudes, movimientos, cuentas, perfiles, regiones, zonas, gerencias, oficinas, rutasT, pagos, parametros, proyecciones, personal, peticiones, documentos, permisos, condiciones, mensajes, permisosUsuario, bitacora, gestiones, comOfi, comEsq] = await Promise.all([
+  const [rutas, cartera, recaudo, solicitudes, movimientos, cuentas, perfiles, regiones, zonas, gerencias, oficinas, rutasT, pagos, parametros, proyecciones, personal, peticiones, documentos, permisos, condiciones, mensajes, permisosUsuario, bitacora, gestiones, comOfi, comEsq, retiros] = await Promise.all([
     fetchAll('v_rutas', (q) => q.order('ruta_id')),
     fetchAll('v_cartera', (q) => q.order('credito_id')),
     fetchAll('v_recaudo_diario', (q) => q.gte('fecha', desde).order('fecha')),
@@ -227,8 +227,9 @@ async function loadRaw(perfil) {
     opt('gestiones', (q) => q.gte('creado', addDays(iso(new Date()), -120)).order('creado')),
     opt('comisiones_oficina', (q) => q),
     opt('comision_esquemas', (q) => q),
+    opt('retiros_utilidad', (q) => q.order('solicitado', { ascending: false })),
   ])
-  return { rutas, cartera, recaudo, solicitudes, movimientos, cuentas, perfiles, est: { regiones, zonas, gerencias, oficinas, rutas: rutasT }, perfil, pagos, parametros, proyecciones, personal, peticiones, documentos, permisos, condiciones, mensajes, permisosUsuario, bitacora, gestiones, comOfi, comEsq }
+  return { rutas, cartera, recaudo, solicitudes, movimientos, cuentas, perfiles, est: { regiones, zonas, gerencias, oficinas, rutas: rutasT }, perfil, pagos, parametros, proyecciones, personal, peticiones, documentos, permisos, condiciones, mensajes, permisosUsuario, bitacora, gestiones, comOfi, comEsq, retiros }
 }
 async function reload() {
   if (!sb) { toast('Modo de prueba: los cambios no se guardan.'); return }
@@ -276,7 +277,7 @@ function prep(raw) {
     param: Object.fromEntries((raw.parametros || []).map((x) => [x.clave, x.valor == null ? null : +x.valor])), parametros: raw.parametros || [],
     proyecciones: (raw.proyecciones || []).map((x) => ({ ...x, ...(Object.fromEntries(['meta_cobro', 'meta_colocacion', 'logro_cobro', 'logro_colocacion'].map((k) => [k, x[k] == null ? null : +x[k]]))) })),
     personal: raw.personal || [], peticiones: raw.peticiones || [], documentos: raw.documentos || [], permisos: raw.permisos || [],
-    permisosUsuario: raw.permisosUsuario || [], bitacora: raw.bitacora || [], gestiones: (raw.gestiones || []).map((g) => ({ ...g, promesa_monto: g.promesa_monto == null ? null : +g.promesa_monto })), comOfi: raw.comOfi || [], comEsq: raw.comEsq || [],
+    permisosUsuario: raw.permisosUsuario || [], bitacora: raw.bitacora || [], gestiones: (raw.gestiones || []).map((g) => ({ ...g, promesa_monto: g.promesa_monto == null ? null : +g.promesa_monto })), comOfi: raw.comOfi || [], comEsq: raw.comEsq || [], retiros: (raw.retiros || []).map((x) => ({ ...x, monto: +x.monto })),
     condiciones: (raw.condiciones || []).map((x) => ({ ...x, interes_pct: +x.interes_pct, num_cuotas: +x.num_cuotas })), mensajes: raw.mensajes || [],
     est: raw.est || { regiones: [], zonas: [], gerencias: [], oficinas: [], rutas: [] },
     hoy: iso(new Date()),
@@ -2301,14 +2302,24 @@ VIEWS.admin = {
       const ed = (t, id) => esAdmin() ? `<button class="btn ghost sm" type="button" data-et="${t}" data-id="${id}">Editar</button>` : ''
       el.innerHTML = `<div class="card panel"><div class="ph"><div><h3>Estructura de la empresa</h3><div class="sub">${E.regiones.length} región${E.regiones.length === 1 ? '' : 'es'} · ${E.zonas.length} zonas · ${E.gerencias.length} gerencias · ${E.rutas.length} rutas · orden: región → zona → gerencia → ruta</div></div>
         ${esAdmin() ? `<div class="toolbar">${[['region', 'Región'], ['zona', 'Zona'], ['gerencia', 'Gerencia'], ['ruta', 'Ruta']].map(([t, n]) => `<button class="btn ghost sm" type="button" data-nt="${t}">+ ${n}</button>`).join('')}</div>` : ''}</div>
-        <div class="tree">
-        ${E.regiones.map((rg) => `<div class="tn inset"><span><span class="chip">Región</span> <b>${esc(rg.nombre)}</b> <small>· Gerente regional: ${esc(rg.responsable || '—')}</small></span><span class="toolbar"><small>${s$('region_id', rg.id)}</small>${ed('region', rg.id)}</span></div>
-          ${E.zonas.filter((z) => z.region_id === rg.id).map((z) => `<div class="tn inset l2"><span><span class="chip">Zona</span> <b>${esc(z.nombre)}</b> <small>· Gerente zonal: ${esc(z.responsable || '—')}</small></span><span class="toolbar"><small>${s$('zona_id', z.id)}</small>${ed('zona', z.id)}</span></div>
-            ${E.gerencias.filter((g) => g.zona_id === z.id).map((g) => `<div class="tn inset l3"><span><span class="chip">Gerencia</span> ${esc(g.nombre)} <small>· Gerente: ${esc(g.responsable || '—')}</small></span><span class="toolbar"><small>${s$('gerencia_id', g.id)}</small>${ed('gerencia', g.id)}</span></div>
-              ${E.rutas.filter((r) => E.oficinas.some((o) => o.id === r.oficina_id && o.gerencia_id === g.id)).map((r) => `<div class="tn inset l4"><span><span class="chip">Ruta</span> ${esc(r.nombre)} <small>· ${esc(r.responsable || 'sin asesor')}</small></span><span class="toolbar"><small>${s$('ruta_id', r.id)}</small>${ed('ruta', r.id)}</span></div>`).join('')}`).join('')}`).join('')}`).join('')}
+        <div class="note">Toca una región para ver sus zonas, una zona para ver sus gerencias y una gerencia para ver sus rutas. Con «Editar» cambias el nombre, el responsable o a qué nivel pertenece (por ejemplo, pasar una ruta a otra gerencia).</div>
+        <div class="toolbar"><button class="btn ghost sm" type="button" id="treeAbrir">Abrir todo</button><button class="btn ghost sm" type="button" id="treeCerrar">Cerrar todo</button></div>
+        <div class="tree2">
+        ${E.regiones.map((rg) => { const Z = E.zonas.filter((z) => z.region_id === rg.id)
+          return `<details class="tnode n1"${this.abiertos?.has('region:' + rg.id) ? ' open' : ''} data-k="region:${rg.id}"><summary><span class="tt"><span class="chip">Región</span> <b>${esc(rg.nombre)}</b> <small>· Gerente regional: ${esc(rg.responsable || '—')} · ${Z.length} zona${Z.length === 1 ? '' : 's'}</small></span><span class="toolbar"><small>${s$('region_id', rg.id)}</small>${ed('region', rg.id)}</span></summary>
+          ${Z.map((z) => { const G = E.gerencias.filter((g) => g.zona_id === z.id)
+            return `<details class="tnode n2"${this.abiertos?.has('zona:' + z.id) ? ' open' : ''} data-k="zona:${z.id}"><summary><span class="tt"><span class="chip">Zona</span> <b>${esc(z.nombre)}</b> <small>· Gerente zonal: ${esc(z.responsable || '—')} · ${G.length} gerencia${G.length === 1 ? '' : 's'}</small></span><span class="toolbar"><small>${s$('zona_id', z.id)}</small>${ed('zona', z.id)}</span></summary>
+            ${G.map((g) => { const R = E.rutas.filter((r) => E.oficinas.some((o) => o.id === r.oficina_id && o.gerencia_id === g.id))
+              return `<details class="tnode n3"${this.abiertos?.has('gerencia:' + g.id) ? ' open' : ''} data-k="gerencia:${g.id}"><summary><span class="tt"><span class="chip">Gerencia</span> <b>${esc(g.nombre)}</b> <small>· Gerente: ${esc(g.responsable || '—')} · ${R.length} ruta${R.length === 1 ? '' : 's'}</small></span><span class="toolbar"><small>${s$('gerencia_id', g.id)}</small>${ed('gerencia', g.id)}</span></summary>
+              ${R.map((r) => `<div class="tn inset n4"><span><span class="chip">Ruta</span> ${esc(r.nombre)} <small>· ${esc(r.responsable || 'sin asesor')}</small></span><span class="toolbar"><small>${s$('ruta_id', r.id)}</small>${ed('ruta', r.id)}</span></div>`).join('') || '<div class="muted n4">Sin rutas todavía.</div>'}</details>` }).join('') || '<div class="muted n3">Sin gerencias todavía.</div>'}</details>` }).join('') || '<div class="muted n2">Sin zonas todavía.</div>'}</details>` }).join('')}
         </div></div>`
       $$('[data-nt]').forEach((b) => b.addEventListener('click', () => editarNivel(b.dataset.nt)))
-      $$('[data-et]').forEach((b) => b.addEventListener('click', () => editarNivel(b.dataset.et, +b.dataset.id)))
+      $$('[data-et]').forEach((b) => b.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); editarNivel(b.dataset.et, +b.dataset.id) }))
+      // Recordar qué se dejó abierto
+      this.abiertos = this.abiertos || new Set()
+      $$('details.tnode').forEach((d) => d.addEventListener('toggle', () => { if (d.open) this.abiertos.add(d.dataset.k); else this.abiertos.delete(d.dataset.k) }))
+      $('#treeAbrir')?.addEventListener('click', () => $$('details.tnode').forEach((d) => { d.open = true }))
+      $('#treeCerrar')?.addEventListener('click', () => $$('details.tnode').forEach((d) => { d.open = false }))
     } else if (this.tab === 'personal') {
       const P6 = (f) => addDays(f, 365 * 6)
       const qp = norm(this.qp || ''), okq = (x) => !qp || norm([x.nombre, x.puesto, x.curp, x.telefono, x.correo, x.ambito].filter(Boolean).join(' ')).includes(qp)
@@ -2748,6 +2759,31 @@ function configurarComisiones(clave = 'asesor_diario') {
     },
   })
   $('#f_clave').addEventListener('change', (ev) => configurarComisiones(ev.target.value))
+}
+// Retiro de utilidad: tesorería lo solicita y sólo sale con la autorización del dueño
+function retirosHtml() {
+  const L = (DB.retiros || []).filter((x) => x.estado === 'pendiente'), dueno = ['dueno', 'soporte'].includes(DB.perfil.rol) && !SIM
+  if (!L.length) return ''
+  return `<div class="card panel aviso"><div class="ph"><div><h3>Retiros de utilidad por autorizar</h3><div class="sub">${dueno ? 'Sin tu autorización no sale dinero de la empresa.' : 'Esperan la autorización del dueño.'}</div></div><span class="chip a">${L.length}</span></div>
+    <div class="list">${L.map((x) => `<div class="rowitem inset"><div><div class="t">${peso(x.monto)} · ${esc(x.categoria || 'Utilidades')}</div><div class="s">${esc(x.concepto || '')} · sale de ${esc(cajaNombre(x.origen))} · pidió ${esc(nombreDe(x.solicitado_por) || '')} · ${esc(horaLocal(x.solicitado))}</div></div>
+      <div class="m">${dueno ? `<button class="btn sm" type="button" data-rret="${x.id}" data-ok="1">Autorizar</button> <button class="btn ghost sm" type="button" data-rret="${x.id}" data-ok="0">Rechazar</button>` : '<span class="chip a">Pendiente</span>'}</div></div>`).join('')}</div></div>`
+}
+function solicitarRetiro() {
+  const S = saldos(DB.hoy), bancos = DB.cuentas.map((b) => ['banco:' + b.id, cajaNombre('banco:' + b.id) + ' · ' + peso(S.get('banco:' + b.id) || 0)])
+  if (!bancos.length) { toast('Primero da de alta una cuenta bancaria.', 'warn'); return }
+  formModal({ titulo: 'Solicitar retiro de utilidad', boton: 'Mandar al dueño', nota: 'El retiro no sale hasta que el dueño lo autorice. Queda en la bitácora.',
+    campos: [{ id: 'origen', label: 'Sale de', tipo: 'select', req: 1, opciones: bancos }, { id: 'categoria', label: 'Para', tipo: 'select', req: 1, opciones: [['Utilidades', 'Utilidades'], ['Aguinaldos', 'Aguinaldos'], ['Otro', 'Otro']] },
+      { id: 'monto', label: 'Monto (MXN)', tipo: 'number', min: 1, step: '0.01', req: 1 }, { id: 'concepto', label: 'Concepto', req: 1 }],
+    guardar: async (v) => {
+      if (+v.monto > (S.get(v.origen) || 0) + 0.01) { const e = new Error('m'); e.userMsg = `En esa cuenta sólo hay ${peso(S.get(v.origen) || 0)}.`; throw e }
+      const ok = await escribir(() => sb.from('retiros_utilidad').insert({ origen: v.origen, categoria: v.categoria, monto: +v.monto, concepto: v.concepto }))
+      return ok ? 'Retiro solicitado: espera la autorización del dueño.' : '' } })
+}
+function resolverRetiro(id, aut) {
+  const x = (DB.retiros || []).find((r) => r.id === id); if (!x) return
+  formModal({ titulo: `${aut ? 'Autorizar' : 'Rechazar'} retiro de ${peso(x.monto)}`, boton: aut ? 'Autorizar y sacar el dinero' : 'Rechazar', nota: `${esc(x.concepto || '')} · sale de ${esc(cajaNombre(x.origen))}.`,
+    campos: aut ? [] : [{ id: 'motivo', label: 'Motivo', tipo: 'textarea', req: 1 }],
+    guardar: async (v) => { const r = await escribir(() => sb.rpc('resolver_retiro', { p_id: id, p_ok: aut, p_motivo: v.motivo || null })); return r ? (aut ? 'Retiro autorizado: ya salió el dinero.' : 'Retiro rechazado.') : '' } })
 }
 // Comisiones: las decide el dueño (generales o por gerencia); se aplican al reporte de inmediato
 function comisionDe(oficinaId) {
@@ -3337,8 +3373,9 @@ function saldos(hasta) {
 VIEWS.tesoreria = {
   periodo: 'mes', tipo: 'todos',
   html() {
-    return `${head('Tesorería', 'El dinero de la empresa de punta a punta: socios y bancos, cajas de gerentes, cajas de asesores y cartera en la calle.',
-      `<div class="seg" id="tper">${[['semana', 'Semana'], ['mes', 'Mes']].map(([k, t]) => `<button type="button" data-p="${k}" class="${this.periodo === k ? 'on' : ''}">${t}</button>`).join('')}</div>${esAdmin() ? '<button class="btn ghost" type="button" id="tinv">Inversión de capital</button>' : ''}${['dueno', 'soporte'].includes(DB.perfil.rol) ? '<button class="btn ghost" type="button" id="tret">Retiro de utilidades</button>' : ''}${puede('tesoreria_excedente') ? '<button class="btn ghost" type="button" id="texc">Excedente de gerente → banco</button>' : ''}${puede('registrar_gastos') ? '<button class="btn ghost" type="button" id="tgasto">Registrar gasto</button>' : ''}${esAdmin() ? '<button class="btn" type="button" id="tnuevo"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Otro movimiento</button>' : ''}`)}
+    return `${head('Tesorería', 'El dinero de la empresa de punta a punta: Nexus Capital MX → Tesorería → Gerentes → Asesores → Clientes.',
+      `<div class="seg" id="tper">${[['semana', 'Semana'], ['mes', 'Mes']].map(([k, t]) => `<button type="button" data-p="${k}" class="${this.periodo === k ? 'on' : ''}">${t}</button>`).join('')}</div>${!['dueno', 'soporte'].includes(DB.perfil.rol) && (esAdmin() || DB.perfil.rol === 'tesoreria') ? '<button class="btn ghost" type="button" id="tsolret">Solicitar retiro de utilidad</button>' : ''}${['dueno', 'soporte'].includes(DB.perfil.rol) ? '<button class="btn ghost" type="button" id="tret">Retiro de utilidades</button>' : ''}${puede('tesoreria_excedente') ? '<button class="btn ghost" type="button" id="texc">Excedente de gerente → banco</button>' : ''}${puede('registrar_gastos') ? '<button class="btn ghost" type="button" id="tgasto">Registrar gasto</button>' : ''}${esAdmin() ? '<button class="btn" type="button" id="tnuevo"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Otro movimiento</button>' : ''}`)}
+      ${retirosHtml()}
       <section class="kpis" id="tk"></section>
       <div class="card panel"><div class="ph"><div><h3>Flujo del dinero</h3><div class="sub" id="tflsub"></div></div></div><div class="flow" id="tflow"></div></div>
       <div class="grid2">
@@ -3355,7 +3392,8 @@ VIEWS.tesoreria = {
     $$('#tper button').forEach((b) => b.addEventListener('click', () => { this.periodo = b.dataset.p; $$('#tper button').forEach((x) => x.classList.toggle('on', x === b)); reveal(); this.pintar() }))
     $$('#ttipo button').forEach((b) => b.addEventListener('click', () => { this.tipo = b.dataset.t; $$('#ttipo button').forEach((x) => x.classList.toggle('on', x === b)); this.movs() }))
     $('#tnuevo')?.addEventListener('click', () => this.nuevo())
-    $('#tinv')?.addEventListener('click', () => this.rapido('inversion'))
+    $('#tsolret')?.addEventListener('click', () => solicitarRetiro())
+    $$('[data-rret]').forEach((b) => b.addEventListener('click', () => resolverRetiro(+b.dataset.rret, b.dataset.ok === '1')))
     $('#tret')?.addEventListener('click', () => this.rapido('retiro'))
     $('#texc')?.addEventListener('click', () => this.rapido('excedente'))
     $('#tgasto')?.addEventListener('click', () => registrarGasto())
@@ -3368,7 +3406,7 @@ VIEWS.tesoreria = {
     const K = [
       { lab: 'Saldo asesores', val: peso(enRutas), meta: new Date().getHours() < 18 ? 'cobranza de hoy, pendiente del cierre 18:00' : 'después del cierre 18:00', g: [COL.teal, COL.blue], i: ICON.cobranza },
       { lab: 'Saldo gerentes', val: peso(enGer), meta: 'fondo fijo y cierres por depositar', g: [COL.blue, COL.violet], i: ICON.cajas },
-      { lab: 'Bancos', val: SCOPE === 'emp' ? peso(enBanco) : '—', meta: SCOPE === 'emp' ? `${DB.cuentas.length} cuentas` : 'sólo a nivel empresa', g: [COL.violet, COL.teal], i: ICON.tesoreria },
+      { lab: 'Nexus Capital MX', val: SCOPE === 'emp' ? peso(enBanco) : '—', meta: SCOPE === 'emp' ? `en bancos · ${DB.cuentas.length} cuenta${DB.cuentas.length === 1 ? '' : 's'}` : 'sólo a nivel empresa', g: [COL.violet, COL.teal], i: ICON.tesoreria },
       { lab: 'Valor cartera total', val: peso(cartera), meta: 'saldo por cobrar a clientes', g: [COL.green, COL.teal], i: ICON.creditos },
     ]
     $('#tk').innerHTML = K.map((x) => `<div class="card kpi lift"><div class="row1"><div class="ico" style="background:linear-gradient(135deg,${x.g[0]},${x.g[1]})"><svg viewBox="0 0 24 24">${x.i}</svg></div></div><div><div class="lab">${x.lab}</div><div class="val">${x.val}</div><div class="meta">${x.meta}</div></div></div>`).join('')
@@ -3404,7 +3442,8 @@ VIEWS.tesoreria = {
     const nodo = (t, v, sub) => `<div class="node inset"><b>${t}</b><span class="nv">${v}</span><span>${sub}</span></div>`
     const flecha = (a, b) => `<div class="arr2"><span>→ ${a}</span><span>← ${b}</span></div>`
     $('#tflsub').textContent = `Saldos al día de hoy · movimientos de ${lab} · ${scopeLabel()}`
-    $('#tflow').innerHTML = (SCOPE === 'emp' ? nodo('Socios', peso(sumM((m) => m.tipo === 'fondeo')), 'fondeo del periodo') + flecha('fondeo', '—') + nodo('Bancos', peso(enBanco), `${DB.cuentas.length} cuentas`)
+    $('#tflow').innerHTML = (SCOPE === 'emp' ? nodo('Nexus Capital MX', peso(enBanco), `en bancos · ${DB.cuentas.length} cuenta${DB.cuentas.length === 1 ? '' : 's'}`) + flecha('fondos', 'utilidad')
+      + nodo('Tesorería', peso(f('banco:', 'gerencia:')), `envió a gerentes · recibió ${peso(f('gerencia:', 'banco:'))}`)
       + flecha(peso(f('banco:', 'gerencia:')) + ' reposición', peso(f('gerencia:', 'banco:')) + ' depósitos') : '')
       + nodo('Gerentes', peso(enGer), 'cajas de gerencia') + flecha(peso(f('gerencia:', 'ruta:')) + ' para prestar', peso(f('ruta:', 'gerencia:')) + ' cierre 18:00')
       + nodo('Asesores', peso(enRutas), 'cajas de ruta') + flecha(peso(prest) + ' préstamos', peso(rec) + ' cobranza') + nodo('Clientes', peso(cartera), 'cartera por cobrar')
@@ -3441,7 +3480,7 @@ VIEWS.tesoreria = {
     const C = {
       inversion: { titulo: 'Inversión de capital', nota: 'Entra dinero de fuera al banco para tener capital para prestar.', campos: [{ id: 'destino', label: 'Entra a', tipo: 'select', req: 1, opciones: bancos }],
         row: (v) => ({ tipo: 'fondeo', caja_origen: 'externo', caja_destino: v.destino, categoria: 'Inversión' }) },
-      retiro: { titulo: 'Retiro de utilidades', nota: 'Sale dinero del banco para el dueño: utilidades, aguinaldos u otro. Sólo el dueño puede hacerlo.', campos: [{ id: 'origen', label: 'Sale de', tipo: 'select', req: 1, opciones: bancos }, { id: 'categoria', label: 'Para', tipo: 'select', req: 1, opciones: [['Utilidades', 'Utilidades'], ['Aguinaldos', 'Aguinaldos'], ['Otro retiro', 'Otro']] }],
+      retiro: { titulo: 'Retiro de utilidades', nota: 'Sale dinero de la empresa para el dueño: utilidades, aguinaldos u otro. Sólo el dueño lo hace directo; tesorería lo solicita y tú lo autorizas.', campos: [{ id: 'origen', label: 'Sale de', tipo: 'select', req: 1, opciones: bancos }, { id: 'categoria', label: 'Para', tipo: 'select', req: 1, opciones: [['Utilidades', 'Utilidades'], ['Aguinaldos', 'Aguinaldos'], ['Otro retiro', 'Otro']] }],
         row: (v) => ({ tipo: 'retiro', caja_origen: v.origen, caja_destino: 'externo', categoria: v.categoria }) },
       excedente: { titulo: 'Excedente de gerente → banco', nota: 'Tesorería retira el dinero de más de la caja de un gerente y lo deposita al banco. A los asesores no se les retira.', campos: [{ id: 'origen', label: 'Caja del gerente', tipo: 'select', req: 1, opciones: gers }, { id: 'destino', label: 'Se deposita en', tipo: 'select', req: 1, opciones: bancos }],
         row: (v) => ({ tipo: 'deposito', caja_origen: v.origen, caja_destino: v.destino, categoria: 'Depósito de excedente' }) },

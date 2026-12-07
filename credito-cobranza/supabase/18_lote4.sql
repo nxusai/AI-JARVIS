@@ -196,3 +196,62 @@ begin
 end $$;
 revoke all on function public.vencer_solicitudes() from public, anon;
 grant execute on function public.vencer_solicitudes() to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- P-045 · Retiro de utilidad: tesorería lo solicita y sólo sale con la autorización del dueño
+-- ---------------------------------------------------------------------------
+create table if not exists public.retiros_utilidad (
+  id bigint generated always as identity primary key,
+  origen text not null check (origen like 'banco:%'),
+  categoria text not null default 'Utilidades',
+  monto numeric(12, 2) not null check (monto > 0),
+  concepto text,
+  solicitado_por uuid not null default auth.uid(),
+  solicitado timestamptz not null default now(),
+  estado text not null default 'pendiente' check (estado in ('pendiente', 'autorizado', 'rechazado')),
+  resuelto_por uuid,
+  resuelto timestamptz,
+  motivo text
+);
+alter table public.retiros_utilidad enable row level security;
+drop policy if exists leer on public.retiros_utilidad;
+create policy leer on public.retiros_utilidad for select to authenticated
+  using (public.mi_rol() in ('dueno', 'direccion', 'tesoreria', 'soporte'));
+drop policy if exists solicitar on public.retiros_utilidad;
+create policy solicitar on public.retiros_utilidad for insert to authenticated
+  with check (public.mi_rol() in ('dueno', 'direccion', 'tesoreria', 'soporte') and solicitado_por = auth.uid() and estado = 'pendiente');
+grant select, insert on public.retiros_utilidad to authenticated;
+revoke all on public.retiros_utilidad from anon;
+
+-- Nadie más que el dueño saca dinero de la empresa hacia fuera (retiros a «externo»)
+create or replace function public.retiro_solo_dueno() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.tipo = 'retiro' and new.caja_destino = 'externo' and auth.uid() is not null and coalesce(public.mi_rol(), '') not in ('dueno', 'soporte') then
+    raise exception 'Un retiro de utilidad necesita la autorización del dueño: solicítalo desde Tesorería.';
+  end if;
+  return new;
+end $$;
+drop trigger if exists retiro_solo_dueno on public.movimientos_tesoreria;
+create trigger retiro_solo_dueno before insert on public.movimientos_tesoreria
+  for each row execute function public.retiro_solo_dueno();
+
+create or replace function public.resolver_retiro(p_id bigint, p_ok boolean, p_motivo text default null) returns text
+language plpgsql security definer set search_path = public as $$
+declare x public.retiros_utilidad;
+begin
+  if coalesce(public.mi_rol(), '') not in ('dueno', 'soporte') then raise exception 'Sólo el dueño autoriza retiros de utilidad.'; end if;
+  select * into x from public.retiros_utilidad where id = p_id for update;
+  if x.id is null or x.estado <> 'pendiente' then raise exception 'Ese retiro ya no está pendiente.'; end if;
+  if not p_ok then
+    if length(trim(coalesce(p_motivo, ''))) < 3 then raise exception 'Escribe el motivo.'; end if;
+    update public.retiros_utilidad set estado = 'rechazado', resuelto_por = auth.uid(), resuelto = now(), motivo = trim(p_motivo) where id = p_id;
+    return 'rechazado';
+  end if;
+  insert into public.movimientos_tesoreria (fecha, tipo, caja_origen, caja_destino, categoria, concepto, monto, creado_por)
+  values ((now() at time zone 'America/Mexico_City')::date, 'retiro', x.origen, 'externo', x.categoria, coalesce(x.concepto, 'Retiro de utilidad') || ' (autorizado)', x.monto, auth.uid());
+  update public.retiros_utilidad set estado = 'autorizado', resuelto_por = auth.uid(), resuelto = now() where id = p_id;
+  return 'autorizado';
+end $$;
+revoke all on function public.resolver_retiro(bigint, boolean, text) from public, anon;
+grant execute on function public.resolver_retiro(bigint, boolean, text) to authenticated;

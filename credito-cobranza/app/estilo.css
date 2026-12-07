@@ -735,3 +735,16 @@ img, video, canvas { max-width: 100%; }
 .mp-pin { display: grid; place-items: center; }
 .mp-pin span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg, #2ee6cf, #3f7bff); color: #06121f; font: 800 12px/1 Inter, system-ui, sans-serif; box-shadow: 0 2px 8px rgba(0,0,0,.45), 0 0 0 2px #fff; }
 .leaflet-popup-content { font: 13px/1.4 Inter, system-ui, sans-serif; }
+
+/* Estructura desplegable: región → zona → gerencia → ruta */
+.tree2 { display: grid; gap: 8px; }
+.tnode { border-radius: 14px; background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+.tnode > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: 14px; }
+.tnode > summary::-webkit-details-marker { display: none; }
+.tnode > summary .tt::before { content: "▸"; display: inline-block; width: 14px; color: var(--teal); transition: transform .15s; }
+.tnode[open] > summary .tt::before { transform: rotate(90deg); }
+.tnode > summary:hover { background: rgba(255,255,255,.05); }
+.tnode .tnode, .tnode > .tn, .tnode > .muted { margin: 0 10px 8px 18px; }
+.tnode.n2 { background: rgba(255,255,255,.035); } .tnode.n3 { background: rgba(255,255,255,.03); }
+.tnode > .tn { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 9px 12px; }
+@media (max-width: 720px) { .tnode .tnode, .tnode > .tn, .tnode > .muted { margin-left: 10px; } }
