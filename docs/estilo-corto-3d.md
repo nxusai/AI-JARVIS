@@ -235,3 +235,10 @@ Guion aprobado: Abram se asoma tras la lona, "golpe de memoria" → aparece esco
   - El ajuste de labios `sync_so` cuesta ~18 créditos por toma de 5 s y Wan 2.7 con audio ~12.5: no se usaron.
 - **Efectos:** ElevenLabs `/v1/sound-generation` (ambiente, golpe, grito de soldados, daga, carga). Sin costo de Higgsfield.
 - **Armado:** `abramcito/video-reapertura/edicion/armar-anime.sh` → `anime-v2.mp4` (23.8 s, 10 cortes).
+
+### Labios y voz de la parte anime (v3, 7 dic 2026)
+- Eduardo: "las voces están súper desfasadas… une las voces con los labios… pon la voz de Abramcito al personaje". Poner la voz encima calculando tiempos NO sirve.
+- Método (doblaje): primero la voz final de cada frase (Abramcito = TTS `eleven_v3` con "Voz de Abramcito"; Marco = Leónidas), rellenada con silencio al largo completo de la toma y con la frase donde el personaje actúa; después `sync_so` en Higgsfield (`sync_mode: cut_off`, `input_video` = trabajo de Kling, `input_audio` = audio subido). No cambia el diseño del personaje.
+- Costo: ~3.6 créditos por segundo de toma (3 s = 11, 4 s = 14.5, 5 s = 18). Tarda 2–8 min. Probar una toma antes de mandar las demás.
+- Solo en tomas donde se ve la boca. Planos abiertos: basta el tiempo. Grito final: no se ajusta (la boca ya abre); la voz se pone justo cuando abre.
+- Tomas ajustadas en `abramcito/video-reapertura/tomas/ls/`; armado en `edicion/armar-anime.sh` → `anime-v3.mp4`.
