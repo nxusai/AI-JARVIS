@@ -201,3 +201,9 @@ Una historia corta con personajes reales (el creador, su amigo y una mujer) **co
   - Sus tenis reales traen letras blancas de marca: se dejan lisos (sin logos ni marcas).
   - Las comparativas que vio Eduardo están en `abramcito/` (`comparativa-ronda1.jpg` y `comparativa-ronda2.jpg`).
 - **Su voz en ElevenLabs:** "Voz de Abramcito" (aprobada por Eduardo), ID **`0kohaR5GKSsrDjA1YvVA`** (clon instantáneo, 7 dic 2026, con su permiso confirmado por Eduardo). Se sacó del video de la primera apertura (Drive `1sXyKPSJ7L-XV8utXJ1jdMEziOws5Wc76`): solo los tramos donde habla él (0:04–0:16, 0:59–1:04, 5:00–5:51, 7:25–7:40), limpiados con `POST /v1/audio-isolation` (quita banda y ruido); el tramo 3:35–3:46 se descartó porque se colaba la banda. Muestra de 80 s y prueba en `abramcito/voz/`. Usar con `eleven_v3`, `language_code: "es"`, similarity 0.9.
+
+## Personaje "Marco Aurelio Anime" (7 dic 2026)
+Para el video de la reapertura de Aurelius con Abramcito (parte anime: Abram escondido oye a Marco Aurelio planear la reapertura).
+- **Elemento de Higgsfield:** "Marco Aurelio Anime", handle `char_marco-aurelio-anime`, ID **`54612c2a-b75d-401f-8271-8e29e601a238`**. Se hizo de la imagen `d33e098b-9f4a-4c9d-8b5e-ca6ef8852f1f`.
+- **Cómo es:** película animada 3D, cincuentón imponente, pelo y barba rizados con canas, corona de laurel dorada, armadura de bronce con laureles dorados, túnica verde olivo, capa púrpura, espada y sandalias.
+- **Elección:** de dos versiones (A `b6468d6d` más caricatura, B `d33e098b` más seria y realista) **Eduardo eligió la B**. 4 créditos.
