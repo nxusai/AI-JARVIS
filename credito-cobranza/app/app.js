@@ -581,7 +581,7 @@ VIEWS.tablero = {
     return `<div class="top">
         <div class="hello"><h1>${saludo}${nombre ? ', ' + esc(nombre) : ''}</h1><p>Así va la cartera de ${esc(scopeLabel())} hoy.</p></div>
         <div class="toolbar">${scopeField()}
-          <div class="seg" id="period">${[['sem', 'Semana'], ['mes', 'Mes'], ['anio', 'Año']].map(([k, t]) => `<button type="button" data-p="${k}" class="${this.periodo === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+          <div class="seg" id="period">${[['sem', 'Semana'], ['mes', 'Mes'], ['anio', 'Año']].filter(([k]) => !(esAsesor() && k === 'anio')).map(([k, t]) => `<button type="button" data-p="${k}" class="${this.periodo === k ? 'on' : ''}">${t}</button>`).join('')}</div>
         </div>
       </div>
       <section class="kpis" id="kpis"></section>
@@ -594,8 +594,8 @@ VIEWS.tablero = {
         <div class="card panel"><div class="ph"><div><h3>Cobranza del día</h3><div class="sub">Cobrado hoy vs promedio diario de las últimas 2 semanas</div></div></div><div class="list" id="cobranza"></div></div>
       </div>
       <div class="grid2">
-        <div class="card panel"><div class="ph"><div><h3>Colocación: nuevos y renovaciones</h3><div class="sub">Nuevos se pagan por cliente; renovaciones por dinero entregado</div></div><div class="seg" id="colp">${[['sem', 'Semana'], ['mes', 'Mes'], ['anio', 'Año']].map(([k, t]) => `<button type="button" data-p="${k}" class="${this.periodo === k ? 'on' : ''}">${t}</button>`).join('')}</div></div><div id="colTab"></div></div>
-        <div class="card panel"><div class="ph"><div><h3>Gastos administrativos cobrados</h3><div class="sub">$${PARAM('seguro_monto', 150)} por crédito · no cambia la deuda del cliente</div></div></div><div class="grid-rep" id="segTab"></div></div>
+        <div class="card panel"><div class="ph"><div><h3>Colocación: nuevos y renovaciones</h3><div class="sub">Nuevos se pagan por cliente; renovaciones por dinero entregado</div></div><div class="seg" id="colp">${[['sem', 'Semana'], ['mes', 'Mes'], ['anio', 'Año']].filter(([k]) => !(esAsesor() && k === 'anio')).map(([k, t]) => `<button type="button" data-p="${k}" class="${this.periodo === k ? 'on' : ''}">${t}</button>`).join('')}</div></div><div id="colTab"></div></div>
+        <div class="card panel"${esAsesor() ? ' style="display:none"' : ''}><div class="ph"><div><h3>Gastos administrativos cobrados</h3><div class="sub">$${PARAM('seguro_monto', 150)} por crédito · no cambia la deuda del cliente</div></div></div><div class="grid-rep" id="segTab"></div></div>
       </div>
       <div class="grid3">
         <div class="card panel span2"><div class="ph"><div><h3>Recaudo vs colocación</h3><div class="sub" id="trendSub"></div></div></div><div class="chart-box" style="height:250px"><canvas id="trend"></canvas></div></div>
@@ -605,6 +605,7 @@ VIEWS.tablero = {
   },
   init() {
     if (esInicioCampo()) return inicioCampoInit()
+    if (esAsesor() && this.periodo === 'anio') this.periodo = 'mes'
     const hoy = DB.hoy, act = sc.activos(), car = sc.cartera(), rec = sc.recaudo()
     const total = sum(act, (c) => c.saldo)
     const atraso = sum(act.filter((c) => c.dias_atraso > 0), (c) => c.saldo)
@@ -785,7 +786,7 @@ function fichaCliente(id) {
   $('#fUbi')?.addEventListener('click', () => guardarUbicacion(c))
   $('#fDatos')?.addEventListener('click', () => formModal({
     titulo: 'Cambiar teléfono o dirección', boton: 'Guardar cambio',
-    nota: `${esc(c.cliente)}. Sólo las personas que el dueño autoriza pueden cambiar estos datos. El cambio queda en la bitácora con el dato anterior, el nuevo y el motivo.`,
+    nota: `${esc(c.cliente)}. Sólo las personas que el administrador autoriza pueden cambiar estos datos. El cambio queda en la bitácora con el dato anterior, el nuevo y el motivo.`,
     campos: [{ id: 'tel', label: 'Teléfono', tipo: 'tel', valor: c.telefono }, { id: 'cel', label: 'Celular (WhatsApp)', tipo: 'tel', valor: c.celular },
       { id: 'dir', label: 'Dirección de cobro (calle y número)', valor: c.direccion }, { id: 'col', label: 'Colonia', valor: c.colonia }, { id: 'neg', label: 'Dirección del negocio', valor: c.direccion_negocio },
       { id: 'motivo', label: 'Motivo del cambio', tipo: 'textarea', req: 1 }],
@@ -862,9 +863,9 @@ const modalidades = (rutaId) => FRECUENCIAS.filter(([f]) => condicion(rutaId, f)
 const condSol = (s) => { const c = condicion(s.ruta_id, s.frecuencia || 'semanal'); return { i: s.interes_pct != null ? +s.interes_pct : c.interes_pct, n: s.num_cuotas != null ? +s.num_cuotas : c.num_cuotas } }
 const FREC_TXT = { diario: 'diario', semanal: 'semanal', quincenal: 'quincenal', mensual: 'mensual' }
 // Documentos obligatorios para mandar a mesa de control (lista del dueño; la base de datos pide los mismos)
-const FOTOS_SOL = ['INE (frente)', 'INE (reverso)', 'Domicilio (frente)', 'Domicilio (lado derecho)', 'Domicilio (lado izquierdo)',
+const FOTOS_SOL = ['INE (frente)', 'INE (reverso)', 'Foto del cliente', 'Comprobante de domicilio', 'Carta de declaración de ingresos', 'Fotos de mercancía', 'Domicilio (frente)', 'Domicilio (lado derecho)', 'Domicilio (lado izquierdo)',
   'Negocio (frente)', 'Negocio (lado derecho)', 'Negocio (lado izquierdo)', 'Negocio interior 1', 'Negocio interior 2', 'Video del negocio (15 s)', 'Solicitud firmada']
-const FOTOS_OPC = ['Foto del cliente', 'Comprobante de domicilio', 'Carta de declaración de ingresos', 'Fotos de mercancía', 'Documento opcional 1', 'Documento opcional 2']
+const FOTOS_OPC = ['Documento opcional 1', 'Documento opcional 2']
 // Ingresos y gastos del cliente: de aquí sale su capacidad real de pago por día
 const ING = [['ventas', 'Ventas del negocio por día', 'd'], ['gneg', 'Gasto del negocio por día (mercancía, insumos, pasajes)', 'd'],
   ['otros', 'Otros ingresos del hogar al mes (pareja, pensión, apoyos)', 'm'], ['renta', 'Renta o pago de vivienda al mes', 'm'],
@@ -1370,7 +1371,7 @@ function nuevaSolicitud({ renovar, recompra, editar } = {}) {
   fr.addEventListener('change', cond); cond()
   // Cliente con crédito: el teléfono y la dirección sólo los cambia quien el dueño autoriza
   if (ant && !puede('editar_datos_cliente')) {
-    ;['direccion', 'colonia', 'negocio'].forEach((k) => { const x = $('#f_' + k); if (x && x.value) { x.readOnly = true; x.title = 'Sólo quien autorice el dueño puede cambiarlo' } })
+    ;['direccion', 'colonia', 'negocio'].forEach((k) => { const x = $('#f_' + k); if (x && x.value) { x.readOnly = true; x.title = 'Sólo quien autorice el administrador puede cambiarlo' } })
     ;[['geo', ant.lat], ['geon', ant.lat_negocio]].forEach(([k, ya]) => { if (ya != null) $(`[data-geo="${k}"]`)?.setAttribute('hidden', '') })
     const d = $('#f_direccion')?.closest('.fl'); if (d) d.insertAdjacentHTML('beforebegin', '<div class="note" style="grid-column:1/-1">🔒 El teléfono y la dirección se toman del expediente del cliente. Si cambiaron, pide a la persona autorizada que los actualice en su ficha.</div>')
   }
@@ -1405,6 +1406,9 @@ VIEWS.originacion = {
           <div class="list">${A.map((s) => `<div class="rowitem inset"><div><div class="t">${esc(s.cliente_nombre)}</div><div class="s">${peso(s.monto_autorizado ?? s.monto)} · ${TIPO[s.tipo] || 'Nuevo'} · ${esc(s.ruta || '')}</div></div><div class="m"><small>${puedeDesembolsar(s) ? `<button class="btn sm" type="button" data-des="${s.id}">Grabar video y desembolsar</button>` : ''}</small></div></div>`).join('') || '<div class="empty"><b>Ninguno pendiente</b>Cuando mesa autorice una solicitud tuya, aparece aquí para entregar el dinero.</div>'}</div></div>` : ''}
         ${O.length ? `<div class="card panel aviso"><div class="ph"><div><h3>Mesa pidió corrección</h3><div class="sub">Corrige o sube lo que falta y vuelve a enviar.</div></div><span class="chip a">${O.length}</span></div>
           <div class="list">${O.map((s) => `<button type="button" class="rowitem inset docrow" data-obs="${s.id}"><div><div class="t">${esc(s.cliente_nombre)}</div><div class="s">${esc(s.motivo || '')}</div></div><div class="m"><small>Abrir</small></div></button>`).join('')}</div></div>` : ''}</div>` : '' })()}
+      ${(() => { const R = sc.solicitudes().filter((s) => ['rechazada', 'cancelada'].includes(s.estado) && String(s.revisado || s.creada || '').slice(0, 10) >= addDays(DB.hoy, -30)).sort((a, b) => String(b.revisado || b.creada).localeCompare(String(a.revisado || a.creada)))
+        return R.length ? `<div class="card panel aviso"><div class="ph"><div><h3>Rechazadas o canceladas por mesa</h3><div class="sub">Últimos 30 días, con el motivo que escribió mesa de control.</div></div><span class="chip r">${R.length}</span></div>
+          <div class="list">${R.map((s) => `<button type="button" class="rowitem inset docrow" data-obs="${s.id}"><div><div class="t">${esc(s.cliente_nombre)} · ${estSol(s.estado)}</div><div class="s">${esc(s.motivo || 'Sin motivo escrito')}</div></div><div class="m">${peso(s.monto)}<small>${esc(fechaDoc(s.revisado || s.creada))}</small></div></button>`).join('')}</div></div>` : '' })()}
       <div class="card panel"><div class="ph"><div><h3>Mis solicitudes</h3><div class="sub">Pendientes y de los últimos 30 días · toca una para verla</div></div><span class="chip">${mias.length}</span></div>
         ${tabla([{ t: 'Cliente', f: (s) => `<b>${esc(s.cliente_nombre)}</b>`, }, { t: 'Tipo', f: (s) => tipoChip(s.tipo) }, { t: 'Monto', num: 1, f: P('monto') }, { t: 'Ruta', k: 'ruta' }, { t: 'Estado', f: (s) => estSol(s.estado) }, { t: 'Fotos', f: (s) => { const n = FOTOS_SOL.length - faltanFotos(s.id).length; return `<span class="chip ${n === FOTOS_SOL.length ? 'g' : 'r'}">📷 ${n}/${FOTOS_SOL.length}</span>` } }, { t: 'Motivo', f: (s) => esc(s.motivo || '') }], mias)}</div>
       <div class="grid2">
@@ -1881,7 +1885,7 @@ const REPORTES = {
   gerente: { t: 'Por gerente', d: 'Deuda de los clientes a cargo de cada gerente.' },
   ruta: { t: 'Por ruta / asesor', d: 'Cartera, atraso y cobranza de hoy por cada ruta.' },
   cliente: { t: 'Por cliente', d: 'Deuda de cada cliente, de mayor a menor.' },
-  antiguedad: { t: 'Antigüedad', d: 'Saldo agrupado por días de atraso.' },
+  antiguedad: { t: 'Monitor de atrasos', d: 'Saldo agrupado por días de atraso, en tramos de 7 días.' },
   colocacion: { t: 'Nuevos y renovaciones', d: 'Colocación por asesor: clientes nuevos, renovaciones y recompras.' },
   comisiones: { t: 'Comisiones', d: 'Nuevos: monto fijo por cliente. Renovaciones: porcentaje del dinero entregado. Cobranza: porcentaje de lo cobrado en las fechas elegidas. Pueden ser distintas por gerencia.' },
   seguros: { t: 'Gastos administrativos', d: 'Gastos administrativos cobrados por ruta.' },
@@ -1914,12 +1918,15 @@ function filaPlanilla(c, hoy) {
     esperado, acumulado, corriente, dia: c.frecuencia === 'diario' ? 'DIARIO' : DIA_SEM[new Date(c.fecha_inicio + 'T12:00:00').getDay()],
     direccion: [c.direccion, c.colonia].filter(Boolean).join(', '), celular: c.celular || c.telefono || '', ref1: R[0]?.nombre || '', ref1tel: tel(R[0]), ref2: R[1]?.nombre || '', ref2tel: tel(R[1]) }
 }
+// Reportes que el asesor no ve (confidencialidad)
+const OCULTO_ASESOR = ['seguros']
+const esAsesor = () => DB.perfil.rol === 'asesor'
 VIEWS.reportes = {
   pcols: PCOLS.map(([k]) => k), pliq: false,
   tab: 'general', q: '', desde: null, hasta: null, agrupar: 'ruta', cols: ['clientes', 'base', 'saldo', 'normalidad', 'cobrado', 'nuevos', 'renovado', 'seguros'],
   html() {
     return `${head('Reportes', 'Cada reporte se puede ver para toda la empresa o por región, zona, gerencia o ruta, y descargar en Excel.', '<button class="btn ghost" type="button" id="rdia">Reporte del día por asesor</button><button class="btn ghost" type="button" id="rprom">Promesas de pago</button>')}
-      <div class="tabs" id="rtabs">${Object.entries(REPORTES).map(([k, r]) => `<button type="button" data-t="${k}" class="${this.tab === k ? 'on' : ''}">${r.t}</button>`).join('')}</div>
+      <div class="tabs" id="rtabs">${Object.entries(REPORTES).filter(([k]) => !(esAsesor() && OCULTO_ASESOR.includes(k))).map(([k, r]) => `<button type="button" data-t="${k}" class="${this.tab === k ? 'on' : ''}">${r.t}</button>`).join('')}</div>
       <div id="rbody"></div>`
   },
   init() {
@@ -2030,12 +2037,12 @@ VIEWS.reportes = {
         <b>Vencido</b> = días que han pasado desde la fecha de vencimiento si todavía debe.</div></div>`
       exp = () => csv('reporte_a_la_medida', sel.map(([k, t]) => [t, k]), rows)
     } else {
-      const B = [['Al día', 0, 0], ['1 a 7 días', 1, 7], ['8 a 30 días', 8, 30], ['31 a 60 días', 31, 60], ['Más de 60 días', 61, 1e9]]
+      const B = [['Al día', 0, 0], ['1 a 7 días', 1, 7], ['8 a 14 días', 8, 14], ['15 a 21 días', 15, 21], ['22 a 28 días', 22, 28], ['29 a 35 días', 29, 35], ['Más de 35 días', 36, 1e9]]
       const tot = sum(act, (c) => c.saldo)
       const rows = B.map(([t, a, b]) => { const L = act.filter((c) => c.dias_atraso >= a && c.dias_atraso <= b); return { t, creditos: L.length, clientes: new Set(L.map((c) => c.cliente_id)).size, saldo: sum(L, (c) => c.saldo) } })
       const cols = [{ t: 'Atraso', k: 't', b: 1 }, { t: 'Clientes', k: 'clientes', num: 1, tot: (r) => sum(r, (x) => x.clientes) }, { t: 'Créditos', k: 'creditos', num: 1, tot: (r) => sum(r, (x) => x.creditos) }, { t: 'Saldo', num: 1, b: 1, f: P('saldo'), tot: T('saldo') }, { t: '% del total', num: 1, f: (r) => pct(r.saldo, tot) + '%', tot: () => '100%' }]
       body = `<div class="card panel">${hdr()}${tabla(cols, rows, true)}</div>`
-      exp = () => csv('antiguedad_de_saldos', [['Atraso', 't'], ['Clientes', 'clientes'], ['Créditos', 'creditos'], ['Saldo', 'saldo']], rows)
+      exp = () => csv('monitor_de_atrasos', [['Atraso', 't'], ['Clientes', 'clientes'], ['Créditos', 'creditos'], ['Saldo', 'saldo']], rows)
     }
     $('#rbody').innerHTML = body
     $('#bxls')?.addEventListener('click', exp)
@@ -2085,7 +2092,7 @@ VIEWS.admin = {
           <div class="tablewrap"><table class="tbl"><thead><tr><th>Nombre</th><th>Correo</th><th>Cargo</th><th>Ámbito</th><th>Estado</th><th></th></tr></thead><tbody>
           ${lista.map((u) => `<tr><td class="strong">${esc(u.nombre || '')}${u.id === p.id ? ' <span class="chip">tú</span>' : ''}</td><td>${esc(u.correo || '')}</td><td>${esc(ROLES[u.rol] || u.rol || '')}</td><td>${esc(amb(u.ambito))}${ambitoOk(u.rol, u.ambito) ? '' : ` <span class="chip r" title="Su ámbito no corresponde a su cargo">⚠ debería ver ${esc(veTxt(u.rol))}</span>`}</td>
             <td><span class="st ${u.activo ? 'ok' : 'off'}">${u.activo ? 'Activo' : 'Inactivo'}</span></td>
-            <td class="num">${esAdmin() && u.id !== p.id && u.rol !== 'soporte' ? `<button class="btn ghost sm" type="button" data-edit="${esc(u.id)}">Editar</button>${u.activo && (u.rol !== 'dueno' || ['dueno', 'soporte'].includes(p.rol)) ? ` <button class="btn ghost sm" type="button" data-reacc="${esc(u.id)}">Reenviar acceso</button>` : ''}` : ''}</td></tr>`).join('')}
+            <td class="num">${esAdmin() && u.id !== p.id && u.rol !== 'soporte' ? `<button class="btn ghost sm" type="button" data-edit="${esc(u.id)}">Editar</button>${u.activo && (u.rol !== 'dueno' || ['dueno', 'soporte'].includes(p.rol)) ? ` <button class="btn ghost sm" type="button" data-reacc="${esc(u.id)}">Reenviar acceso</button>` : ''}${u.rol !== 'dueno' || ['dueno', 'soporte'].includes(p.rol) ? ` <button class="btn ghost sm" type="button" data-act="${esc(u.id)}">${u.activo ? 'Inactivar' : 'Reactivar'}</button>` : ''}` : ''}</td></tr>`).join('')}
           </tbody></table></div>
           <div class="note">Al crear un usuario te damos su enlace de acceso para mandárselo por WhatsApp; con él crea su contraseña. Si no alcanzó a entrar o se le venció, toca <b>Reenviar acceso</b>. Entran con el cargo y las rutas que les asignes; si a un asesor le cambias la ruta, desde ese momento ve la nueva y deja de ver la anterior. Lo que cada cargo puede ver y hacer se decide en la pestaña <b>Permisos</b>.</div></div>
         <div class="card panel"><div class="ph"><h3>Cargos del sistema</h3><span class="chip">región → zona → gerencia → ruta</span></div>
@@ -2093,6 +2100,11 @@ VIEWS.admin = {
       $('#uinv')?.addEventListener('click', invitarUsuario)
       $$('[data-edit]').forEach((b) => b.addEventListener('click', () => editarUsuario(DB.perfiles.find((u) => u.id === b.dataset.edit))))
       $$('[data-reacc]').forEach((b) => b.addEventListener('click', () => reenviarAcceso(DB.perfiles.find((u) => u.id === b.dataset.reacc), b)))
+      $$('[data-act]').forEach((b) => b.addEventListener('click', () => { const u = DB.perfiles.find((x) => x.id === b.dataset.act); if (!u) return
+        formModal({ titulo: `${u.activo ? 'Inactivar' : 'Reactivar'} a ${esc(u.nombre || u.correo || '')}`, boton: u.activo ? 'Inactivar' : 'Reactivar',
+          nota: u.activo ? 'Ya no podrá entrar al sistema. Su historial, sus cobros y sus movimientos se conservan (auditoría) y el cambio queda en la bitácora. Puedes reactivarlo cuando quieras.' : 'Vuelve a entrar con su mismo correo y contraseña, con el cargo y ámbito que tenía.',
+          campos: [],
+          guardar: async () => { const ok = await escribir(() => sb.from('perfiles').update({ activo: !u.activo }).eq('id', u.id)); return ok ? (u.activo ? 'Usuario inactivado: ya no puede entrar.' : 'Usuario reactivado.') : '' } }) }))
     } else if (this.tab === 'permisos') {
       el.innerHTML = '<div id="permisos"></div><div id="permPers"></div>'; pintarPermisos(); pintarPermisosPersona()
     } else if (this.tab === 'modalidades') {
@@ -2176,12 +2188,18 @@ VIEWS.admin = {
       const NP = Object.fromEntries(PERMISOS.flatMap(([, L]) => L)), quien = (id) => id ? (DB.perfiles.find((u) => u.id === id)?.nombre || 'Usuario') : 'Sistema'
       const det = (t) => esc(t || '').replace(/\b(ver_[a-z_]+|registrar_[a-z_]+|crear_[a-z_]+|resolver_[a-z_]+|autorizar_[a-z_]+|reasignar_[a-z_]+|ordenar_[a-z_]+|subir_[a-z_]+|descargar_[a-z_]+|capturar_[a-z_]+|tesoreria_[a-z_]+|desembolsar)\b/g, (k) => NP[k] ? '«' + NP[k] + '»' : k)
         .replace(/^(dueno|direccion|regional|zonal|gerente|asesor|mesa|tesoreria|consulta):/, (m, r) => (ROLES[r] || r) + ':')
-      const L = DB.bitacora || [], q = (this.qb || '').toLowerCase()
-      const F = L.filter((x) => !q || [quien(x.usuario), x.accion, x.detalle].join(' ').toLowerCase().includes(q))
+      const L = DB.bitacora || [], q = (this.qb || '').toLowerCase(), bd = this.bd || '', bh = this.bh || ''
+      const dia = (x) => { const d = new Date(x.cuando); return isNaN(d) ? String(x.cuando).slice(0, 10) : iso(d) }
+      const F = L.filter((x) => (!q || [quien(x.usuario), x.accion, x.detalle].join(' ').toLowerCase().includes(q)) && (!bd || dia(x) >= bd) && (!bh || dia(x) <= bh))
       el.innerHTML = `<div class="card panel"><div class="ph"><div><h3>Bitácora</h3><div class="sub">La base de datos registra sola cada acción importante: quién, cuándo y qué. Nadie la puede editar ni borrar. Últimos 120 días.</div></div><span class="chip">${L.length} eventos</span></div>
-        <input class="ctl" id="bq" placeholder="Buscar por persona, acción o cliente…" value="${esc(this.qb || '')}">
+        <div class="toolbar"><input class="ctl" id="bq" placeholder="Buscar por persona, acción o cliente…" value="${esc(this.qb || '')}" style="flex:1 1 260px">
+          <label class="field"><label>Desde</label><input class="ctl" type="date" id="bd" value="${bd}"></label><label class="field"><label>Hasta</label><input class="ctl" type="date" id="bh" value="${bh}"></label>
+          ${bd || bh ? '<button class="btn ghost sm" type="button" id="bx">Quitar fechas</button>' : ''}<span class="muted">${F.length} de ${L.length}</span></div>
         ${L.length ? tabla([{ t: 'Cuándo', f: (x) => esc(horaLocal(x.cuando)) }, { t: 'Quién', f: (x) => `<b>${esc(quien(x.usuario))}</b>` }, { t: 'Acción', k: 'accion' }, { t: 'Detalle', f: (x) => det(x.detalle) }], F.slice(0, 300))
           : '<div class="empty"><b>Sin eventos todavía</b>Desde que se activa, cada pago, solicitud, desembolso, movimiento de dinero, cambio de usuario, permiso, parámetro o modalidad queda aquí.</div>'}</div>`
+      $('#bd')?.addEventListener('change', (e) => { this.bd = e.target.value; this.paint() })
+      $('#bh')?.addEventListener('change', (e) => { this.bh = e.target.value; this.paint() })
+      $('#bx')?.addEventListener('click', () => { this.bd = this.bh = ''; this.paint() })
       $('#bq')?.addEventListener('input', (e) => { this.qb = e.target.value; const pos = e.target.selectionStart; this.paint ? this.paint() : render(); const i = $('#bq'); if (i) { i.focus(); i.setSelectionRange(pos, pos) } })
     }
   },
@@ -2841,7 +2859,7 @@ VIEWS.normalidad = {
       <section class="kpis" id="nk"></section>
       <div class="card panel"><div class="ph"><div><h3>Normalidad por día</h3><div class="sub" id="ngsub"></div></div></div><div class="chart-box" style="height:250px"><canvas id="nchart"></canvas></div></div>
       <div class="card panel"><div class="ph"><div><h3>Comparar periodos</h3><div class="sub">Un día contra otro, un mes contra otro o un año contra otro</div></div>
-        <div class="seg" id="ncomp">${[['dia', 'Día vs día'], ['mes', 'Mes vs mes'], ['anio', 'Año vs año']].map(([k, t]) => `<button type="button" data-c="${k}" class="${this.comp === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>
+        <div class="seg" id="ncomp">${[['dia', 'Día vs día'], ['mes', 'Mes vs mes'], ['anio', 'Año vs año']].filter(([k]) => !(esAsesor() && k === 'anio')).map(([k, t]) => `<button type="button" data-c="${k}" class="${this.comp === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>
         <div class="toolbar" id="ncompIn"></div>
         <div class="statrow" id="ncompK" style="grid-template-columns:repeat(3,minmax(0,1fr))"></div>
         <div class="chart-box" style="height:240px"><canvas id="ncchart"></canvas></div></div>
@@ -3088,7 +3106,7 @@ VIEWS.tesoreria = {
       </div>
       <div class="grid2">
         <div class="card panel"><div class="ph"><h3>Cajas</h3><span class="chip" id="tcnt"></span></div><div class="list" id="tcajas"></div></div>
-        <div class="card panel"><div class="ph"><h3>Movimientos</h3><div class="tabs" id="ttipo">${[['todos', 'Todos'], ['traslado', 'Traslados'], ['deposito', 'Depósitos'], ['retiro', 'Retiros'], ['egreso', 'Gastos'], ['ingreso', 'Ingresos'], ['fondeo', 'Inversiones']].map(([k, t]) => `<button type="button" data-t="${k}" class="${this.tipo === k ? 'on' : ''}">${t}</button>`).join('')}</div></div><div id="tmov"></div></div>
+        <div class="card panel"><div class="ph"><h3>Movimientos</h3><div class="tabs" id="ttipo">${[['todos', 'Todos'], ['traslado', 'Traslados'], ['deposito', 'Depósitos'], ['retiro', 'Retiros'], ['egreso', 'Gastos'], ['ingreso', 'Ingresos'], ['fondeo', 'Inversiones']].map(([k, t]) => `<button type="button" data-t="${k}" class="${this.tipo === k ? 'on' : ''}">${t}</button>`).join('')}</div>${puede('descargar_excel') ? '<button class="btn ghost sm" type="button" id="tmx">Excel</button>' : ''}</div><div id="tmov"></div></div>
       </div>`
   },
   init() {
@@ -3106,10 +3124,10 @@ VIEWS.tesoreria = {
     const sumT = (t) => sum([...set].filter((k) => k.startsWith(t + ':')), (k) => S.get(k) || 0)
     const enRutas = sumT('ruta'), enGer = sumT('gerencia'), enBanco = sumT('banco'), cartera = sum(sc.activos(), (c) => c.saldo)
     const K = [
-      { lab: 'Efectivo con asesores', val: peso(enRutas), meta: new Date().getHours() < 18 ? 'cobranza de hoy, pendiente del cierre 18:00' : 'después del cierre 18:00', g: [COL.teal, COL.blue], i: ICON.cobranza },
-      { lab: 'Efectivo con gerentes', val: peso(enGer), meta: 'fondo fijo y cierres por depositar', g: [COL.blue, COL.violet], i: ICON.cajas },
+      { lab: 'Saldo asesores', val: peso(enRutas), meta: new Date().getHours() < 18 ? 'cobranza de hoy, pendiente del cierre 18:00' : 'después del cierre 18:00', g: [COL.teal, COL.blue], i: ICON.cobranza },
+      { lab: 'Saldo gerentes', val: peso(enGer), meta: 'fondo fijo y cierres por depositar', g: [COL.blue, COL.violet], i: ICON.cajas },
       { lab: 'Bancos', val: SCOPE === 'emp' ? peso(enBanco) : '—', meta: SCOPE === 'emp' ? `${DB.cuentas.length} cuentas` : 'sólo a nivel empresa', g: [COL.violet, COL.teal], i: ICON.tesoreria },
-      { lab: 'Cartera en la calle', val: peso(cartera), meta: 'saldo por cobrar a clientes', g: [COL.green, COL.teal], i: ICON.creditos },
+      { lab: 'Valor cartera total', val: peso(cartera), meta: 'saldo por cobrar a clientes', g: [COL.green, COL.teal], i: ICON.creditos },
     ]
     $('#tk').innerHTML = K.map((x) => `<div class="card kpi lift"><div class="row1"><div class="ico" style="background:linear-gradient(135deg,${x.g[0]},${x.g[1]})"><svg viewBox="0 0 24 24">${x.i}</svg></div></div><div><div class="lab">${x.lab}</div><div class="val">${x.val}</div><div class="meta">${x.meta}</div></div></div>`).join('')
 
@@ -3166,7 +3184,9 @@ VIEWS.tesoreria = {
       y.monto += m.monto; y.n++; y.cajas.add(m.caja_destino); ga.set(m.fecha, y)
     })
     ga.forEach((y) => L0.push({ ...y, caja_destino: y.cajas.size === 1 ? [...y.cajas][0] : '', destinoTxt: y.cajas.size > 1 ? `${y.cajas.size} asesores` : '', concepto: `Gastos administrativos · ${y.n} crédito${y.n > 1 ? 's' : ''}`, categoria: 'Total del día' }))
-    const L = L0.sort((a, b) => b.fecha.localeCompare(a.fecha) || (b.id || 0) - (a.id || 0)).slice(0, 80)
+    const LL = L0.sort((a, b) => b.fecha.localeCompare(a.fecha) || (b.id || 0) - (a.id || 0)), L = LL.slice(0, 80)
+    // Excel: todos los movimientos del filtro (no sólo los 80 que se ven)
+    const bx = $('#tmx'); if (bx) bx.onclick = () => csv('tesoreria_movimientos', [['Fecha', 'fecha'], ['Tipo', 'tipo'], ['Concepto', 'concepto'], ['Categoría', 'categoria'], ['De', 'de', (m) => cajaNombre(m.caja_origen)], ['A', 'a', (m) => m.destinoTxt || cajaNombre(m.caja_destino)], ['Monto', 'monto']], LL)
     $('#tmov').innerHTML = tabla([
       { t: 'Fecha', k: 'fecha' }, { t: 'Concepto', f: (m) => `<b>${esc(m.concepto || m.categoria || m.tipo)}</b><div class="muted" style="font-size:12px">${esc(m.categoria || '')}</div>` },
       { t: 'De', f: (m) => esc(cajaNombre(m.caja_origen)) }, { t: 'A', f: (m) => esc(m.destinoTxt || cajaNombre(m.caja_destino)) }, { t: 'Monto', num: 1, b: 1, f: P('monto') },
@@ -3186,13 +3206,13 @@ VIEWS.tesoreria = {
     }[tipo]
     formModal({
       titulo: C.titulo, nota: C.nota, boton: 'Registrar',
-      campos: [...C.campos, { id: 'concepto', label: 'Concepto', req: 1, valor: C.titulo }, { id: 'monto', label: 'Monto (MXN)', tipo: 'number', min: 1, step: '0.01', req: 1 }, { id: 'fecha', label: 'Fecha', tipo: 'date', req: 1, valor: DB.hoy }],
+      campos: [...C.campos, { id: 'concepto', label: 'Concepto', req: 1, valor: C.titulo }, { id: 'monto', label: 'Monto (MXN)', tipo: 'number', min: 1, step: '0.01', req: 1 }],
       guardar: async (v) => {
         const err = (m) => { const e = new Error(m); e.userMsg = m; throw e }
         if (!(+v.monto > 0)) err('El monto debe ser mayor a cero.')
         const row = C.row(v)
         if (row.caja_origen !== 'externo' && +v.monto > (S.get(row.caja_origen) || 0) + 0.01) err(`En esa caja sólo hay ${peso(S.get(row.caja_origen) || 0)}.`)
-        const ok = await escribir(() => sb.from('movimientos_tesoreria').insert({ ...row, fecha: v.fecha, concepto: v.concepto, monto: +v.monto, creado_por: DB.perfil.id }))
+        const ok = await escribir(() => sb.from('movimientos_tesoreria').insert({ ...row, fecha: DB.hoy, concepto: v.concepto, monto: +v.monto, creado_por: DB.perfil.id }))
         return ok ? 'Movimiento registrado.' : ''
       },
     })
@@ -3206,7 +3226,7 @@ VIEWS.tesoreria = {
         { id: 'tipo', label: 'Tipo', tipo: 'select', req: 1, opciones: [['deposito', 'Depósito a banco'], ['retiro', 'Retiro de banco'], ['traslado', 'Traslado entre cajas'], ['egreso', 'Gasto'], ['ingreso', 'Ingreso'], ['fondeo', 'Inversión de capital']] },
         { id: 'origen', label: 'Sale de', tipo: 'select', req: 1, opciones: cajas }, { id: 'destino', label: 'Entra a', tipo: 'select', req: 1, opciones: cajas, valor: cajas[1]?.[0] },
         { id: 'concepto', label: 'Concepto', req: 1 }, { id: 'monto', label: 'Monto (MXN)', tipo: 'number', min: 1, step: '0.01', req: 1 },
-        { id: 'fecha', label: 'Fecha', tipo: 'date', req: 1, valor: DB.hoy }, { id: 'obs', label: 'Observación' },
+        { id: 'obs', label: 'Observación' },
       ],
       nota: '<b>Depósito a banco:</b> sale de la caja de un gerente o asesor y entra al banco (a la caja le resta, al banco le suma). <b>Retiro de banco:</b> sale del banco y entra a una caja (al banco le resta, a la caja le suma). Queda en la bitácora con tu usuario, fecha y hora.',
       guardar: async (v) => {
@@ -3219,7 +3239,7 @@ VIEWS.tesoreria = {
         if (v.tipo === 'retiro' && (!v.origen.startsWith('banco:') || v.destino.startsWith('banco:'))) err('Un retiro de banco SALE de una cuenta de banco y ENTRA a una caja (o a «Externo» si es para el dueño).')
         if (v.tipo === 'traslado' && (v.origen === 'externo' || v.destino === 'externo')) err('Un traslado es entre dos cajas de la empresa; para dinero de fuera usa «Ingreso».')
         if (!(+v.monto > 0)) err('El monto debe ser mayor a cero.')
-        const ok = await escribir(() => sb.from('movimientos_tesoreria').insert({ fecha: v.fecha, tipo: v.tipo, caja_origen: v.origen, caja_destino: v.destino, concepto: v.concepto, categoria: { deposito: 'Depósito', retiro: 'Retiro', traslado: 'Traslado', egreso: 'Gasto', ingreso: 'Ingreso', fondeo: 'Inversión' }[v.tipo], monto: +v.monto, observacion: v.obs || null, creado_por: DB.perfil.id }))
+        const ok = await escribir(() => sb.from('movimientos_tesoreria').insert({ fecha: DB.hoy, tipo: v.tipo, caja_origen: v.origen, caja_destino: v.destino, concepto: v.concepto, categoria: { deposito: 'Depósito', retiro: 'Retiro', traslado: 'Traslado', egreso: 'Gasto', ingreso: 'Ingreso', fondeo: 'Inversión' }[v.tipo], monto: +v.monto, observacion: v.obs || null, creado_por: DB.perfil.id }))
         return ok ? 'Movimiento registrado.' : ''
       },
     })
