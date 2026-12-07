@@ -731,3 +731,7 @@ img, video, canvas { max-width: 100%; }
 /* Peticiones: folio y tarjeta por petición */
 .pet .folio { font-family: var(--font-d); letter-spacing: .02em; color: var(--teal); }
 .pet { align-items: flex-start; }
+/* Mapa de cobros: puntos numerados en el orden en que se cobró */
+.mp-pin { display: grid; place-items: center; }
+.mp-pin span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg, #2ee6cf, #3f7bff); color: #06121f; font: 800 12px/1 Inter, system-ui, sans-serif; box-shadow: 0 2px 8px rgba(0,0,0,.45), 0 0 0 2px #fff; }
+.leaflet-popup-content { font: 13px/1.4 Inter, system-ui, sans-serif; }

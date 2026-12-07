@@ -27,3 +27,15 @@ end $$;
 drop trigger if exists fecha_movimiento_hoy on public.movimientos_tesoreria;
 create trigger fecha_movimiento_hoy before insert on public.movimientos_tesoreria
   for each row execute function public.fecha_movimiento_hoy();
+
+-- ---------------------------------------------------------------------------
+-- P-046 · Cada pago guarda dónde se registró (para el mapa de cobros) y la hora
+-- ---------------------------------------------------------------------------
+alter table public.pagos add column if not exists lat numeric(9, 6);
+alter table public.pagos add column if not exists lng numeric(9, 6);
+alter table public.pagos add column if not exists precision_m integer;
+create or replace view public.v_pagos with (security_invoker = true) as
+select p.id, p.credito_id, p.fecha, p.monto, p.tipo, p.observacion, p.creado, p.lat, p.lng, p.precision_m
+from public.pagos p
+where p.fecha >= current_date - 800;
+grant select on public.v_pagos to authenticated;
