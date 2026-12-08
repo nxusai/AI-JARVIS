@@ -2919,12 +2919,19 @@ const NIVELES = {
   ruta: { tabla: 'rutas', nombre: 'Ruta', resp: 'Asesor de crédito', padre: ['gerencia_id', 'gerencias', 'Gerencia'] },
 }
 // Gerencia y oficina son lo mismo: cada gerencia tiene su oficina (con el mismo nombre) y ahí se guardan sus rutas
+// Inserta y después lee el id: la regla de lectura por ámbito no deja leer la fila dentro del mismo insert
+async function altaYLee(tabla, row, padre) {
+  const w = await sb.from(tabla).insert(row)
+  if (w.error) throw errorAmigable(w.error)
+  const r = await sb.from(tabla).select('id').eq(padre, row[padre]).eq('nombre', row.nombre).order('id', { ascending: false }).limit(1).single()
+  if (r.error) throw errorAmigable(r.error)
+  return r
+}
 async function oficinaDe(gerenciaId) {
   const o = DB.est.oficinas.find((x) => x.gerencia_id === gerenciaId)
   if (o) return o.id
   const g = DB.est.gerencias.find((x) => x.id === gerenciaId)
-  const r = await sb.from('oficinas').insert({ nombre: g?.nombre || 'Oficina', gerencia_id: gerenciaId }).select('id').single()
-  if (r.error) throw errorAmigable(r.error)
+  const r = await altaYLee('oficinas', { nombre: g?.nombre || 'Oficina', gerencia_id: gerenciaId }, 'gerencia_id')
   DB.est.oficinas.push({ id: r.data.id, nombre: g?.nombre, gerencia_id: gerenciaId }); return r.data.id
 }
 function editarNivel(tipo, id) {
@@ -2951,8 +2958,7 @@ function editarNivel(tipo, id) {
         // La oficina de la gerencia lleva su mismo nombre
         if (id) { const of = DB.est.oficinas.filter((o) => o.gerencia_id === id); if (of.length === 1) await sb.from('oficinas').update({ nombre: v.nombre }).eq('id', of[0].id) }
         else {
-          const r = await sb.from('gerencias').insert(row).select('id').single()
-          if (r.error) throw errorAmigable(r.error)
+          const r = await altaYLee('gerencias', row, 'zona_id')
           const ok = await escribir(() => sb.from('oficinas').insert({ nombre: v.nombre, gerencia_id: r.data.id }))
           return ok ? 'Gerencia creada.' : ''
         }
@@ -3348,12 +3354,28 @@ VIEWS.proyecciones = {
 
 // ============================================================ Tesorería
 const BANCO = () => Object.fromEntries(DB.cuentas.map((c) => [c.id, c]))
+function cuentaBancaria(x) {
+  formModal({
+    titulo: x ? 'Editar cuenta bancaria' : 'Nueva cuenta bancaria',
+    nota: 'Sólo los últimos 4 dígitos: el sistema nunca guarda la cuenta completa.',
+    boton: x ? 'Guardar' : 'Dar de alta',
+    campos: [{ id: 'banco', label: 'Banco', req: 1, valor: x?.banco || '' }, { id: 'alias', label: 'Nombre de la cuenta', req: 1, valor: x?.alias || 'Nexus Capital MX' },
+      { id: 'term', label: 'Últimos 4 dígitos', valor: x?.terminacion || '' }],
+    guardar: async (v) => {
+      const t = String(v.term || '').replace(/\D/g, '')
+      if (t && t.length !== 4) { const e = new Error('x'); e.userMsg = 'Escribe sólo los últimos 4 dígitos.'; throw e }
+      const row = { banco: v.banco.trim(), alias: v.alias.trim(), terminacion: t || null }
+      const ok = await escribir(() => x ? sb.from('cuentas_bancarias').update(row).eq('id', x.id) : sb.from('cuentas_bancarias').insert(row))
+      return ok ? (x ? 'Cuenta actualizada.' : 'Cuenta bancaria dada de alta.') : ''
+    },
+  })
+}
 function cajaNombre(k) {
   if (k === 'externo') return 'Externo'
   const [t, id] = k.split(':')
   if (t === 'ruta') { const r = DB.R[id]; return r ? `Asesor · ${r.asesor || r.ruta}` : k }
   if (t === 'gerencia') { const g = DB.gerencias.find((x) => String(x.id) === id); return g ? `Gerente · ${g.resp || g.nombre}` : k }
-  if (t === 'banco') { const b = BANCO()[id]; return b ? `${b.banco} ····${b.terminacion || ''}` : k }
+  if (t === 'banco') { const b = BANCO()[id]; return b ? `${b.banco}${b.terminacion ? ' ····' + b.terminacion : ' · ' + (b.alias || '')}` : k }
   if (t === 'oficina') { const o = DB.oficinas.find((x) => String(x.id) === id); const g = o && DB.gerencias.find((x) => x.id === o.gerencia_id); return g ? `Gerencia · ${g.resp || g.nombre}` : k }
   return k
 }
@@ -3384,7 +3406,7 @@ VIEWS.tesoreria = {
           <div class="note">El sistema actual cuenta todo el interés como utilidad el día que se presta. Aquí ves las dos: la que se reconoce al prestar y la que realmente entra al cobrar.</div></div>
       </div>
       <div class="grid2">
-        <div class="card panel"><div class="ph"><h3>Cajas</h3><span class="chip" id="tcnt"></span></div><div class="list" id="tcajas"></div></div>
+        <div class="card panel"><div class="ph"><h3>Cajas</h3><span class="chip" id="tcnt"></span>${esAdmin() ? '<button class="btn ghost sm" type="button" id="tcuenta">+ Cuenta bancaria</button>' : ''}</div><div class="list" id="tcajas"></div></div>
         <div class="card panel"><div class="ph"><h3>Movimientos</h3><div class="tabs" id="ttipo">${[['todos', 'Todos'], ['traslado', 'Traslados'], ['deposito', 'Depósitos'], ['retiro', 'Retiros'], ['egreso', 'Gastos'], ['ingreso', 'Ingresos'], ['fondeo', 'Inversiones']].map(([k, t]) => `<button type="button" data-t="${k}" class="${this.tipo === k ? 'on' : ''}">${t}</button>`).join('')}</div>${puede('descargar_excel') ? '<button class="btn ghost sm" type="button" id="tmx">Excel</button>' : ''}</div><div id="tmov"></div></div>
       </div>`
   },
@@ -3397,6 +3419,7 @@ VIEWS.tesoreria = {
     $('#tret')?.addEventListener('click', () => this.rapido('retiro'))
     $('#texc')?.addEventListener('click', () => this.rapido('excedente'))
     $('#tgasto')?.addEventListener('click', () => registrarGasto())
+    $('#tcuenta')?.addEventListener('click', () => cuentaBancaria())
     this.pintar()
   },
   pintar() {
@@ -3452,7 +3475,9 @@ VIEWS.tesoreria = {
     const cajas = [...set].filter((k) => !k.startsWith('oficina:') || (S.get(k) || 0) !== 0).map((k) => ({ k, n: cajaNombre(k), v: S.get(k) || 0, t: k.split(':')[0] }))
       .sort((a, b) => ['banco', 'gerencia', 'oficina', 'ruta'].indexOf(a.t) - ['banco', 'gerencia', 'oficina', 'ruta'].indexOf(b.t) || b.v - a.v)
     $('#tcnt').textContent = `${cajas.length} cajas`
-    $('#tcajas').innerHTML = cajas.map((c) => `<div class="rowitem inset"><div><div class="t">${esc(c.n)}</div><div class="s">${{ banco: 'Cuenta bancaria', gerencia: 'Caja de gerente', ruta: 'Caja de asesor', oficina: 'Caja de oficina' }[c.t]}</div></div><div class="m" style="${c.v < 0 ? 'color:var(--red)' : ''}">${peso(c.v)}</div></div>`).join('')
+    const sinBanco = SCOPE === 'emp' && !DB.cuentas.length ? `<div class="aviso" style="padding:10px 12px;border-radius:12px">Para empezar, da de alta la cuenta bancaria de la empresa${esAdmin() ? ' con «+ Cuenta bancaria»' : ' (lo hace un administrador)'}. Después registra la inversión de capital con «Otro movimiento».</div>` : ''
+    $('#tcajas').innerHTML = sinBanco + (cajas.map((c) => `<div class="rowitem inset"><div><div class="t">${esc(c.n)}</div><div class="s">${{ banco: 'Cuenta bancaria', gerencia: 'Caja de gerente', ruta: 'Caja de asesor', oficina: 'Caja de oficina' }[c.t]}${c.t === 'banco' && esAdmin() ? ` · <a href="#" data-ecta="${c.k.split(':')[1]}">Editar</a>` : ''}</div></div><div class="m" style="${c.v < 0 ? 'color:var(--red)' : ''}">${peso(c.v)}</div></div>`).join('') || (sinBanco ? '' : '<div class="muted">Sin cajas todavía.</div>'))
+    $$('[data-ecta]').forEach((x) => x.addEventListener('click', (e) => { e.preventDefault(); cuentaBancaria(BANCO()[x.dataset.ecta]) }))
     this.movs()
   },
   movs() {
