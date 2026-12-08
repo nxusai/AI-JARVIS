@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { cleanProduct, LABELS_DIR, listClients, onLabelSave, publish, REMOVED_FILE, RETIRED, saveClient } from './etiquetas.mjs'
+import { cleanProduct, LABELS_DIR, listClients, onLabelSave, publish, queuePrint, readClient, REMOVED_FILE, RETIRED, saveClient } from './etiquetas.mjs'
 
 /**
  * The labels in the work center: every label set, as it is here, in the
@@ -21,6 +21,11 @@ import { cleanProduct, LABELS_DIR, listClients, onLabelSave, publish, REMOVED_FI
  * the address lines and which logo comes by default, adds logos (with their
  * printer code, checked here before they print) or removes them, and creates
  * new companies.
+ * Printing: the page's 🖨️ button (and Ultron there) leave an order in
+ * etiquetas_impresiones; every few seconds this sends each new one to the
+ * printer's computer the same way as when Ana Sofi is asked (queuePrint), marks
+ * it sent (or why not) and tells the group. Each round also leaves the time
+ * in etiquetas_estado, so the page can say whether printing works now.
  * Without internet nothing breaks: it tries again on the next round.
  *
  *   <data>/etiquetas/_centro.json   { [id]: { version, hash } } what is known to be there
@@ -30,6 +35,9 @@ const STATE_FILE = join(LABELS_DIR, '_centro.json')
 const ID = /^[a-z0-9][a-z0-9-]{1,39}$/
 const ROUND_MS = 60_000
 const SOON_MS = 3_000
+const PRINT_MS = 5_000
+// An order older than this is not printed: the brain was away, and nobody expects it now.
+const PRINT_STALE_MS = 15 * 60_000
 
 const cabeceras = (llave) => ({ apikey: llave, ...(/^eyJ/.test(llave) ? { authorization: `Bearer ${llave}` } : {}) })
 const readJson = (f, fallback) => {
@@ -155,7 +163,7 @@ export function fromCenter(row, local) {
  * aviso(text) hears what came from the page; it must not throw.
  * Returns { round, stop } (round runs one round now: the tests use it).
  */
-export function startLabelSync({ centro, aviso = () => {}, fetchImpl = fetch, roundMs = ROUND_MS, soonMs = SOON_MS, publicar = publish } = {}) {
+export function startLabelSync({ centro, aviso = () => {}, fetchImpl = fetch, roundMs = ROUND_MS, soonMs = SOON_MS, publicar = publish, printMs = PRINT_MS, imprimir = queuePrint } = {}) {
   let state = readJson(STATE_FILE, {})
   const saveState = () => writeFileSync(STATE_FILE, `${JSON.stringify(state)}\n`)
   const why = new Map() // id → { quien, que } of the last save here
@@ -182,6 +190,8 @@ export function startLabelSync({ centro, aviso = () => {}, fetchImpl = fetch, ro
     if (!c?.url || !c?.key) return { skipped: 'sin centro' }
     const out = { subidos: [], aplicados: [], quitados: [], marcados: [], errores: [] }
     const rows = await rest(c, 'etiquetas_sets?select=id,nombre,version,origen,borrado,quien,que&limit=1000')
+    // Seen: the page can print now (an older table without it must not stop the rest).
+    await rest(c, 'etiquetas_estado?id=eq.1', { method: 'PATCH', body: { cerebro: new Date().toISOString() }, prefer: 'return=minimal' }).catch(() => {})
     const there = new Map(rows.map((r) => [r.id, r]))
     const removed = new Set(readJson(REMOVED_FILE, []))
     const locals = new Map(listClients().map((s) => [s.id, s]))
@@ -295,6 +305,47 @@ export function startLabelSync({ centro, aviso = () => {}, fetchImpl = fetch, ro
     return out
   }
 
+  /** The print orders from the page: each one once, to the printer's computer. */
+  async function printOnce() {
+    const c = centro()
+    if (!c?.url || !c?.key) return { skipped: 'sin centro' }
+    const done = []
+    const orders = await rest(c, 'etiquetas_impresiones?estado=eq.pendiente&order=id&limit=20&select=id,set_id,code,cantidad,fecha,logo,quien,por,creada')
+    for (const o of orders) {
+      const mark = async (estado, nota = '') => (await rest(c, `etiquetas_impresiones?id=eq.${o.id}&estado=eq.pendiente`, { method: 'PATCH', body: { estado, nota: nota.slice(0, 300), atendida: new Date().toISOString() }, prefer: 'return=representation' })).length > 0
+      const set = readClient(o.set_id)
+      const p = set?.productos.find((x) => x.code === o.code)
+      const logo = o.logo && set?.tipo !== 'traza' ? o.logo : ''
+      let why = ''
+      if (Date.now() - new Date(o.creada).getTime() > PRINT_STALE_MS) why = 'El Mac mini no estaba conectado cuando se pidió. Mándala otra vez si todavía hace falta.'
+      else if (!set || !p) why = 'Ese producto ya no está en las etiquetas.'
+      else if (logo && logo !== 'texto' && logo !== 'none' && !set.logos?.[logo]) why = `${set.nombre} ya no tiene ese logo.`
+      try {
+        if (why) {
+          await mark('error', why)
+          done.push({ id: o.id, error: why })
+          continue
+        }
+        // Taken first, so it never prints twice.
+        if (!(await mark('enviada'))) continue
+        const r = imprimir({ c: set, p, qty: o.cantidad, fecha: String(o.fecha).slice(0, 10), logo: logo || undefined, quien: `${o.quien} (Centro de trabajo)` })
+        if (r?.error) {
+          await rest(c, `etiquetas_impresiones?id=eq.${o.id}`, { method: 'PATCH', body: { estado: 'error', nota: 'No se pudo mandar a la computadora de la Zebra: al cerebro le falta la conexión con Drive. Avísale a Eduardo.' }, prefer: 'return=minimal' })
+          done.push({ id: o.id, error: r.error })
+          continue
+        }
+        done.push({ id: o.id, enviada: true })
+        const quien = o.por === 'ultron' ? `${o.quien} (con Ultron)` : o.quien
+        aviso(`🖨️ ${quien} mandó a imprimir desde el Centro de trabajo: ${o.cantidad} × ${p.code} ${[p.brand, p.name1].filter(Boolean).join(' ')} (${set.nombre}), producción ${String(o.fecha).slice(0, 10)}.`)
+      } catch (err) {
+        done.push({ id: o.id, error: err.message })
+      }
+    }
+    return done
+  }
+  let printing = null
+  const printRound = () => (printing ??= printOnce().catch((err) => ({ error: err.message })).finally(() => (printing = null)))
+
   // One round at a time; a save in the middle of one asks for another.
   function round() {
     if (running) {
@@ -330,13 +381,25 @@ export function startLabelSync({ centro, aviso = () => {}, fetchImpl = fetch, ro
     })
   }
   if (roundMs > 0) tick()
+  let printTimer = null
+  const printTick = () => {
+    if (stopped) return
+    printRound().finally(() => {
+      if (stopped) return
+      printTimer = setTimeout(printTick, printMs)
+      printTimer.unref?.()
+    })
+  }
+  if (printMs > 0) printTick()
 
   return {
     round,
+    printRound,
     stop() {
       stopped = true
       clearTimeout(timer)
       clearTimeout(soon)
+      clearTimeout(printTimer)
     },
     forget() {
       state = {}

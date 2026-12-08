@@ -59,6 +59,15 @@ Eduardo aprobó: lo ve solo quien tenga el acceso; imprimir se queda con Ana Sof
 - Ana Sofi tiene `link_etiquetas` (da el link del grupo).
 - Prueba con un Supabase de mentira: 17 casos (subida, sin rebotes, cambios del CRM, empresa nueva, quitar, sin internet, link, choques, logos buenos y malos).
 
+**Imprimir desde el Centro de trabajo** (pedido de Eduardo, 8 dic): botón 🖨️ Imprimir en el detalle de cada etiqueta (cuántas, fecha de producción, logo). Lo puede usar quien ve las etiquetas (no el link del grupo, que es solo para ver).
+- El pedido queda en `etiquetas_impresiones` (el trigger pone quién y revisa que el producto exista; máximo 20 por minuto por persona). El cerebro lo revisa cada 5 s, lo manda con `queuePrint` (la misma línea directa + Drive que usa Ana Sofi), lo marca `enviada` (o `error` con la razón) y avisa en el grupo de Ana Sofi. Un pedido de hace más de 15 min no se imprime (el Mac mini estaba apagado).
+- `etiquetas_estado.cerebro` = cuándo se vio al cerebro (cada minuto). La página dice "🟢 Impresora lista" o "🔴 El Mac mini no está conectado" y apaga el botón.
+- **Ultron** también imprime (los dueños hablan con él):
+  - por escrito (cerebro, `ultron.mjs`): `buscar_etiqueta` y `proponer_impresion`, que pone un botón que la persona confirma (`app.js` y `ultron/consola.js` lo atienden);
+  - por voz en el Centro de trabajo: `buscar_etiqueta` e `imprimir_etiquetas` (`Etiquetas.herramientas()`, declaradas en `scripts/ultron-voz.mjs`); hay que correr `node scripts/ultron-voz.mjs` en la Mac para que el agente las tenga;
+  - por voz en la consola del Mac mini (`consola-local.mjs`): las mismas, con `queuePrint` directo; el agente se actualiza solo al arrancar el cerebro.
+  - Solo con el acceso de etiquetas.
+
 ## Reglas que no hay que romper
 
 - **El núcleo va al cliente**: `bridge/nucleo` y `bridge/cerebro` nunca pueden decir "nexy", "nex", "jarvis", "nxus", "ramos & co" ni "contacto@". Correr `node scripts/nucleo.mjs` antes de subir (debe decir "✅ The core is clean").

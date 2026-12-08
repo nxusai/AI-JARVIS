@@ -2147,6 +2147,9 @@ create trigger crm_evitar_tarea_doble before insert on public.tareas
 -- · Accesos (Usuarios → 🔓 Accesos): "etiquetas" = ver; "etiquetas_editar" =
 --   agregar empresas y productos. Quitar una empresa: solo el administrador.
 -- · etiquetas_grupo: la clave del link de solo ver para el grupo de Ana Sofi.
+-- · etiquetas_impresiones: el botón 🖨️ Imprimir (y Ultron). Lo pide quien ve
+--   las etiquetas; el cerebro lo manda a la computadora de la Zebra, igual que
+--   cuando se lo piden a Ana Sofi. etiquetas_estado: cuándo se vio al cerebro.
 -- Se puede correr varias veces.
 -- ============================================================================
 
@@ -2257,3 +2260,64 @@ drop policy if exists etiquetas_grupo_ver on public.etiquetas_grupo;
 create policy etiquetas_grupo_ver on public.etiquetas_grupo for select to authenticated using (es_admin());
 drop policy if exists etiquetas_grupo_cambiar on public.etiquetas_grupo;
 create policy etiquetas_grupo_cambiar on public.etiquetas_grupo for update to authenticated using (es_admin()) with check (es_admin());
+
+-- Imprimir desde el Centro de trabajo (el botón y Ultron). Lo atiende el cerebro.
+create table if not exists public.etiquetas_impresiones (
+  id bigserial primary key,
+  set_id text not null references public.etiquetas_sets (id),
+  code text not null check (code ~ '^[A-Za-z0-9_.-]{1,20}$'),
+  cantidad int not null check (cantidad between 1 and 500),
+  fecha date not null,
+  logo text not null default '' check (char_length(logo) <= 20),
+  persona uuid default auth.uid(),
+  quien text not null default '',
+  por text not null default 'boton' check (por in ('boton', 'ultron')),
+  estado text not null default 'pendiente' check (estado in ('pendiente', 'enviada', 'error')),
+  nota text not null default '',
+  creada timestamptz not null default now(),
+  atendida timestamptz
+);
+create index if not exists etiquetas_impresiones_pendientes on public.etiquetas_impresiones (id) where estado = 'pendiente';
+
+create or replace function public.antes_etiquetas_impresion() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare v_datos jsonb; v_borrado boolean; v_nombre text; v_hoy date := (now() at time zone 'America/New_York')::date;
+begin
+  if auth.uid() is null then raise exception 'Solo se imprime desde el Centro de trabajo'; end if;
+  select datos, borrado into v_datos, v_borrado from etiquetas_sets where id = new.set_id;
+  if v_datos is null or v_borrado then raise exception 'Esa empresa ya no está en las etiquetas'; end if;
+  if not exists (select 1 from jsonb_array_elements(v_datos -> 'productos') p where p ->> 'code' = new.code) then
+    raise exception 'Ese producto ya no está en %', v_datos ->> 'nombre';
+  end if;
+  if new.fecha < v_hoy - 60 or new.fecha > v_hoy + 60 then raise exception 'La fecha de producción no se ve bien'; end if;
+  if (select count(*) from etiquetas_impresiones where persona = auth.uid() and creada > now() - interval '1 minute') >= 20 then
+    raise exception 'Demasiados pedidos seguidos: espera un minuto';
+  end if;
+  select nombre into v_nombre from perfiles where id = auth.uid();
+  new.persona := auth.uid();
+  new.quien := coalesce(nullif(v_nombre, ''), 'Centro de trabajo');
+  new.estado := 'pendiente';
+  new.nota := '';
+  new.creada := now();
+  new.atendida := null;
+  return new;
+end $$;
+drop trigger if exists antes_etiquetas_impresion on public.etiquetas_impresiones;
+create trigger antes_etiquetas_impresion before insert on public.etiquetas_impresiones
+  for each row execute function public.antes_etiquetas_impresion();
+
+alter table public.etiquetas_impresiones enable row level security;
+drop policy if exists etiquetas_impresiones_pedir on public.etiquetas_impresiones;
+create policy etiquetas_impresiones_pedir on public.etiquetas_impresiones for insert to authenticated with check (veo_etiquetas() or es_admin());
+drop policy if exists etiquetas_impresiones_ver on public.etiquetas_impresiones;
+create policy etiquetas_impresiones_ver on public.etiquetas_impresiones for select to authenticated using (persona = auth.uid() or es_admin());
+
+-- Cuándo se vio al cerebro (el botón dice si la impresora está lista).
+create table if not exists public.etiquetas_estado (
+  id int primary key default 1 check (id = 1),
+  cerebro timestamptz
+);
+insert into public.etiquetas_estado (id) values (1) on conflict (id) do nothing;
+alter table public.etiquetas_estado enable row level security;
+drop policy if exists etiquetas_estado_ver on public.etiquetas_estado;
+create policy etiquetas_estado_ver on public.etiquetas_estado for select to authenticated using (veo_etiquetas() or es_admin());

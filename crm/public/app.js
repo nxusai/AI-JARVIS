@@ -479,6 +479,10 @@ async function empezar() {
           await recargar()
           return `Registrada: tarea **#${t.folio}**. Ya la ve tu equipo; si quieres agrégale detalles o archivos desde la tarea.`
         }
+        if (a.imprimir) {
+          const r = await Etiquetas.imprimir(a.imprimir, 'ultron')
+          return r.texto
+        }
         if (a.nota) {
           const t = S.tareas.find((x) => x.id === a.nota.tarea_id)
           await D.agregarNota(t, a.nota.texto, [])
@@ -1231,6 +1235,8 @@ function herramientasUltron() {
     __linea: linea,
     // Las mesas de la fiesta: ver, mover gente, cambiar lugares y nombrar mesas.
     ...Mesas.herramientas(),
+    // Las etiquetas Zebra: buscar e imprimir (para los dueños, que hablan con Ultron).
+    ...Etiquetas.herramientas(),
     resumen_centro: () => {
       const base = S.tareas
       const cuenta = HOJAS.map((x) => {
@@ -3738,7 +3744,15 @@ export async function iniciar(datos, { muestra = false, verComo = false } = {}) 
     textoHoja: (t) => hojaDeTarea(t).titulo,
   })
   Pro.montar(herramientas)
-  Etiquetas.montar({ ...herramientas, puedoEditar: () => !VER_COMO && !S.verComoMuestra && (esAdmin() || tengo('etiquetas_editar')), linkPrograma: () => S.enlaces?.etiquetas || '' })
+  const veoEtiquetas = () => esAdmin() || tengo('etiquetas') || tengo('etiquetas_editar')
+  Etiquetas.montar({
+    ...herramientas,
+    puedoEditar: () => !VER_COMO && !S.verComoMuestra && (esAdmin() || tengo('etiquetas_editar')),
+    // Imprimir: quien ve las etiquetas (no al "ver como" otra persona).
+    puedoImprimir: () => !VER_COMO && !S.verComoMuestra && veoEtiquetas(),
+    veoEtiquetas,
+    linkPrograma: () => S.enlaces?.etiquetas || '',
+  })
   Vender.montar(herramientas)
   Mapa.montar(herramientas)
   Mesas.montar(herramientas)

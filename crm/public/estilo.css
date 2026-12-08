@@ -1681,3 +1681,15 @@ kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; 
 .etq-logo-fila span { flex: 1; min-width: 140px; font-size: 14px; }
 .etq-form-campos, .etq-form-vista { min-width: 0; }
 .etq-form input[type="file"] { width: 100%; max-width: 100%; font-size: 14px; }
+/* 🏷️ Etiquetas: imprimir */
+.etq-impresora { display: inline-block; margin-top: 6px; padding: 5px 12px; border-radius: 999px; font: 600 13px var(--display); }
+.etq-impresora.si { background: #e7f7ec; color: #1f6b3a; }
+.etq-impresora.no { background: #fdecec; color: #9b1c1c; }
+.etq-imprimir { margin-top: 14px; padding: 14px; border-radius: 16px; background: rgba(255, 255, 255, .7); border: 1px solid rgba(255, 255, 255, .95); display: grid; gap: 10px; }
+.etq-imprimir-campos { display: flex; gap: 10px; flex-wrap: wrap; }
+.etq-imprimir-campos label { display: grid; gap: 4px; font: 600 12.5px var(--display); color: #57534e; flex: 1; min-width: 110px; }
+.etq-imprimir-campos input, .etq-imprimir-campos select { font-size: 16px; }
+.etq-imprimir .btn[disabled] { opacity: .45; cursor: not-allowed; }
+.etq-ok { color: #1f6b3a; font-weight: 600; }
+.etq-imprimir-campos input, .etq-imprimir-campos select { width: 100%; min-width: 0; box-sizing: border-box; }
+.etq-imprimir-campos label:has(select) { flex: 2 1 180px; }

@@ -11,22 +11,26 @@
 //
 // La usa la página principal (app.js) y la página del grupo (/etiquetas/).
 
-import { camposPara, hacerLogo, idDeNombre, limpiarProducto, opcionLogo, ordenar, repetidos, sePuedeDibujar, siguienteCodigo, svgEtiqueta } from './etiqueta-dibujo.js'
+import { camposPara, hacerLogo, hoyEste, idDeNombre, limpiarProducto, opcionesDe, opcionLogo, ordenar, repetidos, sePuedeDibujar, siguienteCodigo, svgEtiqueta } from './etiqueta-dibujo.js'
 
 let c // herramientas de quien la usa
-const E = { sets: [], cargado: false, error: '', busca: '', tipo: '', fecha: '', reloj: null, ultima: 0 }
+const E = { sets: [], cargado: false, error: '', busca: '', tipo: '', fecha: '', reloj: null, ultima: 0, cerebro: null }
 
 export function montar(herramientas) {
   c = herramientas
   document.addEventListener('click', alClic)
   document.addEventListener('input', alEscribir)
   document.addEventListener('change', alCambiar)
+  document.addEventListener('submit', alImprimir)
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && enPantalla() && cargar(true))
 }
 
 const h = (s) => c.h(s)
 const enPantalla = () => Boolean(document.getElementById('etq'))
 const puedoEditar = () => Boolean(c.puedoEditar?.())
+const puedoImprimir = () => Boolean(c.puedoImprimir?.())
+// El cerebro deja su hora cada minuto: si se vio hace poco, el pedido llega a la Zebra.
+const impresoraLista = () => Boolean(E.cerebro) && Date.now() - new Date(E.cerebro).getTime() < 3 * 60e3
 const sinAcentos = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 const total = () => E.sets.reduce((n, s) => n + (s.datos.productos?.length ?? 0), 0)
 const setDe = (id) => E.sets.find((s) => s.id === id)
@@ -43,13 +47,15 @@ function haceCuanto(iso) {
 /** Trae las etiquetas (y repinta si cambió algo). */
 export async function cargar(callado = false) {
   try {
-    const filas = await c.D().etiquetas()
+    const [filas, cerebro] = await Promise.all([c.D().etiquetas(), puedoImprimir() ? c.D().cerebroEtiquetas?.().catch(() => null) : null])
+    const listaAntes = impresoraLista()
+    E.cerebro = cerebro ?? null
     const antes = JSON.stringify(E.sets.map((s) => [s.id, s.version]))
     E.sets = ordenar((filas ?? []).filter((x) => !x.borrado))
     E.cargado = true
     E.error = ''
     E.ultima = Date.now()
-    if (antes !== JSON.stringify(E.sets.map((s) => [s.id, s.version])) || !callado) repintar()
+    if (antes !== JSON.stringify(E.sets.map((s) => [s.id, s.version])) || listaAntes !== impresoraLista() || !callado) repintar()
   } catch (err) {
     E.error = err.message || 'No se pudo cargar'
     E.cargado = true
@@ -108,7 +114,8 @@ export function vista() {
   ].join('')
   return `<div id="etq">
     <div class="fiesta-cabeza etq-cabeza">
-      <div><h2>🏷️ Etiquetas Zebra</h2><p class="ayuda">${E.sets.length} empresas · ${total()} etiquetas, como salen en la impresora (4×4).<span class="solo-ancho"> Se actualiza sola cuando Ana Sofi o alguien agrega o cambia una.</span>${E.ultima ? ` Revisado ${haceCuanto(new Date(E.ultima).toISOString())}.` : ''}</p></div>
+      <div><h2>🏷️ Etiquetas Zebra</h2><p class="ayuda">${E.sets.length} empresas · ${total()} etiquetas, como salen en la impresora (4×4).<span class="solo-ancho"> Se actualiza sola cuando Ana Sofi o alguien agrega o cambia una.</span>${E.ultima ? ` Revisado ${haceCuanto(new Date(E.ultima).toISOString())}.` : ''}</p>
+        ${puedoImprimir() ? `<span class="etq-impresora ${impresoraLista() ? 'si' : 'no'}">${impresoraLista() ? '🟢 Impresora lista: toca una etiqueta para imprimirla' : '🔴 El Mac mini de la oficina no está conectado: por ahora no se puede imprimir desde aquí'}</span>` : ''}</div>
       <div class="fiesta-botones">${botones}</div>
     </div>
     ${E.error ? `<div class="vacio-msg">${/etiquetas_sets|relation|does not exist|Could not find/i.test(E.error) ? 'Falta correr el bloque nuevo de la base de datos (Etiquetas) en Supabase.' : h(E.error)}</div>` : ''}
@@ -192,11 +199,118 @@ function ver(id, code) {
         <span class="chip ${s.tipo === 'gs1' ? 'etq-gs1' : 'etq-traza'}">${h(s.nombre)}</span>
         <table class="etq-tabla">${filas.map(([k, v]) => `<tr><th>${h(k)}</th><td>${h(v)}</td></tr>`).join('')}
           <tr><th>Con producción de hoy</th><td>Lote <b>${h(f.lot)}</b> · Sell by <b>${h(f.sellMDY)}</b></td></tr></table>
-        <p class="ayuda">Para imprimir, pídeselo a Ana Sofi en el grupo (“imprime 10 de ${h(p.code)}”) o usa el programa de la Zebra.</p>
+        ${puedoImprimir() ? formImprimir(s, p) : `<p class="ayuda">Para imprimir, pídeselo a Ana Sofi en el grupo (“imprime 10 de ${h(p.code)}”) o usa el programa de la Zebra.</p>`}
         ${puedoEditar() ? `<div class="v-botones"><button class="btn principal" data-etq-editar="${s.id}" data-etq-code="${h(p.code)}">✏️ Cambiar</button>${c.esAdmin?.() ? `<button class="btn peligro" data-etq-quitar="${s.id}" data-etq-code="${h(p.code)}">Quitar esta etiqueta</button>` : ''}</div>` : ''}
       </div>
     </div>`,
   )
+}
+
+// -- imprimir ---------------------------------------------------------------------------
+
+/** Las opciones de logo de una empresa con código de barras: [valor, nombre]. */
+function logosDe(s) {
+  if (s.tipo !== 'gs1' || s.datos.sin_logo) return []
+  const t = s.datos.texto_inicial ?? {}
+  return [...Object.entries(s.datos.logos ?? {}).map(([k, l]) => [k, l.nombre || k]), ...(t.b1 || t.b2 || t.b3 ? [['texto', 'El texto de abajo']] : []), ['none', 'Sin logo']]
+}
+
+function formImprimir(s, p) {
+  const logos = logosDe(s)
+  const elegido = opcionesDe(s.datos).logo
+  const lista = impresoraLista()
+  return `<form class="etq-imprimir" id="etq-imprimir" data-set="${s.id}" data-code="${h(p.code)}">
+    <div class="etq-imprimir-campos">
+      <label>Cuántas<input type="number" id="ei-cantidad" min="1" max="500" value="1" required inputmode="numeric"></label>
+      <label>Producción<input type="date" id="ei-fecha" value="${h(E.fecha || hoyEste())}" required></label>
+      ${logos.length > 1 ? `<label>Logo<select id="ei-logo">${logos.map(([k, n]) => `<option value="${h(k)}" ${k === elegido ? 'selected' : ''}>${h(n)}</option>`).join('')}</select></label>` : ''}
+    </div>
+    <button class="btn principal grande" ${lista ? '' : 'disabled'} data-ocupado="Mandando…">🖨️ Imprimir</button>
+    <p class="ayuda" id="ei-estado">${lista ? 'Sale en la Zebra de la oficina en unos segundos (la computadora de la Zebra tiene que tener abierto el programa).' : 'El Mac mini de la oficina no está conectado: por ahora no se puede imprimir desde aquí. Puedes pedírselo a Ana Sofi cuando vuelva.'}</p>
+  </form>`
+}
+
+const pausa = (ms) => new Promise((r) => setTimeout(r, ms))
+
+/**
+ * Manda a imprimir y espera a que el cerebro lo tome (hasta ~30 s).
+ * Regresa { ok, texto } para decírselo a la persona (o a Ultron).
+ */
+export async function imprimir({ set_id, code, cantidad, fecha, logo = '' }, por = 'boton') {
+  if (!puedoImprimir()) return { ok: false, texto: 'Esta persona no puede imprimir etiquetas desde el Centro de trabajo.' }
+  if (!E.cargado) await cargar(true)
+  const s = setDe(set_id)
+  const p = s?.datos.productos.find((x) => x.code === code)
+  if (!p) return { ok: false, texto: 'Ese producto ya no está en las etiquetas.' }
+  const n = Number(cantidad)
+  if (!Number.isInteger(n) || n < 1 || n > 500) return { ok: false, texto: 'La cantidad va de 1 a 500.' }
+  const f = /^\d{4}-\d{2}-\d{2}$/.test(fecha || '') ? fecha : hoyEste()
+  if (!impresoraLista()) return { ok: false, texto: 'El Mac mini de la oficina no está conectado: por ahora no se puede imprimir desde aquí.' }
+  const pedido = await c.D().imprimirEtiqueta({ set_id, code, cantidad: n, fecha: f, logo: s.tipo === 'gs1' ? logo : '', por })
+  const nombre = `${n} × ${[p.brand, p.name1].filter(Boolean).join(' ')} (${s.nombre})`
+  for (let i = 0; i < 20; i++) {
+    await pausa(1500)
+    const r = await c.D().impresionEtiqueta(pedido.id).catch(() => null)
+    if (r?.estado === 'enviada') return { ok: true, texto: `Listo: ${nombre} va a la Zebra, sale en unos segundos.` }
+    if (r?.estado === 'error') return { ok: false, texto: r.nota || 'No se pudo mandar a la impresora.' }
+  }
+  return { ok: false, texto: `Mandé ${nombre}, pero el Mac mini todavía no lo toma. Si en un minuto no sale, avísale a Ana Sofi.` }
+}
+
+async function alImprimir(e) {
+  const f = e.target.closest('#etq-imprimir')
+  if (!f) return
+  e.preventDefault()
+  const boton = f.querySelector('button.principal')
+  const estado = document.getElementById('ei-estado')
+  await c.ocupado(boton, async () => {
+    try {
+      const r = await imprimir({ set_id: f.dataset.set, code: f.dataset.code, cantidad: Number(document.getElementById('ei-cantidad').value), fecha: document.getElementById('ei-fecha').value, logo: document.getElementById('ei-logo')?.value ?? '' })
+      if (estado) {
+        estado.textContent = r.texto
+        estado.className = r.ok ? 'ayuda etq-ok' : 'error'
+      }
+      c.avisar(r.texto, !r.ok)
+    } catch (err) {
+      c.falla(err)
+    }
+  })
+}
+
+/** Buscar productos por palabras (nombre, código, UPC o empresa), para Ultron. */
+function buscarProductos(texto) {
+  const q = sinAcentos(texto).split(/\s+/).filter(Boolean)
+  const hits = []
+  for (const s of E.sets)
+    for (const p of s.datos.productos ?? []) {
+      const todo = sinAcentos(`${s.nombre} ${p.code} ${p.brand ?? ''} ${p.name1} ${p.name2 ?? ''} ${p.english ?? ''} ${p.pack ?? ''} ${p.upc ?? ''}`)
+      if (q.every((w) => todo.includes(w))) hits.push({ s, p })
+    }
+  return hits
+}
+
+/** Las herramientas de Ultron (por voz, en el Centro de trabajo) para las etiquetas. */
+export function herramientas() {
+  return {
+    buscar_etiqueta: async ({ texto = '' } = {}) => {
+      if (!puedoImprimir() && !c.veoEtiquetas?.()) return 'Esta persona no tiene acceso a las etiquetas.'
+      await cargar(true)
+      if (!E.sets.length) return 'Todavía no hay etiquetas en el Centro de trabajo (el Mac mini no las ha subido).'
+      const l = buscarProductos(texto)
+      if (!l.length) return `No encontré etiquetas con "${texto}".`
+      return `${l.length} etiquetas.\n${l.slice(0, 8).map(({ s, p }) => `código ${p.code}: ${[p.brand, p.name1, p.name2].filter(Boolean).join(' ')}${p.pack ? `, ${p.pack}` : ''}${p.empaque ? `, ${p.empaque.toLowerCase()}` : ''}${p.nota ? `, ${p.nota}` : ''} (${s.nombre})`).join('\n')}${l.length > 8 ? '\n…hay más: pide más detalle.' : ''}`
+    },
+    imprimir_etiquetas: async ({ codigo = '', cantidad = 0, fecha = '' } = {}) => {
+      if (!puedoImprimir()) return 'Esta persona no puede imprimir etiquetas.'
+      await cargar(true)
+      const want = String(codigo).trim().toUpperCase()
+      const hits = E.sets.flatMap((s) => (s.datos.productos ?? []).filter((p) => p.code.toUpperCase() === want).map((p) => ({ s, p })))
+      if (!hits.length) return `No hay un producto con código ${codigo}. Búscalo con buscar_etiqueta.`
+      const { s, p } = hits[0]
+      const r = await imprimir({ set_id: s.id, code: p.code, cantidad, fecha, logo: opcionesDe(s.datos).logo }, 'ultron')
+      return r.texto
+    },
+  }
 }
 
 // -- agregar y cambiar ----------------------------------------------------------------

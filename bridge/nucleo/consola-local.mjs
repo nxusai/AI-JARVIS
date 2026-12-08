@@ -1,6 +1,7 @@
 import { createServer } from 'node:http'
 import { actividadAnaSofi, atender, datosDe, readUltron, supabase } from './ultron.mjs'
 import { TAG } from './lugar.mjs'
+import { listClients, queuePrint } from './etiquetas.mjs'
 
 /**
  * Ultron's voice console on the machine he lives in. Only that machine can
@@ -53,6 +54,7 @@ const atrasada = (t) => t.compromiso && t.compromiso < hoyISO() && !['entregada'
 
 /** The answers to the agent's client tools, from what that person can see. */
 export function herramientasDe({ datos, persona, gente }) {
+  const veoEtiquetas = (persona.accesos ?? []).some((a) => a === 'etiquetas' || a === 'etiquetas_editar')
   const empresa = (id) => datos.empresas.find((e) => e.id === id)?.nombre ?? 'sin empresa'
   const quien = (id) => (id === persona.id ? primerNombre(persona.nombre) : primerNombre(gente.find((g) => g.id === id)?.nombre) || 'alguien')
   const linea = (t) =>
@@ -117,6 +119,27 @@ export function herramientasDe({ datos, persona, gente }) {
       if (!a?.lineas?.length) return `Ana Sofi no tuvo actividad ${/ayer/i.test(String(cuando)) ? 'ayer' : 'hoy'} en el grupo de etiquetas. Para ventas y llamadas usa ultron_completo.`
       return [`${a.dia}: ${a.mensajes} mensajes de ${a.personas.join(', ') || 'empleados'}, ${a.respuestas} respuestas de Ana Sofi.`, ...a.lineas.slice(-40)].join('\n')
     },
+    // Las etiquetas Zebra: buscar e imprimir en la Zebra de la oficina, como quien habla.
+    buscar_etiqueta: ({ texto = '' } = {}) => {
+      if (!veoEtiquetas) return 'Esta persona no tiene acceso a las etiquetas.'
+      const ws = sinTilde(texto).split(/\s+/).filter(Boolean)
+      const l = listClients().flatMap((c) => c.productos.filter((p) => ws.every((w) => sinTilde(`${c.nombre} ${p.code} ${p.brand ?? ''} ${p.name1} ${p.name2 ?? ''} ${p.english ?? ''} ${p.pack ?? ''} ${p.upc ?? ''}`).includes(w))).map((p) => ({ c, p })))
+      return l.length ? `${l.length} etiquetas.\n${l.slice(0, 8).map(({ c, p }) => `código ${p.code}: ${[p.brand, p.name1, p.name2].filter(Boolean).join(' ')}${p.pack ? `, ${p.pack}` : ''}${p.empaque ? `, ${p.empaque.toLowerCase()}` : ''}${p.nota ? `, ${p.nota}` : ''} (${c.nombre})`).join('\n')}` : `No encontré etiquetas con "${texto}".`
+    },
+    imprimir_etiquetas: ({ codigo = '', cantidad = 0, fecha: f = '' } = {}) => {
+      if (!veoEtiquetas) return 'Esta persona no puede imprimir etiquetas.'
+      const n = Number(cantidad)
+      if (!Number.isInteger(n) || n < 1 || n > 500) return 'La cantidad va de 1 a 500.'
+      const want = String(codigo).trim().toUpperCase()
+      for (const c of listClients()) {
+        const p = c.productos.find((x) => x.code.toUpperCase() === want)
+        if (!p) continue
+        const dia = /^\d{4}-\d{2}-\d{2}$/.test(f) ? f : hoyISO()
+        const r = queuePrint({ c, p, qty: n, fecha: dia, quien: `${primerNombre(persona.nombre)} (con Ultron)` })
+        return r.error ? 'No pude mandarlo a la computadora de la Zebra (falta su conexión con el cerebro).' : `Listo: ${n} de ${[p.brand, p.name1].filter(Boolean).join(' ')} (${c.nombre}) van a la Zebra, salen en unos segundos.`
+      }
+      return `No hay un producto con código ${codigo}. Búscalo con buscar_etiqueta.`
+    },
     mandar_al_correo: () => 'Desde esta consola no puedo mandar correos. Dile que lo pida en el Centro de trabajo, donde llega a su correo.',
     pedir_tarea: () => 'No pude registrarla desde aquí.',
   }
@@ -153,6 +176,7 @@ Cómo usas tus herramientas (sin anunciarlo):
 - Centro de trabajo: resumen_centro, ultimas_tareas, buscar_tareas, ver_tarea, buscar_archivos. Para pedir una tarea nueva: pedir_tarea (antes repite qué y para qué empresa y espera el sí; queda a nombre de {{nombre}}).
 - Ventas de Ana Sofi (clientes nuevos, llamadas, cómo le fue, videollamadas): ventas_ana_sofi.
 - Etiquetas y lo que platicó con los empleados en su grupo: que_hizo_ana_sofi (hoy o ayer).
+- Etiquetas Zebra: buscar_etiqueta; para imprimir en la Zebra de la oficina, imprimir_etiquetas (antes di qué producto y cuántas y espera el sí).
 - Resume en una o dos frases y ofrece el detalle.
 - Todo lo demás, o si tienes duda (darle una instrucción a Ana Sofi, quitarla, qué recuerdas, qué IAs tienes, algo que no sepas): ultron_completo, con el pedido tal cual. Tarda unos segundos: antes di algo corto como "déjame revisarlo". Lo que te conteste es la respuesta; dila con tus palabras.
 
@@ -195,6 +219,12 @@ const HERRAMIENTAS = [
   herramienta('ventas_ana_sofi', 'La línea de ventas de Ana Sofi: clientes nuevos, a quién llamó, cómo le fue, videollamadas agendadas y próximas.', { buscar: txt('Nombre, negocio o teléfono de un cliente en particular; vacío para el resumen') }),
   herramienta('ultron_completo', 'Tu mente completa: para darle o quitarle instrucciones a tus IAs, tu memoria, tus IAs, o cualquier cosa que no resuelvan las demás herramientas. Tarda unos segundos.', { pedido: txt('Lo que pidió la persona, con sus palabras') }, ['pedido'], 90),
   { type: 'system', name: 'end_call', description: 'Cuelga cuando la persona dice que ya terminó (sería todo, apágate, adiós…), después de una despedida muy corta.', params: { system_tool_type: 'end_call' } },
+  herramienta('buscar_etiqueta', 'Busca etiquetas Zebra (todas las empresas) por producto, código, UPC o empresa. Regresa hasta 8 con su código.', { texto: txt('Qué buscar') }, ['texto']),
+  herramienta('imprimir_etiquetas', 'Imprime etiquetas en la Zebra de la oficina (salen en unos segundos). Antes de usarla, busca el producto con buscar_etiqueta, repite en voz alta cuál y cuántas, y espera el sí. Fecha de producción: hoy si no dicen otra.', {
+    codigo: txt('El código del producto (de buscar_etiqueta)'),
+    cantidad: { type: 'number', description: 'Cuántas (1 a 500)' },
+    fecha: txt('Fecha de producción AAAA-MM-DD; vacío para hoy'),
+  }, ['codigo', 'cantidad']),
   herramienta('mandar_al_correo', 'Manda archivos al correo de quien habla.', { ids: { type: 'array', items: { type: 'string', description: 'id de un archivo' }, description: 'Los id' } }, ['ids']),
   herramienta('pedir_tarea', 'Registra una tarea nueva para el equipo, a nombre de quien habla. Antes de usarla, repite en una frase qué y para qué empresa, y espera el sí.', {
     empresa: txt('Nombre de la empresa (de la lista de empresas)'),
@@ -427,7 +457,7 @@ function dibujar(){t+=0.004;nivel+=(meta-nivel)*0.15;c.clearRect(0,0,1120,1120);
 for(const[x,y,z]of P){const X=x*k-z*s,Z=x*s+z*k,j=1+nivel*0.25*Math.sin(t*40+y*9),px=560+X*R*j,py=560+y*R*j,a=(Z+1.3)/2.3
 c.fillStyle='rgba(255,'+(140+Math.round(70*a))+',46,'+(0.35+a*0.65)+')';c.fillRect(px,py,4.2,4.2)}requestAnimationFrame(dibujar)}dibujar()
 const post=async(ruta,cuerpo)=>{const r=await fetch(ruta,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(cuerpo??{})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'No pude hablar con el cerebro.');return j}
-const NOMBRES=['resumen_centro','ultimas_tareas','buscar_tareas','ver_tarea','buscar_archivos','que_hizo_ana_sofi','ventas_ana_sofi','ultron_completo','mandar_al_correo','pedir_tarea']
+const NOMBRES=['resumen_centro','ultimas_tareas','buscar_tareas','ver_tarea','buscar_archivos','que_hizo_ana_sofi','ventas_ana_sofi','ultron_completo','mandar_al_correo','pedir_tarea','buscar_etiqueta','imprimir_etiquetas']
 const herramientas=Object.fromEntries(NOMBRES.map(n=>[n,async(args)=>{try{return (await post('/herramienta/'+n,args)).resultado}catch(e){return 'No pude consultarlo: '+e.message}}]))
 function listo(){ses=null;clearInterval(reloj);meta=0;boton.disabled=false;boton.textContent='Hablar';boton.classList.remove('fin');estado.textContent='Toca para hablar con Ultron'}
 async function empezar(){boton.disabled=true;estado.textContent='Conectando…'

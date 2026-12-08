@@ -1180,6 +1180,26 @@ export function crearMuestra() {
       if (x.version !== set.version) no('Alguien más cambió esta empresa hace un momento. Toca ↻ Actualizar y vuelve a intentarlo.')
       Object.assign(x, { datos: copia(datos), nombre: datos.nombre, version: x.version + 1, actualizado: ahora(), quien: perfil().nombre, que, origen: 'crm' })
     },
+    // 🖨️ En la muestra no hay impresora: el "cerebro" de mentira la marca enviada en un momento.
+    async imprimirEtiqueta({ set_id, code, cantidad, fecha, logo = '', por = 'boton' }) {
+      await espera(300)
+      if (!(admin() || tengo('etiquetas') || tengo('etiquetas_editar'))) no('No tienes permiso para hacer eso')
+      const s = (db.etiquetas ?? []).find((x) => x.id === set_id && !x.borrado)
+      if (!s?.datos.productos.some((p) => p.code === code)) no('Ese producto ya no está en las etiquetas')
+      if (!(cantidad >= 1 && cantidad <= 500)) no('La cantidad va de 1 a 500')
+      db.impresiones ??= []
+      const x = { id: db.impresiones.length + 1, set_id, code, cantidad, fecha, logo, por, quien: perfil().nombre, estado: 'pendiente', nota: '' }
+      db.impresiones.push(x)
+      setTimeout(() => (x.estado = 'enviada'), 1500)
+      return { id: x.id, estado: x.estado, nota: '' }
+    },
+    async impresionEtiqueta(id) {
+      const x = (db.impresiones ?? []).find((y) => y.id === id)
+      return { id, estado: x?.estado ?? 'error', nota: x?.nota ?? '' }
+    },
+    async cerebroEtiquetas() {
+      return new Date().toISOString()
+    },
     async claveGrupoEtiquetas() {
       if (!admin()) no('Solo el administrador')
       return (db.claveEtiquetas ??= 'ejemplo0clave0de0muestra0123456789abcdef')
