@@ -1,0 +1,73 @@
+# Aprendizajes de anuncios: Aurelius (restaurante, Coacalco)
+
+Memoria propia de Aurelius. No mezclar con NXUS ni con otros clientes. Cada aprendizaje lleva fecha y fuente.
+Antes de proponer o montar un anuncio de Aurelius: leer este archivo completo, y `docs/estado-contenido-aurelius.md` (rama `claude/focused-heisenberg-dwhb9y`) para las reglas de marca.
+
+Estados: **confirmado** (visto en pantalla o en una página oficial), **pendiente** (falta comprobar), **recomendación**.
+
+## Datos fijos de la cuenta
+
+| Dato | Valor | Fuente |
+|---|---|---|
+| Cuenta de anuncios | "Eduardo's", ID 736971049130563, en USD, hora del Este (EST). Compartida con otros negocios de Eduardo (53 campañas apagadas) | Extensión, 7 dic 2026 |
+| País de la cuenta | Meta la trata como de Estados Unidos (el país de la categoría especial viene en "United States") | Extensión, 7 dic 2026 |
+| Aviso de la cuenta | "Your ad account performance is limited": falta verificar la cuenta. No bloquea crear anuncios | Extensión, 7 dic 2026 |
+| Página e Instagram | Página "Aurelius" y @aurelius.mx; se eligen dentro del anuncio. No existe una cuenta de anuncios llamada Aurelius | Extensión y Eduardo, 7 dic 2026 |
+| Horario de la página | Mié, jue y dom 1–10 PM; vie y sáb 1 PM–12. No abre lunes ni martes | Extensión, 7 dic 2026 |
+| Otra cuenta | ID 1049212326890799 (personal de Eduardo, sin nombre, "Account info needed"): no usarla | Extensión, 7 dic 2026 |
+
+## Reglas de Meta para anuncios de empleo
+
+| Regla | Estado | Fecha y fuente |
+|---|---|---|
+| La categoría "Employment" es obligatoria para anunciantes con base en Estados Unidos o anuncios hacia Estados Unidos, Canadá y parte de Europa. México no está en la lista, pero esta cuenta es de Estados Unidos: declararla siempre | confirmado | 7 dic 2026, Transparency Center y Business Help Center, leídos con la extensión |
+| Con Employment en esta cuenta: edad mínima fija 18, todos los géneros, **radio mínimo de 15 millas (24 km) y solo en millas**, sin intereses ni exclusiones | confirmado | 7 dic 2026, Ads Manager |
+| **15 millas alrededor de Coacalco = 16.5 a 19.4 millones de personas**: alcanza buena parte de la Ciudad de México. El anuncio NO queda "solo alrededor del restaurante" | confirmado | 8 dic 2026, Ads Manager |
+| Para que no escriba gente de lejos: (a) decir en el texto "vivir en Coacalco o municipios cercanos" y la dirección, (b) preguntar colonia o municipio en el primer mensaje, (c) mover el centro del círculo al norte (Nextlalpan o Jaltenco) para sacar parte de la ciudad | recomendación; (c) pendiente de comprobar cuánto baja el público | 8 dic 2026 |
+| Sueldo: no está prohibido mencionarlo, pero "ofertas de empleos con promesas anticipadas de salario" está en la lista de tácticas engañosas. Usar "Sueldo base + propinas" sin cifra; la cifra se da en el chat | confirmado (la frase); recomendación (cómo usarla) | 7 dic 2026, norma "Prácticas comerciales prohibidas" (actualizada 29 oct 2026) |
+| Está prohibida la oferta que "no contiene información sobre la empresa y las especificaciones del empleo": el texto debe decir empresa, lugar, puesto y qué hace el puesto | confirmado | 7 dic 2026, misma norma |
+| Edad: "¿Tienes 18 años?" está prohibido; "Requisito: ser mayor de 18 años" es referencia breve permitida. Nunca "tú" + un rasgo personal | confirmado | 7 dic 2026, norma de atributos personales |
+| No pedir ni insinuar físico, sexo, edad máxima ni estado civil, ni en texto, ni en imagen, ni con la segmentación. Aplica en todo el mundo (y art. 133 de la Ley Federal del Trabajo). Siempre "meseras y meseros". No usar "buena presentación": decir "uniforme e higiene impecables" | confirmado | 7 dic 2026, norma de prácticas discriminatorias |
+
+## Trampas de Ads Manager (vistas en esta cuenta)
+
+| Trampa | Qué hacer | Fecha |
+|---|---|---|
+| El conjunto trae marcado **"Your business hours"** ("Set a schedule for ads"): el anuncio solo saldría en el horario de la página, y no sale lunes ni martes. Meta lo volvió a marcar solo dos veces | Desmarcarlo y revisarlo otra vez justo antes de publicar | 7 y 8 dic 2026 |
+| "Share up to 20% of your budget with other ad sets" viene marcado en la campaña | Desmarcar ("Turn off budget sharing") | 7 dic 2026 |
+| **Cambiar el destino de mensajes resetea el conjunto**: ubicación vuelve a United States, se borra la fecha de fin, se vuelven a marcar Instagram profile feed, Explore home y Threads, y "Allow limited spending to excluded placements" | Elegir el destino al principio. Después de cualquier cambio de destino, revisar todo el conjunto | 7 dic 2026 |
+| "Crop and expand (Meta AI)" viene marcado en la imagen, y se vuelve a marcar al reemplazar una imagen | Desmarcarlo en cada imagen | 7 y 8 dic 2026 |
+| Con destino Instagram no hay campos Headline ni Description, y el botón es "Send Instagram message" | Es normal; no pedirlos | 8 dic 2026 |
+| Con destino Instagram, Meta sí deja las ubicaciones de Facebook (Feed, Stories, Reels) | Se pueden usar las 6 | 7 dic 2026 |
+| Ya no hay botón "Manual placements": al editar la lista queda en manual | — | 7 dic 2026 |
+| "Coacalco de Berriozábal" solo sale como lugar; la ciudad se llama "Coacalco, State of Mexico" | Buscar así | 7 dic 2026 |
+| Solo había una mejora Advantage+ creative ("Visual touch-ups") | Apagarla | 8 dic 2026 |
+| Abrir "+ Create" y dar "Continue" ya deja un borrador (campaña, conjunto y anuncio) | Si era solo para mirar, quitarlo con "Discard drafts" | 7 dic 2026 |
+| La extensión no puede elegir archivos del Mac, y una subida de Eduardo no entró a la biblioteca (la extensión no la encontró) | Pedirle a la extensión que verifique por tamaño y diseño antes de seguir; Eduardo espera a ver la imagen en la cuadrícula antes de "Save" | 8 dic 2026 |
+| La imagen 9:16 muestra el aviso "will be masked on Mobile News Feed" y la 4:5 "will not show up on certain placements…" | Son avisos normales, no bloquean | 8 dic 2026 |
+
+## Cómo trabajar con Eduardo en los anuncios de Aurelius
+
+- Decir desde el inicio qué tan grande queda el público y a dónde llega el círculo, antes de armar nada. (El 8 dic no se avisó a tiempo que 15 millas incluía la Ciudad de México.)
+- En los prompts de la extensión, "Aurelius" es la página y el Instagram, no la cuenta de anuncios: la cuenta es la que Eduardo deja abierta ("Eduardo's").
+- Eduardo quiere los mensajes en **Instagram** (@aurelius.mx), no en Messenger.
+- Presupuesto que él propuso para vacantes: $35 USD diarios.
+- Antes de gastar créditos de Higgsfield, decir el costo y esperar su "sí".
+- Las piezas de Aurelius no llevan firma de NXUS AI.
+
+## Creativos
+
+- Uniforme real de meseros (foto de Eduardo, 7 dic 2026): camisa negra con el busto dorado y "AURELIUS" en el pecho, puños con greca dorada, mandil negro cruzado con filo de greca dorada y el busto abajo.
+- Personajes del anuncio de vacantes: un mesero y una mesera en 3D estilo anime, misma edad y mismo uniforme (Higgsfield, job `a3aa3b3d-aff5-413d-bdf5-d29ad277a6da`). El logo oficial se pone encima con las capas de la marca, no con IA.
+- El 7 dic Eduardo pidió poner el logo del busto en el uniforme del anuncio aunque la regla era no revelarlo antes del 11 dic.
+- Archivos y plantillas: `aurelius/contratacion/` (HTML en `fuente/`, se toman con `node tomar.cjs <html> <salida>`).
+
+## Rondas
+
+### R1 · Vacantes de meseras y meseros (dic 2026)
+
+- Campaña "AURELIUS | COACALCO | R1 | Vacantes": Engagement, Employment, México, tope $140.
+- Conjunto "COACALCO | 15mi | Instagram": solo Instagram @aurelius.mx, $35 diarios, hasta el 10 dic 2026 11:59 PM EST, Coacalco + 15 mi, 6 ubicaciones (Facebook e Instagram: Feed, Stories, Reels).
+- Anuncio "COACALCO | A | Meseras y meseros uniforme": imagen 4:5 y 9:16, plantilla "Aurelius Vacantes R1 IG".
+- Estado al 8 dic 2026: armada en borrador y revisada. Pendiente: que Eduardo publique, el ajuste para no traer gente de lejos, y los datos de entrevista (día, hora, lugar, sueldo, horarios).
+- Resultados: sin datos todavía.
