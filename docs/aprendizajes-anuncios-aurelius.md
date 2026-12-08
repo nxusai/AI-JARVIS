@@ -86,5 +86,8 @@ Estados: **confirmado** (visto en pantalla o en una página oficial), **pendient
 - Anuncio "COACALCO | A | Meseras y meseros uniforme": imagen 4:5 y 9:16, plantilla "Aurelius Vacantes R1 IG".
 - Publicada por Eduardo el 8 dic 2026, 12:57 AM EST (Coacalco + 15 mi y primer texto).
 - Ajuste del 8 dic 2026, en borrador hasta que Eduardo lo publique: centro en Nextlalpan + 15 mi; texto con "El trabajo es presencial en Plaza Allende, Coacalco" y "vivir en Coacalco o municipios cercanos"; bienvenida que pregunta colonia o municipio. El conjunto conserva el nombre "COACALCO | 15mi | Instagram".
+- 8 dic 2026 (reporte de la extensión): el ajuste de Nextlalpan + 15 mi y el texto nuevo ya están publicados; la campaña dice "Preparing" y lleva $3.31 gastados. Audiencia estimada 8.0–9.4 M.
+- 8 dic 2026: respuesta automática en ManyChat (Free) "Aurelius | Vacantes R1 | Respuesta", LIVE en Instagram @aurelius.mx. Disparador: "Message is" = `Quiero postularme` (el texto exacto del botón de la plantilla; no cambiarle ni una letra). Un solo mensaje que pide nombre, si es mayor de 18, municipio y colonia, experiencia, disponibilidad y teléfono. En Free no hay "Data Collection", ni disparador de anuncios de Instagram, ni IA: las respuestas llegan como chat normal y alguien las lee.
+- 8 dic 2026: saludo nuevo de la plantilla ("Toca el botón de abajo…") guardado en borrador, sin publicar. La ventana de la plantilla solo tiene "Save" y se cierra sola.
 - Pendiente: los datos de entrevista (día, hora, lugar, sueldo, horarios) para la respuesta del chat.
 - Resultados: sin datos todavía.
