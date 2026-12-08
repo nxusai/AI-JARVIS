@@ -53,9 +53,12 @@ Estados: **confirmado** (visto en pantalla o en una página oficial), **pendient
 | Dato | Estado | Fecha y fuente |
 |---|---|---|
 | Antes de mandar un anuncio a mensajes, revisar Inbox → Automations → Manage Automations: había una respuesta instantánea "Auto reply" (menú del come todo de $259) que contestaba a TODO mensaje nuevo, también a los candidatos del anuncio de vacantes | confirmado | 8 dic 2026, captura de Eduardo y extensión |
-| "Auto reply" quedó solo en Messenger (se desmarcó Instagram en "Channel"). Las demás no se tocaron: "Leads" (Messenger), dos "Comment to message" de ubicación (Messenger e Instagram), "Away message" (Messenger), "Hours" (Messenger e Instagram; contesta sola preguntas de horario), "Frequently asked questions" (apagada) | confirmado | 8 dic 2026, extensión |
+| "Auto reply" quedó solo en Messenger (se desmarcó Instagram en "Channel"); después Eduardo pidió apagarla del todo. Las demás no se tocaron: "Leads" (Messenger), dos "Comment to message" de ubicación (Messenger e Instagram), "Away message" (Messenger), "Hours" (Messenger e Instagram; contesta sola preguntas de horario), "Frequently asked questions" (apagada) | confirmado | 8 dic 2026, extensión |
 | "Meta Business Agent" (IA de Meta) está prendido: "AI is on", Audience "Everyone", "Always available", seguimiento a 1 hora. Su pantalla solo muestra Messenger; falta comprobar si contesta en Instagram | pendiente | 8 dic 2026, extensión |
 | ManyChat está conectado al portafolio "AI Ramos Digital Solutions" y a aurelius.mx como app asociada, sin enrutamiento configurado. La extensión no entra a ManyChat si pide iniciar sesión: Eduardo debe entrar antes | confirmado | 8 dic 2026, extensión |
+| La cuenta de ManyChat de Aurelius se llama "AURELIUS \| EL IMPERIO DEL COME TODO": plan **Free**, un solo canal (Instagram @aurelius.mx), sin nada activo (Default Reply en pausa, sin palabras clave). Las otras cuentas de ManyChat de Eduardo son de otros negocios: no usarlas para Aurelius | confirmado | 8 dic 2026, extensión |
+| La extensión no pudo crear una automatización en ManyChat: su propio sistema de permisos bloqueó "Start From Scratch". Para ManyChat, dar a Eduardo los pasos a mano o pedirle que apruebe el permiso | confirmado | 8 dic 2026, extensión |
+| Falta comprobar si el plan Free de ManyChat deja guardar respuestas ("User Input") y usar palabra clave exacta en Instagram | pendiente | 8 dic 2026 |
 | El enlace directo a las automatizaciones redirige a Home: entrar por Inbox → Automations. Al abrir Inbox, Meta abre sola la última conversación y a veces la ventana "Let your agent handle payments" (cerrar con la X) | confirmado | 8 dic 2026, extensión |
 
 ## Cómo trabajar con Eduardo en los anuncios de Aurelius
