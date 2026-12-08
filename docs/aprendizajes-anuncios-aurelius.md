@@ -23,7 +23,7 @@ Estados: **confirmado** (visto en pantalla o en una página oficial), **pendient
 | La categoría "Employment" es obligatoria para anunciantes con base en Estados Unidos o anuncios hacia Estados Unidos, Canadá y parte de Europa. México no está en la lista, pero esta cuenta es de Estados Unidos: declararla siempre | confirmado | 7 dic 2026, Transparency Center y Business Help Center, leídos con la extensión |
 | Con Employment en esta cuenta: edad mínima fija 18, todos los géneros, **radio mínimo de 15 millas (24 km) y solo en millas**, sin intereses ni exclusiones | confirmado | 7 dic 2026, Ads Manager |
 | **15 millas alrededor de Coacalco = 16.5 a 19.4 millones de personas**: alcanza buena parte de la Ciudad de México. El anuncio NO queda "solo alrededor del restaurante" | confirmado | 8 dic 2026, Ads Manager |
-| Para que no escriba gente de lejos: (a) decir en el texto "vivir en Coacalco o municipios cercanos" y la dirección, (b) preguntar colonia o municipio en el primer mensaje, (c) mover el centro del círculo al norte (Nextlalpan o Jaltenco) para sacar parte de la ciudad | recomendación; (c) pendiente de comprobar cuánto baja el público | 8 dic 2026 |
+| Para que no escriba gente de lejos: (a) decir en el texto "vivir en Coacalco o municipios cercanos" y la dirección, (b) preguntar colonia o municipio en el primer mensaje, (c) mover el centro del círculo al norte (Nextlalpan o Jaltenco) para sacar parte de la ciudad | (a) y (b) recomendación; (c) confirmado: con centro en "Nextlalpan, State of Mexico" + 15 mi el público bajó de 16.6–19.5 millones a 8.0–9.4 millones, Coacalco queda dentro y el borde sur llega a Ciudad López Mateos y Ecatepec | 8 dic 2026, Ads Manager |
 | Sueldo: no está prohibido mencionarlo, pero "ofertas de empleos con promesas anticipadas de salario" está en la lista de tácticas engañosas. Usar "Sueldo base + propinas" sin cifra; la cifra se da en el chat | confirmado (la frase); recomendación (cómo usarla) | 7 dic 2026, norma "Prácticas comerciales prohibidas" (actualizada 29 oct 2026) |
 | Está prohibida la oferta que "no contiene información sobre la empresa y las especificaciones del empleo": el texto debe decir empresa, lugar, puesto y qué hace el puesto | confirmado | 7 dic 2026, misma norma |
 | Edad: "¿Tienes 18 años?" está prohibido; "Requisito: ser mayor de 18 años" es referencia breve permitida. Nunca "tú" + un rasgo personal | confirmado | 7 dic 2026, norma de atributos personales |
@@ -44,6 +44,8 @@ Estados: **confirmado** (visto en pantalla o en una página oficial), **pendient
 | Solo había una mejora Advantage+ creative ("Visual touch-ups") | Apagarla | 8 dic 2026 |
 | Abrir "+ Create" y dar "Continue" ya deja un borrador (campaña, conjunto y anuncio) | Si era solo para mirar, quitarlo con "Discard drafts" | 7 dic 2026 |
 | La extensión no puede elegir archivos del Mac, y una subida de Eduardo no entró a la biblioteca (la extensión no la encontró) | Pedirle a la extensión que verifique por tamaño y diseño antes de seguir; Eduardo espera a ver la imagen en la cuadrícula antes de "Save" | 8 dic 2026 |
+| En una campaña ya publicada, los cambios quedan como "Unpublished edits": lo que corre sigue igual hasta dar "Review and publish". En ese modo el editor no tiene "Close": se cierra con la X y luego "Close" | Publicar las ediciones después de revisarlas | 8 dic 2026 |
+| Cambiar solo la ubicación (sin tocar el destino) no reseteó nada del conjunto | — | 8 dic 2026 |
 | La imagen 9:16 muestra el aviso "will be masked on Mobile News Feed" y la 4:5 "will not show up on certain placements…" | Son avisos normales, no bloquean | 8 dic 2026 |
 
 ## Cómo trabajar con Eduardo en los anuncios de Aurelius
@@ -69,5 +71,7 @@ Estados: **confirmado** (visto en pantalla o en una página oficial), **pendient
 - Campaña "AURELIUS | COACALCO | R1 | Vacantes": Engagement, Employment, México, tope $140.
 - Conjunto "COACALCO | 15mi | Instagram": solo Instagram @aurelius.mx, $35 diarios, hasta el 10 dic 2026 11:59 PM EST, Coacalco + 15 mi, 6 ubicaciones (Facebook e Instagram: Feed, Stories, Reels).
 - Anuncio "COACALCO | A | Meseras y meseros uniforme": imagen 4:5 y 9:16, plantilla "Aurelius Vacantes R1 IG".
-- Estado al 8 dic 2026: armada en borrador y revisada. Pendiente: que Eduardo publique, el ajuste para no traer gente de lejos, y los datos de entrevista (día, hora, lugar, sueldo, horarios).
+- Publicada por Eduardo el 8 dic 2026, 12:57 AM EST (Coacalco + 15 mi y primer texto).
+- Ajuste del 8 dic 2026, en borrador hasta que Eduardo lo publique: centro en Nextlalpan + 15 mi; texto con "El trabajo es presencial en Plaza Allende, Coacalco" y "vivir en Coacalco o municipios cercanos"; bienvenida que pregunta colonia o municipio. El conjunto conserva el nombre "COACALCO | 15mi | Instagram".
+- Pendiente: los datos de entrevista (día, hora, lugar, sueldo, horarios) para la respuesta del chat.
 - Resultados: sin datos todavía.
