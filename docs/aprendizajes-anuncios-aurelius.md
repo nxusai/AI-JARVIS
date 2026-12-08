@@ -48,6 +48,16 @@ Estados: **confirmado** (visto en pantalla o en una página oficial), **pendient
 | Cambiar solo la ubicación (sin tocar el destino) no reseteó nada del conjunto | — | 8 dic 2026 |
 | La imagen 9:16 muestra el aviso "will be masked on Mobile News Feed" y la 4:5 "will not show up on certain placements…" | Son avisos normales, no bloquean | 8 dic 2026 |
 
+## Bandeja de mensajes de Aurelius (Meta Business Suite)
+
+| Dato | Estado | Fecha y fuente |
+|---|---|---|
+| Antes de mandar un anuncio a mensajes, revisar Inbox → Automations → Manage Automations: había una respuesta instantánea "Auto reply" (menú del come todo de $259) que contestaba a TODO mensaje nuevo, también a los candidatos del anuncio de vacantes | confirmado | 8 dic 2026, captura de Eduardo y extensión |
+| "Auto reply" quedó solo en Messenger (se desmarcó Instagram en "Channel"). Las demás no se tocaron: "Leads" (Messenger), dos "Comment to message" de ubicación (Messenger e Instagram), "Away message" (Messenger), "Hours" (Messenger e Instagram; contesta sola preguntas de horario), "Frequently asked questions" (apagada) | confirmado | 8 dic 2026, extensión |
+| "Meta Business Agent" (IA de Meta) está prendido: "AI is on", Audience "Everyone", "Always available", seguimiento a 1 hora. Su pantalla solo muestra Messenger; falta comprobar si contesta en Instagram | pendiente | 8 dic 2026, extensión |
+| ManyChat está conectado al portafolio "AI Ramos Digital Solutions" y a aurelius.mx como app asociada, sin enrutamiento configurado. La extensión no entra a ManyChat si pide iniciar sesión: Eduardo debe entrar antes | confirmado | 8 dic 2026, extensión |
+| El enlace directo a las automatizaciones redirige a Home: entrar por Inbox → Automations. Al abrir Inbox, Meta abre sola la última conversación y a veces la ventana "Let your agent handle payments" (cerrar con la X) | confirmado | 8 dic 2026, extensión |
+
 ## Cómo trabajar con Eduardo en los anuncios de Aurelius
 
 - Decir desde el inicio qué tan grande queda el público y a dónde llega el círculo, antes de armar nada. (El 8 dic no se avisó a tiempo que 15 millas incluía la Ciudad de México.)
