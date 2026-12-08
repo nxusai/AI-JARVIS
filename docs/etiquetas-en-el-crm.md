@@ -35,18 +35,29 @@ En concreto:
 
 **En el Centro de trabajo** (`crm/public/app.js`, alrededor de la línea 702): la tarjeta `etiquetas` en Accesos ("El programa de etiquetas 4×4 (lo cuida Ana Sofi)"), que hoy solo abre un link (`enlaces.etiquetas`). El acceso se da por usuario en Usuarios → 🔓 Accesos (`perfiles.accesos` incluye `etiquetas`).
 
-## Propuesta para construirlo (confirmar con Eduardo antes)
+## Lo que se construyó (8 dic 2026)
 
-1. **Tabla en el Centro de trabajo** (`crm/supabase/esquema.sql`), por ejemplo `etiquetas_sets`: `id` (el de la empresa), `nombre`, `tipo`, `orden`, `datos` (jsonb, el set completo), `actualizado`, `quien`. Con RLS: la lee quien tenga el acceso `etiquetas`; solo escribe la llave de servicio (el cerebro). Probarla en PGlite como dice `docs/estado-crm.md`.
-2. **El cerebro la llena solo**: cada vez que se guarda un set (`saveClient`) o se publica, el núcleo sube ese set a la tabla con la llave que Ultron ya tiene. Si no hay internet, que lo reintente después y no tumbe a Ana Sofi. Así cualquier etiqueta nueva aparece sola en el CRM.
-3. **Carga inicial**: al arrancar el cerebro (o con una orden), subir todos los sets que tiene. **No subir la copia del repo**: la buena es la del cerebro.
-4. **La página "Etiquetas" en el Centro de trabajo**: todas las empresas en orden, cada una con su cuadrícula de etiquetas dibujadas (reusar el dibujo de `plantilla.html`, idealmente sacándolo a un archivo común para no copiarlo dos veces), con buscador (nombre, código, UPC, empresa), filtro por empresa o tipo, y al dar clic, la etiqueta grande con sus datos. Que se vea bien en celular. La tarjeta "🏷️ Etiquetas Zebra" abre esta página.
-5. **Imprimir y editar se queda con Ana Sofi y el programa de la Zebra** (al menos en esta primera vuelta). La página del CRM es para ver todo junto y ordenado.
+Eduardo aprobó: lo ve solo quien tenga el acceso; imprimir se queda con Ana Sofi y el programa; orden Mi Semago y Diamond Rock primero, Otros y Laboratorio al final; mientras el Mac mini está apagado la página queda vacía ("Esperando a las etiquetas…"), **no** se sube la copia del repo. Además pidió: que el grupo de Ana Sofi también la vea, que se pueda agregar desde el CRM poniendo solo los datos, y poner logos desde el CRM o desde el chat.
 
-Preguntas para Eduardo antes de empezar:
-- ¿Quién la ve? ¿Solo quien tenga el acceso "Etiquetas" (Senen y él), o también otros?
-- ¿Solo ver, o también imprimir desde el CRM más adelante?
-- ¿El orden es por empresa como hoy (Mi Semago y Abuelito primero)?
+**Base de datos** (`crm/supabase/bloque-2026-12-08-etiquetas.sql`, ya pegado al final de `esquema.sql`; probado en PGlite):
+- `etiquetas_sets` (una fila por empresa: `datos` jsonb = el set completo sin el `gfa` de los logos, `version`, `quien`, `que`, `origen` cerebro/crm, `borrado`) y `etiquetas_historial` (cada versión anterior). Sin política de borrar: quitar = `borrado`, y solo el admin.
+- Accesos: `etiquetas` = ver; `etiquetas_editar` = agregar y cambiar. El cerebro escribe con la llave de servicio.
+- `etiquetas_grupo`: la clave del link de solo ver para el grupo y `web` (la dirección de la página; se guarda cuando el admin abre "🔗 Link para el grupo de Ana Sofi").
+
+**Centro de trabajo** (`crm/public`):
+- `etiqueta-dibujo.js`: el dibujo de `plantilla.html` en SVG, las mismas reglas que `cleanProduct`/`cleanTraza`, y `hacerLogo` (la imagen → blanco y negro + `^GFA` a 203 y 300 dpi, igual que `makeLogo` del núcleo).
+- `etiquetas.js`: la página (buscador, filtro por tipo, fecha de producción, índice de empresas, cada etiqueta dibujada; detalle grande; "+ Nueva empresa", "+ Producto" con vista previa en vivo y código siguiente sugerido; "🖼️ Logo" en las de código de barras: uno al centro o dos lado a lado, cuál sale por defecto, quitar (admin)). Se revisa sola cada 30 s.
+- `etiquetas/index.html` + `netlify/functions/etiquetas-grupo.mjs`: la vista de solo ver para el grupo (`/etiquetas/#k=<clave>`). Cambiar el link corta el de antes.
+
+**Núcleo** (`bridge/nucleo/etiquetas-centro.mjs`, arrancado en `bridge/cerebro/main.mjs` con la dirección y llave de servicio de `ultron.json`):
+- Cada `saveClient` sube el set a los 3 s (gancho `onLabelSave` en `etiquetas.mjs`); al arrancar sube todo lo que no esté igual; vuelta cada 60 s.
+- Lo cambiado en la página (`origen = 'crm'`) baja con `saveClient` (queda en el historial), se limpia como lo haría Ana Sofi (lo que no sirve no entra y se avisa en el grupo), se publica el programa y se devuelve al CRM la versión limpia.
+- Logos: los de aquí se quedan con su `gfa`; los nuevos del CRM entran solo si su `gfa` cuadra (`cleanLogo`).
+- Quitada por el admin en el CRM → se quita aquí (y va a `_quitados.json`); quitada aquí → `borrado` allá.
+- Si dos cambian a la vez, gana el último y el otro queda en el historial.
+- Estado: `<data>/etiquetas/_centro.json`. Sin internet no truena: reintenta.
+- Ana Sofi tiene `link_etiquetas` (da el link del grupo).
+- Prueba con un Supabase de mentira: 17 casos (subida, sin rebotes, cambios del CRM, empresa nueva, quitar, sin internet, link, choques, logos buenos y malos).
 
 ## Reglas que no hay que romper
 

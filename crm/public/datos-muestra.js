@@ -37,6 +37,22 @@ const PERSONAS = [
   { id: 'u-admin', nombre: 'Eduardo', correo: 'admin@ejemplo.com', rol: 'admin', explica: 'Tú (admin): todo, más usuarios y bitácora' },
   { id: 'u-lupita', nombre: 'Lupita', correo: '', rol: 'vendedora', explica: 'Vendedora (entra desde Abuelito GO): solo ve Contenido para vender' },
 ]
+// Etiquetas de ejemplo (inventadas): las de verdad las sube el cerebro.
+const ETIQUETAS_EJEMPLO = [
+  { id: 'mi-semago', nombre: 'Mi Semago', tipo: 'gs1', store: 'ms-etiquetas', diseno: {}, logos: {}, logo_inicial: 'texto', texto_inicial: { b1: 'MI SEMAGO · EJEMPLO', b2: 'PATERSON, NJ' }, sin_logo: false, productos: [
+    { code: 'EJ100', brand: '', name1: 'QUESO FRESCO', name2: '', english: 'Fresh Cheese', pack: '6 X 12 OZ', upc: '000000001007', days: 45 },
+    { code: 'EJ101', brand: '', name1: 'QUESILLO', name2: 'TIPO OAXACA', english: 'Oaxaca Style Cheese', pack: '12 / 12 OZ', upc: '000000001014', days: 60 },
+    { code: 'EJ102', brand: 'EJEMPLO', name1: 'CREMA', name2: '', english: 'Cream', pack: '12 / 15 OZ', upc: '000000001021', days: 40 },
+  ] },
+  { id: 'abuelito', nombre: 'Abuelito', tipo: 'traza', store: 'et-abuelito', diseno: {}, logos: {}, logo_inicial: 'none', texto_inicial: {}, sin_logo: true, productos: [
+    { code: 'EJ01', name1: 'QUESILLO ABUELITO', pack: '5 LIBRAS', lineas: ['EJEMPLO DISTRIBUTION', '100 MAIN ST', 'PATERSON, NJ'], empaque: 'REGULAR', days: 44 },
+    { code: 'EJ02', name1: 'QUESO FRESCO', pack: '10 LIBRAS', lineas: ['EJEMPLO DISTRIBUTION', '100 MAIN ST', 'PATERSON, NJ'], empaque: 'VACIO', days: 30 },
+  ] },
+  { id: 'laboratorio', nombre: 'Laboratorio', tipo: 'traza', store: 'et-laboratorio', diseno: {}, logos: {}, logo_inicial: 'none', texto_inicial: {}, sin_logo: true, productos: [
+    { code: 'LABEJ1', name1: 'MUESTRA DE PRUEBA', pack: '1 LIBRA', lineas: ['LABORATORIO'], empaque: '', days: 10 },
+  ] },
+]
+
 // Las otras vendedoras de ejemplo (para el ranking).
 const VENDEDORAS = [
   ['u-lupita', 'Lupita'],
@@ -46,8 +62,8 @@ const VENDEDORAS = [
 ]
 // Accesos de ejemplo (Usuarios → Accesos).
 const ACCESOS = {
-  'u-senen': ['abuelito_go', 'inv_abuelito', 'inv_semago', 'etiquetas', 'mapa', 'webs', 'contenido', 'vendedoras', 'mesas', 'fiesta_editar', 'fiesta_agregar'],
-  'u-marisol': ['mesas', 'fiesta_editar'],
+  'u-senen': ['abuelito_go', 'inv_abuelito', 'inv_semago', 'etiquetas', 'mapa', 'webs', 'contenido', 'vendedoras', 'mesas', 'fiesta_editar', 'fiesta_agregar', 'etiquetas_editar'],
+  'u-marisol': ['mesas', 'fiesta_editar', 'etiquetas'],
   'u-gerardo': ['abuelito_go', 'mapa', 'webs'],
   'u-equipo1': ['contenido', 'mapa'],
 }
@@ -1144,6 +1160,32 @@ export function crearMuestra() {
     async nombrarMesa(numero, nombre) {
       if (!(admin() || tengo('mesas'))) no('No tienes permiso para hacer eso')
       db.mesasF.nombres[numero] = String(nombre || '').trim().slice(0, 40)
+    },
+    // 🏷️ Etiquetas (muestra: tres empresas de ejemplo; una prueba puede poner las de verdad en window.__etiquetasMuestra).
+    async etiquetas() {
+      if (!perfil() || !(tengo('etiquetas') || tengo('etiquetas_editar'))) return []
+      db.etiquetas ??= copia(globalThis.__etiquetasMuestra ?? ETIQUETAS_EJEMPLO).map((d, i) => ({ id: d.id, nombre: d.nombre, tipo: d.tipo, datos: d, version: 1, actualizado: new Date(Date.now() - (i + 1) * 3600e3 * 7).toISOString(), quien: 'Ana Sofi', origen: 'cerebro', borrado: false }))
+      return copia(db.etiquetas)
+    },
+    async guardarEtiquetas(set, datos, que = '') {
+      await espera(300)
+      if (!(admin() || tengo('etiquetas_editar'))) no('No tienes permiso para hacer eso')
+      db.etiquetas ??= []
+      if (!set) {
+        if (db.etiquetas.some((x) => x.id === datos.id)) no('Ya existe una empresa con ese nombre')
+        db.etiquetas.push({ id: datos.id, nombre: datos.nombre, tipo: datos.tipo, datos: copia(datos), version: 1, actualizado: ahora(), quien: perfil().nombre, que, origen: 'crm', borrado: false })
+        return
+      }
+      const x = db.etiquetas.find((y) => y.id === set.id)
+      if (x.version !== set.version) no('Alguien más cambió esta empresa hace un momento. Toca ↻ Actualizar y vuelve a intentarlo.')
+      Object.assign(x, { datos: copia(datos), nombre: datos.nombre, version: x.version + 1, actualizado: ahora(), quien: perfil().nombre, que, origen: 'crm' })
+    },
+    async claveGrupoEtiquetas() {
+      if (!admin()) no('Solo el administrador')
+      return (db.claveEtiquetas ??= 'ejemplo0clave0de0muestra0123456789abcdef')
+    },
+    async cambiarClaveGrupoEtiquetas() {
+      db.claveEtiquetas = Math.random().toString(16).slice(2) + Math.random().toString(16).slice(2)
     },
     async verComo(id) {
       if (!dueno()) no('Solo el administrador principal')

@@ -1,0 +1,433 @@
+// El dibujo de la etiqueta Zebra 4×4, igual que en el programa de la impresora
+// (bridge/etiquetas/plantilla.html): el mismo código de barras GS1-128, la misma
+// acomodada de textos (gs1 con código de barras y traza sin él), el mismo lote y
+// sell by. Si cambia el diseño allá, cambiarlo aquí igual.
+
+// ── Code 128 (GS1) ──
+const PAT = ('212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 122231 113222 ' +
+  '123122 123221 223211 221132 221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 ' +
+  '232121 111323 131123 131321 112313 132113 132311 211313 231113 231311 112133 112331 132131 113123 113321 133121 ' +
+  '313121 211331 231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 314111 221411 431111 111224 ' +
+  '111422 121124 121421 141122 141221 112214 112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 ' +
+  '111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 ' +
+  '114311 411113 411311 113141 114131 311141 411131 211412 211214 211232').split(' ')
+function gs1(gtin14, sell, lot) {
+  const digits = '01' + gtin14 + '16' + sell + '10'
+  const vals = [105, 102]
+  for (let i = 0; i < digits.length; i += 2) vals.push(+digits.substr(i, 2))
+  if (/^\d+$/.test(lot) && lot.length % 2 === 0) {
+    for (let i = 0; i < lot.length; i += 2) vals.push(+lot.substr(i, 2))
+  } else {
+    vals.push(100)
+    for (const ch of lot) vals.push(ch.charCodeAt(0) - 32)
+  }
+  let sum = vals[0]
+  for (let i = 1; i < vals.length; i++) sum += i * vals[i]
+  vals.push(sum % 103)
+  const widths = (vals.map((v) => PAT[v]).join('') + '2331112').split('').map(Number)
+  return { widths }
+}
+
+// ── fechas y lote ──
+const pad = (n) => String(n).padStart(2, '0')
+const parseISO = (s) => {
+  const [y, m, d] = s.split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+const toISO = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+const mdy = (s) => {
+  const d = parseISO(s)
+  return `${pad(d.getMonth() + 1)}/${pad(d.getDate())}/${d.getFullYear()}`
+}
+const yymmdd = (s) => {
+  const d = parseISO(s)
+  return `${String(d.getFullYear()).slice(2)}${pad(d.getMonth() + 1)}${pad(d.getDate())}`
+}
+function julian(s) {
+  const d = parseISO(s)
+  return Math.round((d - new Date(d.getFullYear(), 0, 1)) / 864e5) + 1
+}
+// La letra del lote es el mes, sin la I: A=ene … M=dic.
+const MONTHS = 'ABCDEFGHJKLM'
+export const hoyEste = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' })
+
+/** Lote y sell by para una fecha de producción (como el programa de la Zebra). */
+export function camposPara(p, fecha = hoyEste()) {
+  const lot = MONTHS[parseISO(fecha).getMonth()] + String(julian(fecha)).padStart(3, '0')
+  const d = parseISO(fecha)
+  d.setDate(d.getDate() + (Number(p.days) || 0))
+  const sell = toISO(d)
+  return { lot, sell6: yymmdd(sell), sellMDY: mdy(sell), sell }
+}
+
+/** El logo con el que sale la empresa (el que tiene puesto, como en el programa). */
+export function opcionesDe(c) {
+  const logos = c.tipo === 'traza' ? {} : c.logos ?? {}
+  const logo = c.sin_logo || c.tipo === 'traza' ? 'none' : c.logo_inicial && (logos[c.logo_inicial] || c.logo_inicial === 'texto') ? c.logo_inicial : 'none'
+  const t = c.texto_inicial ?? {}
+  return { logo, b: [t.b1 ?? '', t.b2 ?? '', t.b3 ?? ''].map((x) => String(x).trim()) }
+}
+
+// ── la acomodada ──
+function layout(c, p, f, o) {
+  const L = c.tipo === 'traza' ? layoutTraza(p, f) : layoutGs1(p, f, o)
+  const D = c.diseno || {}
+  const tam = D.tam || {}
+  const txt = D.textos || {}
+  const ver = D.mostrar || {}
+  L.items = L.items
+    .filter((it) => !it.k || ver[it.k] !== false)
+    .map((it) => {
+      if (it.t !== 'text') return it
+      const m = Math.min(1.15, Math.max(0.8, Number(tam[it.k]) || 1))
+      const s = it.k && typeof txt[it.k] === 'string' && txt[it.k].trim() && ['keep', 'lote_titulo', 'sell_titulo'].includes(it.k) ? txt[it.k].trim() : it.s
+      return { ...it, h: Math.round(it.h * m), s }
+    })
+  return L
+}
+function layoutGs1(p, f, o) {
+  const upc = p.upc
+  const gtin = '00' + upc
+  const name = [p.name1, p.name2].filter(Boolean).join(' ')
+  const one = name.length <= 22
+  const bottom = o.logo !== 'none'
+  const upcText = `UPC ${upc[0]} ${upc.slice(1, 6)} ${upc.slice(6, 11)} ${upc[11]}`
+  const hri = `(01) ${gtin}  (16) ${f.sell6}  (10) ${f.lot}`
+  if (!bottom)
+    return {
+      bc: gs1(gtin, f.sell6, f.lot),
+      items: [
+        { t: 'text', x: 16, y: 200, w: 780, h: 36, s: hri, k: 'codigo_texto' },
+        { t: 'fill', x: 20, y: 244, w: 772, h: 5 },
+        ...(p.brand
+          ? [
+              { t: 'text', x: 16, y: 256, w: 780, h: 60, s: p.brand, k: 'marca' },
+              ...(one ? [{ t: 'text', x: 16, y: 328, w: 780, h: 50, s: name, k: 'nombre' }] : [{ t: 'text', x: 16, y: 322, w: 780, h: 38, s: name, lines: 2, k: 'nombre' }]),
+              { t: 'text', x: 16, y: one ? 396 : 408, w: 780, h: one ? 40 : 34, s: p.english, k: 'ingles' },
+            ]
+          : [
+              { t: 'text', x: 16, y: one ? 270 : 254, w: 780, h: one ? 66 : 58, s: name, lines: one ? 1 : 2, k: 'nombre' },
+              { t: 'text', x: 16, y: 396, w: 780, h: 40, s: p.english, k: 'ingles' },
+            ]),
+        { t: 'fill', x: 20, y: 450, w: 772, h: 62 },
+        { t: 'text', x: 20, y: 459, w: 772, h: 44, s: p.pack, rev: true, k: 'presentacion' },
+        { t: 'box', x: 20, y: 522, w: 380, h: 124, th: 4 },
+        { t: 'box', x: 412, y: 522, w: 380, h: 124, th: 4 },
+        { t: 'text', x: 20, y: 530, w: 380, h: 32, s: 'LOT #', k: 'lote_titulo' },
+        { t: 'text', x: 24, y: 568, w: 372, h: 70, s: f.lot, k: 'lote' },
+        { t: 'text', x: 412, y: 530, w: 380, h: 32, s: 'SELL BY', k: 'sell_titulo' },
+        { t: 'text', x: 416, y: 568, w: 372, h: 70, s: f.sellMDY, k: 'sell' },
+        { t: 'text', x: 20, y: 656, w: 330, h: 38, s: `ITEM ${p.code}`, align: 'L', k: 'item' },
+        { t: 'text', x: 360, y: 656, w: 432, h: 38, s: upcText, align: 'R', k: 'upc' },
+        { t: 'fill', x: 20, y: 704, w: 772, h: 58, k: 'keep' },
+        { t: 'text', x: 20, y: 712, w: 772, h: 42, s: 'KEEP REFRIGERATED', rev: true, k: 'keep' },
+      ],
+    }
+  return {
+    bc: gs1(gtin, f.sell6, f.lot),
+    items: [
+      { t: 'text', x: 16, y: 200, w: 780, h: 32, s: hri, k: 'codigo_texto' },
+      { t: 'fill', x: 20, y: 240, w: 772, h: 4 },
+      ...(p.brand
+        ? [
+            { t: 'text', x: 20, y: 250, w: 772, h: 50, s: p.brand, k: 'marca' },
+            { t: 'text', x: 20, y: 304, w: 772, h: 34, s: name, lines: 2, k: 'nombre' },
+            { t: 'text', x: 20, y: 378, w: 772, h: 26, s: p.english, k: 'ingles' },
+          ]
+        : [
+            { t: 'text', x: 20, y: one ? 278 : 254, w: 772, h: 54, s: name, lines: one ? 1 : 2, k: 'nombre' },
+            { t: 'text', x: 20, y: 370, w: 772, h: 32, s: p.english, k: 'ingles' },
+          ]),
+      { t: 'fill', x: 20, y: 410, w: 772, h: 52 },
+      { t: 'text', x: 20, y: 417, w: 772, h: 38, s: p.pack, rev: true, k: 'presentacion' },
+      { t: 'box', x: 20, y: 470, w: 380, h: 94, th: 3 },
+      { t: 'box', x: 412, y: 470, w: 380, h: 94, th: 3 },
+      { t: 'text', x: 20, y: 476, w: 380, h: 26, s: 'LOT #', k: 'lote_titulo' },
+      { t: 'text', x: 24, y: 506, w: 372, h: 52, s: f.lot, k: 'lote' },
+      { t: 'text', x: 412, y: 476, w: 380, h: 26, s: 'SELL BY', k: 'sell_titulo' },
+      { t: 'text', x: 416, y: 506, w: 372, h: 52, s: f.sellMDY, k: 'sell' },
+      { t: 'text', x: 20, y: 572, w: 330, h: 30, s: `ITEM ${p.code}`, align: 'L', k: 'item' },
+      { t: 'text', x: 360, y: 572, w: 432, h: 30, s: upcText, align: 'R', k: 'upc' },
+      { t: 'fill', x: 20, y: 610, w: 772, h: 44, k: 'keep' },
+      { t: 'text', x: 20, y: 616, w: 772, h: 32, s: 'KEEP REFRIGERATED', rev: true, k: 'keep' },
+      ...(o.logo === 'texto'
+        ? [
+            { t: 'text', x: 20, y: 666, w: 772, h: 38, s: o.b[0] },
+            { t: 'text', x: 20, y: 716, w: 772, h: 30, s: o.b[1] },
+            { t: 'text', x: 20, y: 758, w: 772, h: 30, s: o.b[2] },
+          ].filter((x) => x.s)
+        : []),
+    ],
+  }
+}
+function layoutTraza(p, f) {
+  const mid = []
+  let y = 0
+  const title = p.name1 || ''
+  const th = title.length <= 14 ? 124 : title.length <= 20 ? 100 : 84
+  const tl = rowsOf({ x: 16, y: 0, w: 780, h: th, s: title, lines: 2 }).length
+  mid.push({ t: 'text', x: 16, y, w: 780, h: th, s: title, lines: 2, k: 'titulo' })
+  y += tl * (th + 4) + 10
+  if (p.pack) {
+    mid.push({ t: 'fill', x: 20, y, w: 772, h: 78 })
+    mid.push({ t: 'text', x: 24, y: y + 10, w: 764, h: 58, s: p.pack, rev: true, k: 'presentacion' })
+    y += 92
+  }
+  for (const l of (p.lineas || []).filter(Boolean)) {
+    mid.push({ t: 'text', x: 16, y, w: 780, h: 48, s: l, k: 'lineas' })
+    y += 56
+  }
+  if (p.nota) {
+    mid.push({ t: 'text', x: 16, y, w: 780, h: 34, s: p.nota, k: 'nota' })
+    y += 42
+  }
+  const room = 560
+  const top = 22
+  const k = y > room ? room / y : 1
+  const items = mid.map((it) => ({ ...it, y: Math.round(top + it.y * k), h: Math.round(it.h * k) }))
+  const used = Math.round(y * k)
+  const shift = Math.max(0, Math.round((room - used) / 2))
+  items.forEach((it) => (it.y += shift))
+  if (p.empaque) items.push({ t: 'text', x: 20, y: 594, w: 772, h: 44, s: `EMPAQUE: ${p.empaque}`, k: 'empaque' })
+  items.push(
+    { t: 'box', x: 20, y: 648, w: 380, h: 148, th: 4 },
+    { t: 'box', x: 412, y: 648, w: 380, h: 148, th: 4 },
+    { t: 'text', x: 20, y: 658, w: 380, h: 34, s: 'LOT', k: 'lote_titulo' },
+    { t: 'text', x: 40, y: 706, w: 340, h: 80, s: f.lot, k: 'lote' },
+    { t: 'text', x: 412, y: 658, w: 380, h: 34, s: 'SELL BY', k: 'sell_titulo' },
+    { t: 'text', x: 432, y: 706, w: 340, h: 80, s: f.sellMDY, k: 'sell' },
+  )
+  return { bc: null, items }
+}
+
+let medidor = null
+function rowsOf(it) {
+  medidor ??= document.createElement('canvas').getContext('2d')
+  const size = Math.round(it.h * 0.86)
+  const font = (s) => `bold ${s}px Arial, Helvetica, sans-serif`
+  const c = medidor
+  c.font = font(size)
+  const words = String(it.s || '').split(/\s+/)
+  const rows = []
+  let cur = ''
+  for (const w of words) {
+    const t = (cur + ' ' + w).trim()
+    if (c.measureText(t).width <= it.w || !cur) cur = t
+    else {
+      rows.push(cur)
+      cur = w
+    }
+  }
+  rows.push(cur)
+  if (rows.length > (it.lines || 1)) rows.splice((it.lines || 1) - 1, rows.length, rows.slice((it.lines || 1) - 1).join(' '))
+  return rows.map((r, i) => {
+    let s = size
+    c.font = font(s)
+    while (c.measureText(r).width > it.w && s > 8) {
+      s--
+      c.font = font(s)
+    }
+    const tw = c.measureText(r).width
+    const tx = it.align === 'L' ? it.x : it.align === 'R' ? it.x + it.w - tw : it.x + (it.w - tw) / 2
+    return { s: r, size: s, x: tx, y: it.y + i * (it.h + 4) + it.h * 0.06, w: tw }
+  })
+}
+
+/** ¿Se puede dibujar? (un gs1 necesita su UPC de 12 dígitos). */
+export const sePuedeDibujar = (c, p) => Boolean(p) && (c.tipo === 'traza' || /^\d{12}$/.test(p.upc || ''))
+
+/** La etiqueta en SVG (812×812 puntos = 4×4 pulgadas a 203 dpi), con lote y sell by de esa fecha. */
+export function svgEtiqueta(c, p, { fecha, opciones } = {}) {
+  if (!sePuedeDibujar(c, p)) return null
+  const f = camposPara(p, fecha)
+  const o = opciones ?? opcionesDe(c)
+  const L = layout(c, p, f, o)
+  const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch])
+  const out = []
+  if (L.bc) {
+    const total = L.bc.widths.reduce((a, b) => a + b, 0) * 3
+    let x = Math.round((812 - total) / 2)
+    let bar = true
+    for (const w of L.bc.widths) {
+      if (bar) out.push(`<rect x="${x}" y="24" width="${w * 3}" height="170"/>`)
+      x += w * 3
+      bar = !bar
+    }
+  }
+  for (const it of L.items) {
+    if (it.t === 'fill') out.push(`<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}"/>`)
+    else if (it.t === 'box') out.push(`<rect x="${it.x + it.th / 2}" y="${it.y + it.th / 2}" width="${it.w - it.th}" height="${it.h - it.th}" fill="none" stroke="#000" stroke-width="${it.th}"/>`)
+    else for (const r of rowsOf(it)) out.push(`<text x="${r.x.toFixed(1)}" y="${r.y.toFixed(1)}" font-size="${r.size}" textLength="${r.w.toFixed(1)}" lengthAdjust="spacingAndGlyphs"${it.rev ? ' fill="#fff"' : ''}>${esc(r.s)}</text>`)
+  }
+  const choice = c.tipo === 'traza' ? null : (c.logos || {})[o.logo]
+  if (choice?.png) choice.at.forEach((a, i) => choice.png[i] && out.push(`<image x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}" href="${choice.png[i]}"/>`))
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 812 812" shape-rendering="crispEdges" font-family="Arial, Helvetica, sans-serif" font-weight="bold" dominant-baseline="text-before-edge"><rect width="812" height="812" fill="#fff"/><g fill="#000">${out.join('')}</g></svg>`
+}
+
+// ── revisar antes de guardar (las mismas reglas que Ana Sofi: cleanProduct / cleanTraza) ──
+export function upcCheck(d11) {
+  let odd = 0
+  let even = 0
+  for (let i = 0; i < 11; i++) {
+    if (i % 2 === 0) odd += +d11[i]
+    else even += +d11[i]
+  }
+  return String((10 - ((odd * 3 + even) % 10)) % 10)
+}
+const EMPAQUES = ['', 'VACIO', 'REGULAR']
+/** El producto listo para guardar, o el error en palabras. */
+export function limpiarProducto(p, tipo) {
+  const t = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n)
+  const code = t(p.code, 20).toUpperCase()
+  if (!/^[\w.-]{1,20}$/.test(code)) return { error: 'El código lleva de 1 a 20 letras, números, puntos o guiones (sin espacios).' }
+  const days = Number(p.days)
+  if (!Number.isInteger(days) || days < 1 || days > 365) return { error: 'Los días de vida (para el sell by) van de 1 a 365.' }
+  if (tipo === 'traza') {
+    const name1 = t(p.name1, 40).toUpperCase()
+    if (!name1) return { error: 'Falta el nombre del producto (la línea grande de arriba).' }
+    const lineas = (Array.isArray(p.lineas) ? p.lineas : []).map((l) => t(l, 50).toUpperCase()).filter(Boolean)
+    if (lineas.length > 3) return { error: 'Máximo 3 líneas de empresa y dirección.' }
+    const empaque = t(p.empaque, 10).toUpperCase().replace('VACÍO', 'VACIO')
+    if (!EMPAQUES.includes(empaque)) return { error: 'El empaque es VACIO, REGULAR o nada.' }
+    const nota = t(p.nota, 50).toUpperCase()
+    return { producto: { code, name1, pack: t(p.pack, 40).toUpperCase(), lineas, empaque, days, ...(nota ? { nota } : {}) } }
+  }
+  const upc = String(p.upc ?? '').replace(/\D/g, '')
+  let upcOk
+  if (upc.length === 11) upcOk = upc + upcCheck(upc)
+  else if (upc.length === 12) {
+    if (upc[11] !== upcCheck(upc.slice(0, 11))) return { error: `El UPC ${upc} no cuadra: el último dígito debería ser ${upcCheck(upc.slice(0, 11))}. Revisa el número.` }
+    upcOk = upc
+  } else return { error: 'El UPC lleva 12 dígitos (o 11 y el último se calcula solo).' }
+  const name1 = t(p.name1, 60).toUpperCase()
+  if (!name1) return { error: 'Falta el nombre del producto.' }
+  const out = { code, brand: t(p.brand, 60).toUpperCase(), name1, name2: t(p.name2, 60).toUpperCase(), english: t(p.english, 60), pack: t(p.pack, 60).toUpperCase(), upc: upcOk, days }
+  return { producto: out }
+}
+
+/** Avisos de la empresa completa: códigos o UPC repetidos. */
+export function repetidos(c, producto, codeAnterior = null) {
+  const otros = (c.productos ?? []).filter((x) => x.code !== codeAnterior)
+  if (otros.some((x) => x.code === producto.code)) return `Ya hay otro producto con el código ${producto.code} en ${c.nombre}.`
+  if (producto.upc && otros.some((x) => x.upc === producto.upc)) return `Ya hay otro producto con el UPC ${producto.upc} en ${c.nombre}.`
+  return null
+}
+
+/** El siguiente código libre siguiendo el patrón de la empresa (AB40 → AB41). */
+export function siguienteCodigo(c) {
+  const codes = (c.productos ?? []).map((p) => String(p.code))
+  let mejor = null
+  for (const code of codes) {
+    const m = code.match(/^(.*?)(\d+)$/)
+    if (!m) continue
+    const n = Number(m[2])
+    if (!mejor || (m[1] === mejor.pre && n > mejor.n) || (m[1] !== mejor.pre && codes.filter((x) => x.startsWith(m[1])).length > codes.filter((x) => x.startsWith(mejor.pre)).length)) mejor = { pre: m[1], n, ancho: m[2].length }
+  }
+  if (!mejor) return ''
+  let n = mejor.n + 1
+  let code = `${mejor.pre}${String(n).padStart(mejor.ancho, '0')}`
+  while (codes.includes(code)) code = `${mejor.pre}${String(++n).padStart(mejor.ancho, '0')}`
+  return code
+}
+
+/** Un id para una empresa nueva a partir de su nombre ("Río Lindo" → "rio-lindo"). */
+export const idDeNombre = (s) =>
+  String(s || '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40)
+
+/** El orden de siempre: Mi Semago y Diamond Rock primero, Otros y Laboratorio al final, lo demás alfabético. */
+const PRIMERO = ['mi-semago', 'diamond-rock']
+const ULTIMO = ['otros', 'laboratorio']
+const rango = (id) => (PRIMERO.includes(id) ? PRIMERO.indexOf(id) - 100 : ULTIMO.includes(id) ? 100 + ULTIMO.indexOf(id) : 0)
+export const ordenar = (sets) => [...sets].sort((a, b) => rango(a.id) - rango(b.id) || String(a.nombre).localeCompare(String(b.nombre), 'es'))
+
+// ── logos (lo mismo que hace Ana Sofi con una imagen del grupo: makeLogo en el núcleo) ──
+/** Dónde cabe un logo abajo de la etiqueta: todo el ancho o una mitad. */
+const CAJAS = { centro: { x: 24, w: 764 }, izquierda: { x: 24, w: 372 }, derecha: { x: 416, w: 372 } }
+const LOGO_ARRIBA = 662
+const LOGO_ALTO = 142
+
+async function imagenDe(archivo) {
+  if (!/^image\/(png|jpeg|webp|gif)$/.test(archivo?.type || '')) throw new Error('Sube una imagen PNG o JPG.')
+  if (archivo.size > 15e6) throw new Error('La imagen pesa demasiado (máximo 15 MB).')
+  const url = URL.createObjectURL(archivo)
+  try {
+    const im = new Image()
+    im.src = url
+    await im.decode()
+    return im
+  } catch {
+    throw new Error('No pude abrir esa imagen.')
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+}
+
+/** Gris a ese tamaño, con lo transparente en blanco (como sale en papel). */
+function grises(im, W, H) {
+  const cv = document.createElement('canvas')
+  cv.width = W
+  cv.height = H
+  const g = cv.getContext('2d', { willReadFrequently: true })
+  g.fillStyle = '#fff'
+  g.fillRect(0, 0, W, H)
+  g.imageSmoothingQuality = 'high'
+  g.drawImage(im, 0, 0, W, H)
+  const d = g.getImageData(0, 0, W, H).data
+  const px = new Uint8Array(W * H)
+  for (let i = 0; i < px.length; i++) px[i] = Math.round(0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2])
+  return px
+}
+const NEGRO = 160
+
+/** El gráfico para la Zebra (^GFA): un bit por punto, negro = 1. */
+function gfa(im, W, H) {
+  const px = grises(im, W, H)
+  const bpr = Math.ceil(W / 8)
+  const bytes = new Uint8Array(bpr * H)
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (px[y * W + x] < NEGRO) bytes[y * bpr + (x >> 3)] |= 0x80 >> (x & 7)
+  return { total: bytes.length, bpr, hex: [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('').toUpperCase() }
+}
+
+/**
+ * Una imagen → la pieza de logo como la guarda el programa: { png, at, gfa203, gfa300 }.
+ * Blanco y negro puro (la impresora térmica no tiene grises), a 3× para que se vea fino.
+ */
+export async function hacerLogo(archivo, lugar = 'centro') {
+  const im = await imagenDe(archivo)
+  const iw = im.naturalWidth
+  const ih = im.naturalHeight
+  if (!iw || !ih) throw new Error('No pude leer esa imagen.')
+  const caja = CAJAS[lugar] ?? CAJAS.centro
+  let w = caja.w
+  let h = Math.round((ih * w) / iw)
+  if (h > LOGO_ALTO) {
+    h = LOGO_ALTO
+    w = Math.max(1, Math.round((iw * h) / ih))
+  }
+  const at = { x: caja.x + Math.round((caja.w - w) / 2), y: LOGO_ARRIBA + Math.round((LOGO_ALTO - h) / 2), w, h }
+  const W3 = w * 3
+  const H3 = h * 3
+  const px = grises(im, W3, H3)
+  const cv = document.createElement('canvas')
+  cv.width = W3
+  cv.height = H3
+  const g = cv.getContext('2d')
+  const out = g.createImageData(W3, H3)
+  for (let i = 0; i < px.length; i++) {
+    const v = px[i] < NEGRO ? 0 : 255
+    out.data.set([v, v, v, 255], i * 4)
+  }
+  g.putImageData(out, 0, 0)
+  return { png: cv.toDataURL('image/png'), at, gfa203: gfa(im, w, h), gfa300: gfa(im, Math.round((w * 300) / 203), Math.round((h * 300) / 203)) }
+}
+
+/** Junta una o dos piezas (centro, o izquierda + derecha) en la opción de logo del set. */
+export function opcionLogo(nombre, piezas) {
+  return { nombre: String(nombre).trim().slice(0, 40), png: piezas.map((p) => p.png), at: piezas.map((p) => p.at), gfa: { 203: piezas.map((p) => p.gfa203), 300: piezas.map((p) => p.gfa300) } }
+}

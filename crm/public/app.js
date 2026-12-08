@@ -59,6 +59,7 @@ ICONOS.fiesta = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 ICONOS.anuncios = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>'
 ICONOS.web = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg>'
 ICONOS.accesos = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>'
+ICONOS.etiquetas = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>'
 ICONOS.mapa = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>'
 ICONOS.contenido = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l15-6v14L3 13z"/><path d="M7 12.5V18a2 2 0 0 0 4 0v-4"/><path d="M21 9v6"/></svg>'
 const CARPETAS_SUGERIDAS = ['Labels', 'Logotipos', 'Diseños', 'Estructuras de label', 'Documentos']
@@ -72,6 +73,7 @@ import * as Vender from './vender.js'
 import * as Mapa from './mapa.js'
 import * as Mesas from './mesas.js'
 import * as Pro from './pro.js'
+import * as Etiquetas from './etiquetas.js'
 
 let D // los datos
 let MUESTRA = false
@@ -510,6 +512,7 @@ function vistasPermitidas() {
   if (veoAnuncios() && semago) v.push('anuncios')
   // El mapa de cada empresa y el contenido para vender (según sus accesos).
   if (tengo('mapa')) v.push('mapa')
+  if (tengo('etiquetas') || tengo('etiquetas_editar')) v.push('etiquetas')
   if (D.piezas && (tengo('contenido') || tengo('vendedoras'))) v.push('contenido')
   // La fiesta de empleados: todos los usuarios del centro ven quién confirmó.
   v.push('fiesta')
@@ -519,7 +522,7 @@ function vistasPermitidas() {
 
 // -- marco -------------------------------------------------------------------
 
-const NOMBRES_VISTA = { accesos: 'Accesos', mapa: 'Mapa', contenido: 'Contenido', tareas: 'Tareas', parrilla: 'Parrilla', biblioteca: 'Biblioteca', catalogos: 'Catálogos', leads: 'Leads', web: 'WEBSITE LEADS', anuncios: 'Anuncios', fiesta: 'Fiesta', usuarios: 'Usuarios', bitacora: 'Bitácora' }
+const NOMBRES_VISTA = { accesos: 'Accesos', etiquetas: 'Etiquetas', mapa: 'Mapa', contenido: 'Contenido', tareas: 'Tareas', parrilla: 'Parrilla', biblioteca: 'Biblioteca', catalogos: 'Catálogos', leads: 'Leads', web: 'WEBSITE LEADS', anuncios: 'Anuncios', fiesta: 'Fiesta', usuarios: 'Usuarios', bitacora: 'Bitácora' }
 const ROLES = { admin: 'Administrador', equipo: 'Equipo', cliente: 'Cliente', vendedora: 'Vendedora' }
 
 function pintar() {
@@ -538,7 +541,7 @@ function pintar() {
       </div>
       <nav class="pestanas">
         ${vistasPermitidas()
-          .filter((v) => v !== 'mapa' || S.vista === 'mapa')
+          .filter((v) => !['mapa', 'etiquetas'].includes(v) || S.vista === v)
           .map((v) => `<button class="pestana ${S.vista === v ? 'activa' : ''}" data-vista="${v}">${ICONOS[v]}${NOMBRES_VISTA[v]}${v === 'web' && webNuevos() ? `<span class="pestana-num">${webNuevos()}</span>` : ''}</button>`)
           .join('')}
       </nav>
@@ -619,7 +622,7 @@ function barraMovil() {
 /** "Más": lo que se usa poco, ordenado como Ajustes del iPhone. */
 function vistaMas() {
   const enMas = vistasPermitidas().filter((v) => !pestanasMovil().includes(v))
-  const ICO = { accesos: ['🔓', '#e8eefc'], mapa: ['🗺️', '#e7f4ec'], contenido: ['📣', '#fbf1e0'], biblioteca: ['📁', '#e8eefc'], catalogos: ['📘', '#fbf1e0'], web: ['🌐', '#e7f4ec'], fiesta: ['🎉', '#fbe9e1'], leads: ['📞', '#e8eefc'], anuncios: ['📈', '#efe9fb'], parrilla: ['📅', '#efe9fb'], tareas: ['✅', '#e7f4ec'], usuarios: ['👥', '#efefec'], bitacora: ['📜', '#efefec'] }
+  const ICO = { etiquetas: ['🏷️', '#fbf1e0'], accesos: ['🔓', '#e8eefc'], mapa: ['🗺️', '#e7f4ec'], contenido: ['📣', '#fbf1e0'], biblioteca: ['📁', '#e8eefc'], catalogos: ['📘', '#fbf1e0'], web: ['🌐', '#e7f4ec'], fiesta: ['🎉', '#fbe9e1'], leads: ['📞', '#e8eefc'], anuncios: ['📈', '#efe9fb'], parrilla: ['📅', '#efe9fb'], tareas: ['✅', '#e7f4ec'], usuarios: ['👥', '#efefec'], bitacora: ['📜', '#efefec'] }
   const fila = (attrs, ico, fondo, texto, extra = '') => `<button class="m-fila-l" ${attrs}><span class="m-ic" style="background:${fondo}">${ico}</span><span class="m-txt">${texto}</span>${extra}<span class="m-flecha">›</span></button>`
   return `
     <div class="m-perfil"><span class="m-av grande">${h(primerNombre(S.yo.nombre).slice(0, 1).toUpperCase())}</span><div><b>${h(S.yo.nombre)}</b><span>${ROLES[S.yo.rol]} · ${esVendedora() ? 'El Abuelito INC' : 'Mi Semago · Abuelito'}</span></div></div>
@@ -662,6 +665,7 @@ function pintarVista() {
   const v = {
     accesos: vistaAccesos,
     mapa: Mapa.vista,
+    etiquetas: Etiquetas.vista,
     contenido: Vender.vista,
     tareas: vistaTareas,
     parrilla: vistaParrilla,
@@ -677,6 +681,7 @@ function pintarVista() {
   }[S.vista]
   el.innerHTML = v ? v() : ''
   if (S.vista === 'mapa') Mapa.despues()
+  if (S.vista === 'etiquetas') Etiquetas.despues()
   if (S.vista === 'contenido') {
     Vender.despues()
     Vender.engancharPedir()
@@ -699,12 +704,12 @@ const ACCESOS = [
   { k: 'mapa', marca: 'abuelito', ico: '🗺️', titulo: 'Mapa El Abuelito INC', sub: 'Dónde están sus clientes y prospectos', vista: 'mapa', mapaMarca: 'abuelito' },
   { k: 'webs', marca: 'abuelito', ico: '🌐', titulo: 'Website El Abuelito', enlace: 'web_abuelito' },
   { k: 'inv_semago', marca: 'mi-semago', ico: '📦', titulo: 'Inventario Mi Semago', sub: 'Recepciones, existencias por lote y correcciones', pase: 'inventario' },
-  { k: 'etiquetas', marca: 'mi-semago', ico: '🏷️', titulo: 'Etiquetas Zebra', sub: 'El programa de etiquetas 4×4 (lo cuida Ana Sofi)', enlace: 'etiquetas' },
+  { k: 'etiquetas', o: 'etiquetas_editar', marca: 'mi-semago', ico: '🏷️', titulo: 'Etiquetas Zebra', sub: 'Todas las etiquetas, por empresa (las cuida Ana Sofi)', vista: 'etiquetas' },
   { k: 'mapa', marca: 'mi-semago', ico: '🗺️', titulo: 'Mapa Mi Semago', sub: 'Clientes, distribuidores y leads por estado', vista: 'mapa', mapaMarca: 'mi-semago' },
   { k: 'webs', marca: 'mi-semago', ico: '🌐', titulo: 'Website Mi Semago', enlace: 'web_semago' },
   { k: 'contenido', o: 'vendedoras', marca: '', ico: '📣', titulo: 'Contenido para vender', sub: 'El material de las vendedoras y quién lo usa', vista: 'contenido' },
 ]
-const NOMBRE_ACCESO = { mesas: 'Fiesta: acomodar las mesas (mover gente, nombrar mesas)', fiesta_editar: 'Fiesta: corregir invitados (nombre, teléfono y empresa)', fiesta_agregar: 'Fiesta: agregar invitados y empresas', abuelito_go: 'Abuelito GO', inv_abuelito: 'Inventario El Abuelito', inv_semago: 'Inventario Mi Semago', etiquetas: 'Etiquetas Zebra', mapa: 'Mapa', webs: 'Websites', contenido: 'Contenido para vender (subir y ver)', vendedoras: 'Vendedoras: ranking e historial' }
+const NOMBRE_ACCESO = { etiquetas_editar: 'Etiquetas Zebra: agregar y cambiar', mesas: 'Fiesta: acomodar las mesas (mover gente, nombrar mesas)', fiesta_editar: 'Fiesta: corregir invitados (nombre, teléfono y empresa)', fiesta_agregar: 'Fiesta: agregar invitados y empresas', abuelito_go: 'Abuelito GO', inv_abuelito: 'Inventario El Abuelito', inv_semago: 'Inventario Mi Semago', etiquetas: 'Etiquetas Zebra (ver)', mapa: 'Mapa', webs: 'Websites', contenido: 'Contenido para vender (subir y ver)', vendedoras: 'Vendedoras: ranking e historial' }
 const NOMBRE_ENLACE = { abuelito_go: 'Abuelito GO', inv_semago: 'Inventario Mi Semago', etiquetas: 'Etiquetas Zebra (link de la carpeta o del programa)', web_semago: 'Website Mi Semago', web_abuelito: 'Website El Abuelito' }
 const hostDe = (u) => {
   try {
@@ -3733,6 +3738,7 @@ export async function iniciar(datos, { muestra = false, verComo = false } = {}) 
     textoHoja: (t) => hojaDeTarea(t).titulo,
   })
   Pro.montar(herramientas)
+  Etiquetas.montar({ ...herramientas, puedoEditar: () => !VER_COMO && !S.verComoMuestra && (esAdmin() || tengo('etiquetas_editar')), linkPrograma: () => S.enlaces?.etiquetas || '' })
   Vender.montar(herramientas)
   Mapa.montar(herramientas)
   Mesas.montar(herramientas)

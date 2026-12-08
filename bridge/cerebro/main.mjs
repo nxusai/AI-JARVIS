@@ -6,6 +6,7 @@ import { startConsolaLocal } from '../nucleo/consola-local.mjs'
 import { api } from '../nucleo/telegram.mjs'
 import { iniciarVentas, leerVentas } from '../nucleo/ventas.mjs'
 import { setRemoteFolder } from '../nucleo/etiquetas.mjs'
+import { groupLink, startLabelSync } from '../nucleo/etiquetas-centro.mjs'
 import { ASSETS, DATA, SEAL_KEY, TAG } from '../nucleo/lugar.mjs'
 import { transcribe } from '../nucleo/voz.mjs'
 import { applyData } from './datos.mjs'
@@ -119,6 +120,20 @@ export async function main() {
   if (keys.drive_url && keys.drive_clave) setRemoteFolder(driveWriter({ url: keys.drive_url, clave: keys.drive_clave }))
   else warn('Falta la conexión con Drive (llaves.mjs): las etiquetas imprimen por la línea directa, pero el programa de la Zebra no se actualiza solo.')
 
+  // The labels in the work center: every set there, and what is changed there comes back here.
+  const centro = () => {
+    const u = readJson(join(DATA, 'ultron.json'))
+    return u.url && u.servicio ? { url: u.url, key: u.servicio } : null
+  }
+  if (!centro()) warn('Falta la conexión con el Centro de trabajo (llaves.mjs): las etiquetas no se ven allá.')
+  startLabelSync({
+    centro,
+    aviso: (texto) => {
+      const a = readAnaSofi()
+      if (a?.token && a.grupo) api(a.token, 'sendMessage', { chat_id: a.grupo, text: texto }).catch(() => {})
+    },
+  })
+
   if (readAnaSofi()) {
     state.ias.anasofi = 'prendida'
     beat()
@@ -128,6 +143,7 @@ export async function main() {
       env: claudeEnv,
       ownerId: () => Number(readConfig().dueno) || null,
       elevenKey: () => readKeys().elevenlabs ?? null,
+      labelsLink: () => groupLink(centro),
       transcribe: (bytes) => {
         const key = readKeys().elevenlabs
         return key ? transcribe(key, bytes, 'nota.ogg') : Promise.resolve('')

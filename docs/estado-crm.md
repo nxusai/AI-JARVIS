@@ -117,3 +117,7 @@ El Centro de trabajo es la entrada a todos los sistemas de Mi Semago y El Abueli
 - **Corrección = como nueva:** una tarea con corrección pedida que el equipo no ha tomado va en "Pedidas" (`correccionNueva`, `hojaDeTarea`); el equipo toca "📥 Recibir la corrección y empezar" y pasa a "En proceso".
 - **Entregas numeradas:** `rondasEntrega(t)` agrupa lo subido junto (o para la misma corrección): Entrega 1, 2, 3… La última dice "⭐ La que cuenta" (o "✅ La aprobada"); las anteriores "Historial · ya no cuenta" (atenuadas). Cuadro "La entrega que cuenta" arriba del detalle.
 - **Pro (`public/pro.js`):** buscador universal ⌘K / Ctrl+K / "/" (secciones, tareas, invitados, acciones), atajos (N, 1-9, ?), transiciones entre secciones, esqueleto al cargar, carga en paralelo, jalar para actualizar y deslizar ventanas para cerrar en el celular.
+
+## Etiquetas Zebra (8 dic 2026)
+
+Pestaña "Etiquetas" (tarjeta "🏷️ Etiquetas Zebra" en Accesos): todas las etiquetas de todas las empresas, dibujadas y en orden, se actualiza sola. Acceso `etiquetas` = ver, `etiquetas_editar` = agregar empresas, productos y logos; quitar = solo admin. Link de solo ver para el grupo de Ana Sofi (`/etiquetas/#k=…`). Los datos los llena el cerebro (Mac mini) y lo que se cambia aquí baja solo al programa de la Zebra. Todo el detalle: `docs/etiquetas-en-el-crm.md`. SQL: `crm/supabase/bloque-2026-12-08-etiquetas.sql` (para revisar si ya está: `etiquetas_sets` existe).
