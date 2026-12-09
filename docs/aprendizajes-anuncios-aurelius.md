@@ -95,3 +95,11 @@ Estados: **confirmado** (visto en pantalla o en una página oficial), **pendient
 - 9 dic 2026 (reporte de la extensión, confirmado en ManyChat → Settings → Subscriptions): **ManyChat Free solo permite 25 contactos activos.** Al llegar a 25/25 la automatización se sigue disparando pero ManyChat no envía el mensaje a contactos nuevos, y no deja rastro en Logs. Un anuncio de mensajes llena ese cupo en horas: unas 30 personas escribieron "Quiero postularme" sin recibir respuesta. Regla: nunca montar la respuesta de un anuncio sobre ManyChat Free; usar la respuesta automática de Meta (gratis, sin tope) o un plan de pago, y decirle el tope a Eduardo antes.
 - Pendiente: los datos de entrevista (día, hora, lugar, sueldo, horarios) para la respuesta del chat.
 - Resultados: sin datos todavía.
+
+## 9 dic 2026 — NEX llama a los candidatos del anuncio de vacantes (fuente: trabajo de esta sesión)
+- Los candidatos del formulario se citan por teléfono con un agente de voz aparte en ElevenLabs: "Aurelius · Citas de entrevista" (`agent_5101m9ct0rxyeb9rc5149z26w4t2`). No se tocó ningún agente de NEX ya existente.
+- Se dispara a mano desde El Cerebro → Candidatos → "🤖 NEX llama" (solo el dueño). Nunca corre solo. Máximo 3 intentos por persona, 45 min entre intentos, solo de 9:00 a 20:30.
+- El agente dice que es el asistente virtual de Aurelius y que la llamada se graba. Nunca pregunta edad, aspecto ni datos personales; no promete el puesto.
+- Quien confirma queda en "Entrevista"; quien no puede pero le interesa queda en "Buenos prospectos" con su mejor horario; todo queda anotado en la tarjeta del candidato.
+- Ojo: las llamadas salen del número de Estados Unidos de NEX Ventas (+1 551…). Un número extranjero baja la tasa de contestación y, si devuelven la llamada, contesta NEX Ventas. Pendiente: número mexicano propio para Aurelius.
+- Código: repo aurelius-checador (`api/nex.js`, `js/nex.js`, `nex/agente-prompt.txt`, `supabase/actualizacion-07-nex.sql`). Llave `ELEVENLABS_API_KEY` solo en Vercel.
