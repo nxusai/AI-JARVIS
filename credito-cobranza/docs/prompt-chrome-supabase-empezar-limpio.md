@@ -10,6 +10,6 @@ Objetivo: correr UN archivo SQL en el SQL Editor del proyecto: 19_empezar_en_lim
 3. Da clic en "Run". Si aparece "destructive operation" o "Run and enable RLS", elige la opción que corre la consulta tal cual ("Run this query" o "Run without RLS"). Es esperado: el archivo borra a propósito los datos de ejemplo.
 4. Espera el resultado. Si sale un error, DETENTE, no lo arregles y dame el mensaje exacto.
 
-Al final el mismo archivo muestra una fila de verificación. Dame la fila completa; clientes, creditos, solicitudes, pagos, tesoreria y ejemplo deben salir en 0.
+Al final el mismo archivo muestra una fila de verificación. Dame la fila completa; clientes, creditos, solicitudes, pagos, tesoreria y ejemplo deben salir en 0, y peticiones debe seguir igual que antes.
 No guardes la consulta. Cierra la pestaña de GitHub.
 ```
