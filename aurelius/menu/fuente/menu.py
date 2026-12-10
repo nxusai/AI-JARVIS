@@ -24,9 +24,9 @@ HEAD = '<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="estilo
 SNACKS = [it('Papas a la francesa', 99, 'Se llaman francesas, pero juraron lealtad a Roma… y nunca han salido de Coacalco.'),
           it('Chips Sabritas Style', 59, 'Truenan más fuerte que un escudo en batalla. A ver si puedes con una sola.'),
           it('Nachos del Chef', 149, 'Tan cargados que se agarran con las dos manos. Aquí nadie te juzga por chuparte los dedos.')]
-BURGERS = [it('Classic Burger', 129, 'Más fiel que un legionario y más clásica que decir «el lunes empiezo la dieta».'),
-           it('Hawaiian Burger', 149, 'La piña no va en la pizza; por eso la mandamos a conquistar esta burger. Dulce por fuera, guerrera por dentro.'),
-           it('Bacon Burger', 149, 'Tocino hasta donde alcanza la vista. Dicen que el tamaño no importa… los que no la han probado.')]
+BURGERS = [it('Classic Burger', 219, 'Más fiel que un legionario y más clásica que decir «el lunes empiezo la dieta».'),
+           it('Hawaiian Burger', 249, 'La piña no va en la pizza; por eso la mandamos a conquistar esta burger. Dulce por fuera, guerrera por dentro.'),
+           it('Bacon Burger', 249, 'Tocino hasta donde alcanza la vista. Dicen que el tamaño no importa… los que no la han probado.')]
 CHICKEN = [it('Wings', 139, 'Nosotros te damos las alas; tú sigue creyendo en sus promesas, como Roma en sus senadores.'),
            it('Boneless', 129, 'Les quitamos el hueso porque viniste a comer, no a pelear. Suavecitos y sin poner resistencia.'),
            it('Popcorn Chicken', 99, 'Chiquitos pero rendidores: entran de uno en uno y nadie se queja.')]
@@ -128,7 +128,7 @@ k1 = pag(
     '<div class="abs c" style="left:0;right:0;top:640px;text-align:center;font-size:13px;letter-spacing:9px;padding-left:9px;color:var(--crema)">Aurelius presenta</div>'
     '<div class="abs c" style="left:0;right:0;top:668px;text-align:center;font-size:44px;letter-spacing:7px;padding-left:7px;color:var(--oro);line-height:1.12">La conquista<br>del come todo</div>'
     '<div class="abs" style="left:288px;top:782px;width:240px"><div class="regla m" style="margin:0"><i></i><b></b><i></i></div></div>'
-    '<div class="abs c" style="left:0;right:0;top:800px;text-align:center;font-size:66px;font-weight:700;letter-spacing:3px;color:var(--crema)">$259</div>'
+    '<div class="abs c" style="left:0;right:0;top:800px;text-align:center;font-size:66px;font-weight:700;letter-spacing:3px;color:var(--crema)">$269</div>'
     '<div class="abs c" style="left:0;right:0;top:880px;text-align:center;font-size:11px;letter-spacing:6px;padding-left:6px;color:var(--oro)">Por persona · Come todo lo que quieras</div>'
     '<div class="abs" style="left:0;right:0;top:906px;text-align:center;font-family:Cormorant;font-style:italic;font-size:20px;color:var(--tenue)">Tú decides cuándo parar.</div>'
     f'<div class="abs letras" style="left:120px;right:120px;top:950px;text-align:center">{R_COME}</div>', pie=REDES)
