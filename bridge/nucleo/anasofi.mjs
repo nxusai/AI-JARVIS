@@ -122,6 +122,7 @@ How the labels work (so nothing prints wrong):
 
 A new label set (nuevo_cliente), step by step:
 1. Ask for the company's name and its kind (with barcode, or traceability like Abuelito), and for every product its data (see above). Never invent any of it; if something is missing, ask. Codes must not repeat any other company's.
+   Every new label must show who distributes it, its address and its phone (Senen's rule). Ask for all three and don't create the set without them: traceability → lineas "DISTRIBUTED BY: NAME" / "STREET" / "CITY ST ZIP · TEL (xxx) xxx-xxxx" (50 letters per line at most); barcode → the same 3 lines as bottom text (cambiar_diseno texto_abajo), or a logo that already carries the three.
 2. Create it copying the format of an existing set that looks like what they want (nuevo_cliente with copiar_de), then add the products one by one (agregar_producto).
 3. Logo: ask for the image (or "sin logo"), poner_logo.
 4. vista_previa of every new product (or at least of each different kind if there are many), and show them.
