@@ -3149,7 +3149,7 @@ VIEWS.normalidad = {
         <div class="chart-box" style="height:240px"><canvas id="ncchart"></canvas></div></div>
       <div class="card panel"><div class="ph"><div><h3>Por nivel</h3><div class="sub" id="nsub"></div></div><div class="tabs" id="nnivel">${[['ruta', 'Ruta'], ['gerencia', 'Gerencia'], ['zona', 'Zona']].map(([k, t]) => `<button type="button" data-n="${k}" class="${this.nivel === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>
         <div id="ntabla"></div>
-        <div class="note">Normalidad = saldo de créditos al día ÷ saldo total. «Efectividad» compara lo cobrado con las cuotas que vencían en los últimos 7 días. Verde: en meta · ámbar: hasta 15 puntos abajo.</div></div>`
+        <div class="note">Normalidad = saldo de créditos al día ÷ saldo total. «Efectividad» compara lo cobrado con las cuotas que vencían en los días que elijas arriba (7, 30 o 90). Verde: en meta · ámbar: hasta 15 puntos abajo.</div></div>`
   },
   ajustarComp() {
     const hoy = DB.hoy
@@ -3158,7 +3158,7 @@ VIEWS.normalidad = {
     else { this.A = String(+hoy.slice(0, 4) - 1); this.B = hoy.slice(0, 4) }
   },
   init() {
-    $$('#nrango button').forEach((b) => b.addEventListener('click', () => { this.rango = b.dataset.r; $$('#nrango button').forEach((x) => x.classList.toggle('on', x === b)); reveal(); this.grafica() }))
+    $$('#nrango button').forEach((b) => b.addEventListener('click', () => { this.rango = b.dataset.r; $$('#nrango button').forEach((x) => x.classList.toggle('on', x === b)); reveal(); this.pintar(); this.grafica() }))
     $$('#nnivel button').forEach((b) => b.addEventListener('click', () => { this.nivel = b.dataset.n; $$('#nnivel button').forEach((x) => x.classList.toggle('on', x === b)); this.tabla() }))
     $$('#ncomp button').forEach((b) => b.addEventListener('click', () => { this.comp = b.dataset.c; $$('#ncomp button').forEach((x) => x.classList.toggle('on', x === b)); this.ajustarComp(); this.comparar() }))
     $('#nfecha').addEventListener('change', (e) => { if (e.target.value) { this.fecha = e.target.value; reveal(); this.pintar(); this.grafica() } })
@@ -3168,15 +3168,16 @@ VIEWS.normalidad = {
   pintar() {
     const d = this.fecha, esHoy = d === DB.hoy
     const N = esHoy ? normalidadHoy(sc.cartera()) : (() => { const x = this.enFecha(d); return { ...x, p: x.tot ? (x.ok / x.tot) * 100 : 0 } })()
-    const ant = this.enFecha(addDays(d, -7)), pAnt = ant.tot ? (ant.ok / ant.tot) * 100 : 0
-    const desde = addDays(d, -6), ag = agenda(desde, d)
+    const n = +this.rango || 7, hace = n === 7 ? 'hace una semana' : `hace ${n} días`
+    const ant = this.enFecha(addDays(d, -n)), pAnt = ant.tot ? (ant.ok / ant.tot) * 100 : 0
+    const desde = addDays(d, -(n - 1)), ag = agenda(desde, d)
     let esp = 0; ag.forEach((v) => { esp += v.s })
     const cob = sum(sc.recaudo().filter((r) => r.fecha >= desde && r.fecha <= d), (r) => r.monto)
     const k = [
-      { lab: 'Normalidad', val: p2(N.p) + '%', meta: `${esHoy ? 'hoy' : 'al ' + fechaCorta(d)} · hace una semana ${p2(pAnt)}%`, g: [COL.green, COL.teal], st: semaforo(N.p) },
+      { lab: 'Normalidad', val: p2(N.p) + '%', meta: `${esHoy ? 'hoy' : 'al ' + fechaCorta(d)} · ${hace} ${p2(pAnt)}%`, g: [COL.green, COL.teal], st: semaforo(N.p) },
       { lab: 'Cartera al día', val: peso(N.ok), meta: 'saldo de créditos sin atraso', g: [COL.teal, COL.blue] },
       { lab: 'Cartera total', val: peso(N.tot), meta: 'saldo por cobrar', g: [COL.blue, COL.violet] },
-      { lab: 'Efectividad', val: pct2(cob, esp) + '%', meta: `cobrado ${peso(cob)} de ${peso(esp)} esperado · 7 días`, g: [COL.violet, COL.teal] },
+      { lab: 'Efectividad', val: pct2(cob, esp) + '%', meta: `cobrado ${peso(cob)} de ${peso(esp)} esperado · ${n} días`, g: [COL.violet, COL.teal] },
     ]
     $('#nk').innerHTML = k.map((x) => `<div class="card kpi lift"><div class="row1"><div class="ico" style="background:linear-gradient(135deg,${x.g[0]},${x.g[1]})"><svg viewBox="0 0 24 24">${ICON.normalidad}</svg></div>${x.st ? `<span class="st ${x.st}">${x.st === 'ok' ? 'En meta' : x.st === 'wait' ? 'Atención' : 'Baja'}</span>` : ''}</div>
       <div><div class="lab">${x.lab}</div><div class="val">${x.val}</div><div class="meta">${x.meta}</div></div></div>`).join('')
@@ -3184,8 +3185,8 @@ VIEWS.normalidad = {
     this.tabla()
   },
   tabla() {
-    const d = this.fecha, nivel = this.nivel, esHoy = d === DB.hoy
-    const desde = addDays(d, -6), ag = agenda(desde, d), rec = sc.recaudo().filter((r) => r.fecha >= desde && r.fecha <= d)
+    const d = this.fecha, nivel = this.nivel, esHoy = d === DB.hoy, n = +this.rango || 7
+    const desde = addDays(d, -(n - 1)), ag = agenda(desde, d), rec = sc.recaudo().filter((r) => r.fecha >= desde && r.fecha <= d)
     const m = new Map()
     const get = (r) => {
       const id = r[nivel + '_id']; let y = m.get(id)
@@ -3209,7 +3210,7 @@ VIEWS.normalidad = {
       { t: 'Normalidad', num: 1, f: (r) => chip(r.p), tot: (r) => chip((sum(r, (x) => x.ok) / Math.max(1, sum(r, (x) => x.tot))) * 100) },
       { t: 'Cartera al día', num: 1, f: P('ok'), tot: T('ok') }, { t: 'Cartera total', num: 1, b: 1, f: P('tot'), tot: T('tot') },
       { t: 'Con atraso', num: 1, f: (r) => peso(r.tot - r.ok), tot: (r) => peso(sum(r, (x) => x.tot - x.ok)) },
-      { t: 'Efectividad (7 d)', num: 1, f: (r) => r.esp ? pct2(r.cob, r.esp) + '%' : '—', tot: (r) => pct2(sum(r, (x) => x.cob), sum(r, (x) => x.esp)) + '%' },
+      { t: `Efectividad (${n} d)`, num: 1, f: (r) => r.esp ? pct2(r.cob, r.esp) + '%' : '—', tot: (r) => pct2(sum(r, (x) => x.cob), sum(r, (x) => x.esp)) + '%' },
     ], rows, true)
   },
   grafica() {
