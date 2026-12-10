@@ -1,0 +1,103 @@
+# Etiquetas Zebra en el Centro de trabajo (traspaso al chat del CRM)
+
+Escrito el 8 de diciembre de 2026. Este documento es para el chat del CRM / Centro de trabajo, que sigue el trabajo desde aquí. Lee también `CLAUDE.md`, `docs/estado-crm.md` y `docs/cerebro-cliente.md`.
+
+## Lo que pidió Eduardo
+
+> "Quiero que pongas todos los labels creados, todos todos, en una sola página. Debemos crear una manera de tenerlo todo junto, y cuando se agreguen más que sea ahí mismo, pero todo ordenado, y poder pasarlo al CRM del cliente."
+
+En concreto:
+1. **Una sola página con TODAS las etiquetas** de todas las empresas, ordenadas (por empresa y luego por producto), con su vista de cómo se ven.
+2. **Que se actualice sola**: cuando Ana Sofi o alguien agregue o cambie una etiqueta, aparece ahí mismo, en su lugar, sin hacer nada a mano.
+3. **Que viva en el Centro de trabajo** (el CRM del cliente, `crm/`), detrás de la tarjeta "🏷️ Etiquetas Zebra" que ya existe en Accesos.
+4. **Y también en el cerebro**: todo lo que toque Ana Sofi o las etiquetas va en el núcleo (`bridge/nucleo`), que corre en el Mac mini del cliente.
+
+## Lo que ya existe (no rehacerlo)
+
+**Los datos de las etiquetas** (`bridge/nucleo/etiquetas.mjs`):
+- Un archivo JSON por empresa ("set"). La copia original vive en `bridge/etiquetas/clientes/*.json`: **30 empresas, 214 productos**. Lista con tipo y número de productos al final de este documento.
+- Las de verdad, con los cambios que han hecho los empleados, viven en la carpeta de datos del lugar donde corre Ana Sofi: `<data>/etiquetas/<empresa>.json`, con historial en `<data>/etiquetas/historial/<empresa>/`. Hoy ese lugar es **el cerebro (Mac mini)**. La copia del repo **puede estar vieja**.
+- `listClients()` da todas las empresas en orden (`FIRST` y `LAST` arriba, luego alfabético); `readClient(id)`, `findProduct(code)`, `saveClient(c, {quien, que})` guarda y deja historial (lo usan Ana Sofi y el espejo), `history(id)`, `restore(id, n)`.
+- La empresa `depensa` está retirada (`RETIRED`) y nunca debe volver.
+- Dos tipos de set:
+  - **gs1** (por ejemplo Mi Semago, Diamond Rock): producto con `code, name1, name2, english, pack, upc, days`. Lleva código de barras GS1-128 (GTIN-14 + fecha de venta + lote).
+  - **traza** (por ejemplo Abuelito, Laboratorio): etiqueta de trazabilidad con `code, name1, pack, lineas[], empaque, days`.
+- Por set: `id, nombre, tipo, store, diseno, logos` (PNG en data URL, pueden pesar), `logo_inicial, texto_inicial, sin_logo`.
+
+**El programa de impresión** (`bridge/etiquetas/plantilla.html`, ~42 KB):
+- Una sola página HTML con todas las empresas, que dibuja la etiqueta 4×4 en un canvas: `drawTo`, `layoutGs1`, `layoutTraza`, `svgLabel` (SVG) y `zpl` (para la Zebra).
+- `buildCatalog()` lo arma metiendo todos los sets, y `publish()` lo guarda como `Etiquetas.html` y lo sube a la carpeta de Drive "Etiquetas Mi Semago" (Apps Script `bridge/cerebro/drive-google.gs`).
+- Ahí se escoge **una** empresa y **un** producto a la vez para imprimir. **No existe una vista de todas juntas**: eso es lo nuevo.
+
+**Ana Sofi** (`bridge/nucleo/anasofi.mjs`, herramientas en `labelTools` de `etiquetas.mjs`): en el grupo de Telegram imprime, edita, agrega productos, cambia diseño, pone logos, hace vista previa, publica y regresa versiones.
+
+**Ultron** (`bridge/nucleo/ultron.mjs`): ya tiene "Etiquetas Zebra" en su mapa y ve la actividad de Ana Sofi. Ya se conecta al Supabase del Centro de trabajo con su llave de servicio (`centroUrl` y `centroKey`, que se escriben en el Mac mini con `llaves.mjs`; ver la función `supabase()` en `ultron.mjs`).
+
+**En el Centro de trabajo** (`crm/public/app.js`, alrededor de la línea 702): la tarjeta `etiquetas` en Accesos ("El programa de etiquetas 4×4 (lo cuida Ana Sofi)"), que hoy solo abre un link (`enlaces.etiquetas`). El acceso se da por usuario en Usuarios → 🔓 Accesos (`perfiles.accesos` incluye `etiquetas`).
+
+## Propuesta para construirlo (confirmar con Eduardo antes)
+
+1. **Tabla en el Centro de trabajo** (`crm/supabase/esquema.sql`), por ejemplo `etiquetas_sets`: `id` (el de la empresa), `nombre`, `tipo`, `orden`, `datos` (jsonb, el set completo), `actualizado`, `quien`. Con RLS: la lee quien tenga el acceso `etiquetas`; solo escribe la llave de servicio (el cerebro). Probarla en PGlite como dice `docs/estado-crm.md`.
+2. **El cerebro la llena solo**: cada vez que se guarda un set (`saveClient`) o se publica, el núcleo sube ese set a la tabla con la llave que Ultron ya tiene. Si no hay internet, que lo reintente después y no tumbe a Ana Sofi. Así cualquier etiqueta nueva aparece sola en el CRM.
+3. **Carga inicial**: al arrancar el cerebro (o con una orden), subir todos los sets que tiene. **No subir la copia del repo**: la buena es la del cerebro.
+4. **La página "Etiquetas" en el Centro de trabajo**: todas las empresas en orden, cada una con su cuadrícula de etiquetas dibujadas (reusar el dibujo de `plantilla.html`, idealmente sacándolo a un archivo común para no copiarlo dos veces), con buscador (nombre, código, UPC, empresa), filtro por empresa o tipo, y al dar clic, la etiqueta grande con sus datos. Que se vea bien en celular. La tarjeta "🏷️ Etiquetas Zebra" abre esta página.
+5. **Imprimir y editar se queda con Ana Sofi y el programa de la Zebra** (al menos en esta primera vuelta). La página del CRM es para ver todo junto y ordenado.
+
+Preguntas para Eduardo antes de empezar:
+- ¿Quién la ve? ¿Solo quien tenga el acceso "Etiquetas" (Senen y él), o también otros?
+- ¿Solo ver, o también imprimir desde el CRM más adelante?
+- ¿El orden es por empresa como hoy (Mi Semago y Abuelito primero)?
+
+## Reglas que no hay que romper
+
+- **El núcleo va al cliente**: `bridge/nucleo` y `bridge/cerebro` nunca pueden decir "nexy", "nex", "jarvis", "nxus", "ramos & co" ni "contacto@". Correr `node scripts/nucleo.mjs` antes de subir (debe decir "✅ The core is clean").
+- **Nunca pedir ni pegar llaves en el chat.** La del Centro de trabajo ya está en el Mac mini (`llaves.mjs`).
+- **Antes de mandar datos de etiquetas al cerebro**, sacar el espejo (`node scripts/cerebro.mjs espejo`) para no borrar cambios de los empleados. `datos --etiquetas` lo revisa y se detiene si hay diferencias.
+- **Al terminar**, decirle a Eduardo qué hacer según lo que se tocó (tabla en `CLAUDE.md`): SQL nuevo en Supabase (darle el bloque exacto); `crm/public` se publica solo en Netlify; núcleo: zip + `node scripts/cerebro.mjs enviar mi-semago`.
+
+## Estado del cerebro hoy (8 dic 2026)
+
+**El Mac mini está desconectado desde el 2 de diciembre a las 3:33 AM** (hora del centro de México). Starlink en Paterson funciona (antena y router en línea, plan activo, saldo $0), pero el router tiene 0 dispositivos conectados. Lo más probable es que se reiniciara por una actualización de macOS y se quedara en la pantalla de FileVault esperando la contraseña de "Mi Semago". Eduardo se encarga de que alguien vaya a prenderlo.
+
+Mientras tanto se puede construir y probar todo aquí. Cuando vuelva:
+1. `cd ~/Desktop/nexy && node scripts/cerebro.mjs estado`
+2. `cd ~/Desktop/nexy && node scripts/cerebro.mjs espejo`
+3. Correr el SQL, actualizar NEX con el zip y `node scripts/cerebro.mjs enviar mi-semago`.
+
+Pendiente de ese día: apagar las actualizaciones automáticas de macOS en el Mac mini y revisar que arranque solo tras un corte de luz.
+
+## Las 30 empresas (copia del repo, 8 dic 2026)
+
+| id | Nombre | Tipo | Productos |
+|---|---|---|---|
+| abuelito | Abuelito | traza | 40 |
+| central-americana | Central Americana | traza | 3 |
+| cuatro-hermanos | 4 Hermanos | traza | 3 |
+| delicias-del-rancho | Delicias del Rancho | traza | 5 |
+| diamond-rock | Diamond Rock | gs1 | 12 |
+| don-jose | Don José | traza | 5 |
+| el-gallito | El Gallito | traza | 2 |
+| el-huache | El Huache | traza | 2 |
+| el-viejito | El Viejito | traza | 3 |
+| emis | Emis | traza | 3 |
+| global-garlic | Global Garlic | traza | 1 |
+| gromex | Gromex | traza | 5 |
+| gustoso-food | Gustoso Food | traza | 1 |
+| indura-food | Indura Food | traza | 6 |
+| la-cieba | La Cieba | traza | 7 |
+| la-cima | La Cima | traza | 4 |
+| laboratorio | Laboratorio | traza | 41 |
+| los-compadritos | Los Compadritos | traza | 7 |
+| mi-semago | Mi Semago | gs1 | 20 |
+| oaxaqueno | Oaxaqueño | traza | 3 |
+| otros | Otros | traza | 4 |
+| queso-de-hoja-dom | Queso de Hoja DOM | traza | 1 |
+| quesos-el-ideal | Quesos El Ideal | traza | 7 |
+| quesos-finos | Quesos Finos | traza | 2 |
+| rio-grande | Río Grande | traza | 3 |
+| rio-lindo | Río Lindo | traza | 13 |
+| san-carlos | San Carlos | traza | 4 |
+| sls-distribution | SLS Distribution | traza | 4 |
+| terramar | Terramar | traza | 2 |
+| tonanzin | Tonanzin | traza | 1 |
+| **Total** | | | **214** |

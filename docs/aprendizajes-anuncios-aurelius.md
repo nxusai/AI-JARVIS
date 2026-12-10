@@ -1,0 +1,121 @@
+# Aprendizajes de anuncios: Aurelius (restaurante, Coacalco)
+
+Memoria propia de Aurelius. No mezclar con NXUS ni con otros clientes. Cada aprendizaje lleva fecha y fuente.
+Antes de proponer o montar un anuncio de Aurelius: leer este archivo completo, y `docs/estado-contenido-aurelius.md` (rama `claude/focused-heisenberg-dwhb9y`) para las reglas de marca.
+
+Estados: **confirmado** (visto en pantalla o en una página oficial), **pendiente** (falta comprobar), **recomendación**.
+
+## Datos fijos de la cuenta
+
+| Dato | Valor | Fuente |
+|---|---|---|
+| Cuenta de anuncios | "Eduardo's", ID 736971049130563, en USD, hora del Este (EST). Compartida con otros negocios de Eduardo (53 campañas apagadas) | Extensión, 7 dic 2026 |
+| País de la cuenta | Meta la trata como de Estados Unidos (el país de la categoría especial viene en "United States") | Extensión, 7 dic 2026 |
+| Aviso de la cuenta | "Your ad account performance is limited": falta verificar la cuenta. No bloquea crear anuncios | Extensión, 7 dic 2026 |
+| Página e Instagram | Página "Aurelius" y @aurelius.mx; se eligen dentro del anuncio. No existe una cuenta de anuncios llamada Aurelius | Extensión y Eduardo, 7 dic 2026 |
+| Horario de la página | Mié, jue y dom 1–10 PM; vie y sáb 1 PM–12. No abre lunes ni martes | Extensión, 7 dic 2026 |
+| Otra cuenta | ID 1049212326890799 (personal de Eduardo, sin nombre, "Account info needed"): no usarla | Extensión, 7 dic 2026 |
+
+## Reglas de Meta para anuncios de empleo
+
+| Regla | Estado | Fecha y fuente |
+|---|---|---|
+| La categoría "Employment" es obligatoria para anunciantes con base en Estados Unidos o anuncios hacia Estados Unidos, Canadá y parte de Europa. México no está en la lista, pero esta cuenta es de Estados Unidos: declararla siempre | confirmado | 7 dic 2026, Transparency Center y Business Help Center, leídos con la extensión |
+| Con Employment en esta cuenta: edad mínima fija 18, todos los géneros, **radio mínimo de 15 millas (24 km) y solo en millas**, sin intereses ni exclusiones | confirmado | 7 dic 2026, Ads Manager |
+| **15 millas alrededor de Coacalco = 16.5 a 19.4 millones de personas**: alcanza buena parte de la Ciudad de México. El anuncio NO queda "solo alrededor del restaurante" | confirmado | 8 dic 2026, Ads Manager |
+| Para que no escriba gente de lejos: (a) decir en el texto "vivir en Coacalco o municipios cercanos" y la dirección, (b) preguntar colonia o municipio en el primer mensaje, (c) mover el centro del círculo al norte (Nextlalpan o Jaltenco) para sacar parte de la ciudad | (a) y (b) recomendación; (c) confirmado: con centro en "Nextlalpan, State of Mexico" + 15 mi el público bajó de 16.6–19.5 millones a 8.0–9.4 millones, Coacalco queda dentro y el borde sur llega a Ciudad López Mateos y Ecatepec | 8 dic 2026, Ads Manager |
+| Sueldo: no está prohibido mencionarlo, pero "ofertas de empleos con promesas anticipadas de salario" está en la lista de tácticas engañosas. Usar "Sueldo base + propinas" sin cifra; la cifra se da en el chat | confirmado (la frase); recomendación (cómo usarla) | 7 dic 2026, norma "Prácticas comerciales prohibidas" (actualizada 29 oct 2026) |
+| Está prohibida la oferta que "no contiene información sobre la empresa y las especificaciones del empleo": el texto debe decir empresa, lugar, puesto y qué hace el puesto | confirmado | 7 dic 2026, misma norma |
+| Edad: "¿Tienes 18 años?" está prohibido; "Requisito: ser mayor de 18 años" es referencia breve permitida. Nunca "tú" + un rasgo personal | confirmado | 7 dic 2026, norma de atributos personales |
+| No pedir ni insinuar físico, sexo, edad máxima ni estado civil, ni en texto, ni en imagen, ni con la segmentación. Aplica en todo el mundo (y art. 133 de la Ley Federal del Trabajo). Siempre "meseras y meseros". No usar "buena presentación": decir "uniforme e higiene impecables" | confirmado | 7 dic 2026, norma de prácticas discriminatorias |
+
+## Trampas de Ads Manager (vistas en esta cuenta)
+
+| Trampa | Qué hacer | Fecha |
+|---|---|---|
+| El conjunto trae marcado **"Your business hours"** ("Set a schedule for ads"): el anuncio solo saldría en el horario de la página, y no sale lunes ni martes. Meta lo volvió a marcar solo dos veces | Desmarcarlo y revisarlo otra vez justo antes de publicar | 7 y 8 dic 2026 |
+| "Share up to 20% of your budget with other ad sets" viene marcado en la campaña | Desmarcar ("Turn off budget sharing") | 7 dic 2026 |
+| **Cambiar el destino de mensajes resetea el conjunto**: ubicación vuelve a United States, se borra la fecha de fin, se vuelven a marcar Instagram profile feed, Explore home y Threads, y "Allow limited spending to excluded placements" | Elegir el destino al principio. Después de cualquier cambio de destino, revisar todo el conjunto | 7 dic 2026 |
+| "Crop and expand (Meta AI)" viene marcado en la imagen, y se vuelve a marcar al reemplazar una imagen | Desmarcarlo en cada imagen | 7 y 8 dic 2026 |
+| Con destino Instagram no hay campos Headline ni Description, y el botón es "Send Instagram message" | Es normal; no pedirlos | 8 dic 2026 |
+| Con destino Instagram, Meta sí deja las ubicaciones de Facebook (Feed, Stories, Reels) | Se pueden usar las 6 | 7 dic 2026 |
+| Ya no hay botón "Manual placements": al editar la lista queda en manual | — | 7 dic 2026 |
+| "Coacalco de Berriozábal" solo sale como lugar; la ciudad se llama "Coacalco, State of Mexico" | Buscar así | 7 dic 2026 |
+| Solo había una mejora Advantage+ creative ("Visual touch-ups") | Apagarla | 8 dic 2026 |
+| Abrir "+ Create" y dar "Continue" ya deja un borrador (campaña, conjunto y anuncio) | Si era solo para mirar, quitarlo con "Discard drafts" | 7 dic 2026 |
+| La extensión no puede elegir archivos del Mac, y una subida de Eduardo no entró a la biblioteca (la extensión no la encontró) | Pedirle a la extensión que verifique por tamaño y diseño antes de seguir; Eduardo espera a ver la imagen en la cuadrícula antes de "Save" | 8 dic 2026 |
+| En una campaña ya publicada, los cambios quedan como "Unpublished edits": lo que corre sigue igual hasta dar "Review and publish". En ese modo el editor no tiene "Close": se cierra con la X y luego "Close" | Publicar las ediciones después de revisarlas | 8 dic 2026 |
+| Cambiar solo la ubicación (sin tocar el destino) no reseteó nada del conjunto | — | 8 dic 2026 |
+| La imagen 9:16 muestra el aviso "will be masked on Mobile News Feed" y la 4:5 "will not show up on certain placements…" | Son avisos normales, no bloquean | 8 dic 2026 |
+
+## Bandeja de mensajes de Aurelius (Meta Business Suite)
+
+| Dato | Estado | Fecha y fuente |
+|---|---|---|
+| Antes de mandar un anuncio a mensajes, revisar Inbox → Automations → Manage Automations: había una respuesta instantánea "Auto reply" (menú del come todo de $259) que contestaba a TODO mensaje nuevo, también a los candidatos del anuncio de vacantes | confirmado | 8 dic 2026, captura de Eduardo y extensión |
+| "Auto reply" quedó solo en Messenger (se desmarcó Instagram en "Channel"); después Eduardo pidió apagarla del todo. Las demás no se tocaron: "Leads" (Messenger), dos "Comment to message" de ubicación (Messenger e Instagram), "Away message" (Messenger), "Hours" (Messenger e Instagram; contesta sola preguntas de horario), "Frequently asked questions" (apagada) | confirmado | 8 dic 2026, extensión |
+| "Meta Business Agent" (IA de Meta) está prendido: "AI is on", Audience "Everyone", "Always available", seguimiento a 1 hora. Su pantalla solo muestra Messenger; falta comprobar si contesta en Instagram | pendiente | 8 dic 2026, extensión |
+| ManyChat está conectado al portafolio "AI Ramos Digital Solutions" y a aurelius.mx como app asociada, sin enrutamiento configurado. La extensión no entra a ManyChat si pide iniciar sesión: Eduardo debe entrar antes | confirmado | 8 dic 2026, extensión |
+| La cuenta de ManyChat de Aurelius se llama "AURELIUS \| EL IMPERIO DEL COME TODO": plan **Free**, un solo canal (Instagram @aurelius.mx), sin nada activo (Default Reply en pausa, sin palabras clave). Las otras cuentas de ManyChat de Eduardo son de otros negocios: no usarlas para Aurelius | confirmado | 8 dic 2026, extensión |
+| La extensión no pudo crear una automatización en ManyChat: su propio sistema de permisos bloqueó "Start From Scratch". Para ManyChat, dar a Eduardo los pasos a mano o pedirle que apruebe el permiso | confirmado | 8 dic 2026, extensión |
+| Falta comprobar si el plan Free de ManyChat deja guardar respuestas ("User Input") y usar palabra clave exacta en Instagram | pendiente | 8 dic 2026 |
+| El enlace directo a las automatizaciones redirige a Home: entrar por Inbox → Automations. Al abrir Inbox, Meta abre sola la última conversación y a veces la ventana "Let your agent handle payments" (cerrar con la X) | confirmado | 8 dic 2026, extensión |
+
+## Cómo trabajar con Eduardo en los anuncios de Aurelius
+
+- Decir desde el inicio qué tan grande queda el público y a dónde llega el círculo, antes de armar nada. (El 8 dic no se avisó a tiempo que 15 millas incluía la Ciudad de México.)
+- En los prompts de la extensión, "Aurelius" es la página y el Instagram, no la cuenta de anuncios: la cuenta es la que Eduardo deja abierta ("Eduardo's").
+- Eduardo quiere los mensajes en **Instagram** (@aurelius.mx), no en Messenger.
+- Presupuesto que él propuso para vacantes: $35 USD diarios.
+- Antes de gastar créditos de Higgsfield, decir el costo y esperar su "sí".
+- Las piezas de Aurelius no llevan firma de NXUS AI.
+
+## Creativos
+
+- Uniforme real de meseros (foto de Eduardo, 7 dic 2026): camisa negra con el busto dorado y "AURELIUS" en el pecho, puños con greca dorada, mandil negro cruzado con filo de greca dorada y el busto abajo.
+- Personajes del anuncio de vacantes: un mesero y una mesera en 3D estilo anime, misma edad y mismo uniforme (Higgsfield, job `a3aa3b3d-aff5-413d-bdf5-d29ad277a6da`). El logo oficial se pone encima con las capas de la marca, no con IA.
+- El 7 dic Eduardo pidió poner el logo del busto en el uniforme del anuncio aunque la regla era no revelarlo antes del 11 dic.
+- Archivos y plantillas: `aurelius/contratacion/` (HTML en `fuente/`, se toman con `node tomar.cjs <html> <salida>`).
+
+## Rondas
+
+### R1 · Vacantes de meseras y meseros (dic 2026)
+
+- Campaña "AURELIUS | COACALCO | R1 | Vacantes": Engagement, Employment, México, tope $140.
+- Conjunto "COACALCO | 15mi | Instagram": solo Instagram @aurelius.mx, $35 diarios, hasta el 10 dic 2026 11:59 PM EST, Coacalco + 15 mi, 6 ubicaciones (Facebook e Instagram: Feed, Stories, Reels).
+- Anuncio "COACALCO | A | Meseras y meseros uniforme": imagen 4:5 y 9:16, plantilla "Aurelius Vacantes R1 IG".
+- Publicada por Eduardo el 8 dic 2026, 12:57 AM EST (Coacalco + 15 mi y primer texto).
+- Ajuste del 8 dic 2026, en borrador hasta que Eduardo lo publique: centro en Nextlalpan + 15 mi; texto con "El trabajo es presencial en Plaza Allende, Coacalco" y "vivir en Coacalco o municipios cercanos"; bienvenida que pregunta colonia o municipio. El conjunto conserva el nombre "COACALCO | 15mi | Instagram".
+- 8 dic 2026 (reporte de la extensión): el ajuste de Nextlalpan + 15 mi y el texto nuevo ya están publicados; la campaña dice "Preparing" y lleva $3.31 gastados. Audiencia estimada 8.0–9.4 M.
+- 8 dic 2026: respuesta automática en ManyChat (Free) "Aurelius | Vacantes R1 | Respuesta", LIVE en Instagram @aurelius.mx. Disparador: "Message is" = `Quiero postularme` (el texto exacto del botón de la plantilla; no cambiarle ni una letra). Un solo mensaje que pide nombre, si es mayor de 18, municipio y colonia, experiencia, disponibilidad y teléfono. En Free no hay "Data Collection", ni disparador de anuncios de Instagram, ni IA: las respuestas llegan como chat normal y alguien las lee.
+- 8 dic 2026: saludo nuevo de la plantilla ("Toca el botón de abajo…") guardado en borrador, sin publicar. La ventana de la plantilla solo tiene "Save" y se cierra sola.
+- 8 dic 2026: El Cerebro de Aurelius (repo `nxusai/aurelius-checador`) ya tiene "Ads" (campañas, resultados por día, aprendizajes) y "Candidatos" (formulario público https://aurelius-checador.vercel.app/vacantes; lista para llamar en orden de llegada, con historia de llamadas y entrevistas). No se pide edad exacta, sexo ni foto.
+- 8 dic 2026: el mensaje de ManyChat ahora manda el enlace del formulario en vez de pedir los datos por chat. Antes del cambio se había enviado a 5 personas (100 % entregados, 60 % abiertos, dato de ManyChat). En una automatización ya LIVE el botón para publicar cambios dice "Update".
+- En Supabase, al correr un SQL que crea tablas sale "Potential issues detected": se elige "Run and enable RLS". Si da "Unable to reach the server", se vuelve a correr (los archivos se pueden correr más de una vez).
+- 9 dic 2026 (reporte de la extensión, confirmado en ManyChat → Settings → Subscriptions): **ManyChat Free solo permite 25 contactos activos.** Al llegar a 25/25 la automatización se sigue disparando pero ManyChat no envía el mensaje a contactos nuevos, y no deja rastro en Logs. Un anuncio de mensajes llena ese cupo en horas: unas 30 personas escribieron "Quiero postularme" sin recibir respuesta. Regla: nunca montar la respuesta de un anuncio sobre ManyChat Free; usar la respuesta automática de Meta (gratis, sin tope) o un plan de pago, y decirle el tope a Eduardo antes.
+- Pendiente: los datos de entrevista (día, hora, lugar, sueldo, horarios) para la respuesta del chat.
+- Resultados: sin datos todavía.
+
+## 9 dic 2026 — NEX llama a los candidatos del anuncio de vacantes (fuente: trabajo de esta sesión)
+- Los candidatos del formulario se citan por teléfono con un agente de voz aparte en ElevenLabs: "Aurelius · Citas de entrevista" (`agent_5101m9ct0rxyeb9rc5149z26w4t2`). No se tocó ningún agente de NEX ya existente.
+- Se dispara a mano desde El Cerebro → Candidatos → "🤖 NEX llama" (solo el dueño). Nunca corre solo. Máximo 3 intentos por persona, 45 min entre intentos, solo de 9:00 a 20:30.
+- El agente dice que es el asistente virtual de Aurelius y que la llamada se graba. Nunca pregunta edad, aspecto ni datos personales; no promete el puesto.
+- Quien confirma queda en "Entrevista"; quien no puede pero le interesa queda en "Buenos prospectos" con su mejor horario; todo queda anotado en la tarjeta del candidato.
+- Ojo: las llamadas salen del número de Estados Unidos de NEX Ventas (+1 551…). Un número extranjero baja la tasa de contestación y, si devuelven la llamada, contesta NEX Ventas. Pendiente: número mexicano propio para Aurelius.
+- Código: repo aurelius-checador (`api/nex.js`, `js/nex.js`, `nex/agente-prompt.txt`, `supabase/actualizacion-07-nex.sql`). Llave `ELEVENLABS_API_KEY` solo en Vercel.
+- 9 dic 2026 (madrugada): Eduardo pidió que fuera automático. Quedó así: el día de la entrevista, el reloj de la base (pg_cron cada 5 min) avisa a la función de Vercel a las 9 am, 12 pm, 4 pm y 6 pm; hasta 3 intentos por tanda (8 min entre uno y otro); deja de marcar en cuanto la persona contesta (confirma, no le interesa, o queda como buen prospecto con su disponibilidad). Se prende por vacante con la casilla "Que NEX llame solo el día de la entrevista". SQL: `supabase/actualizacion-08-nex-auto.sql`.
+- El agente se probó con conversaciones simuladas de ElevenLabs (confirma con interrupciones, no puede pero le interesa, ya no le interesa): las tres pasaron. La voz por teléfono real no se probó antes de la primera tanda.
+- ElevenLabs quitó `simulate-conversation` el 31 oct 2026: ahora se prueba con `POST /v1/convai/agent-testing/create` (type simulation) y `POST /v1/convai/agents/{id}/run-tests`.
+- 10 dic 2026: pieza de vacantes de cocina ("COCINERAS Y COCINEROS"), mismo estilo que la de meseros. Personajes: cocinero y cocinera 3D, filipina negra con greca dorada en puños, mandil y cofia negros (Higgsfield, job `9125db15-db7e-4efa-9dcb-398f5f8a91c2`, usando de referencia el job de meseros; salió bien al primer intento, 2 créditos). Archivos: `aurelius/contratacion/Aurelius-Vacante-Cocina-4x5.jpg` y `-9x16.jpg`. La línea de oferta quedó "TRABAJO EN COCINA · MAYORES DE 18 AÑOS" porque Eduardo no ha dicho sueldo ni si hay propinas: no inventarlo.
+- 10 dic 2026 (corrección de Eduardo): la pieza de cocina con los dos personajes posando igual que la de meseros no le gustó ("lo hiciste igual, no te lo tomes tan literal"). Para cada puesto nuevo, cambiar la ESCENA, no solo el uniforme: personajes haciendo el trabajo, con acción. Versión buena: los dos cocinando en la parrilla con fuego (Higgsfield, jobs `af5e8739-2043-457a-b748-158f73a962f1` y alterna `5a65f4ae-ed8e-47ab-8f98-cbf94d0ed3be`, 4 créditos, con el job de cocineros como referencia para conservar caras y uniforme). Archivos: `aurelius/contratacion/Aurelius-Vacante-Cocina-Parrilla-4x5.jpg` y `-9x16.jpg`.
+
+### R2 · Vacantes de cocineras y cocineros (10 dic 2026)
+
+- Pedido de Eduardo (10 dic, madrugada): apagar R1 (ya no quiere más meseros), guardar a todos los de meseros que no quedaron contratados, y repetir el proceso para cocina con $30 USD diarios, cerca del restaurante, entrevista el viernes 11 dic 9:00 am en Moon Coffee 11:11, con currículum vitae impreso.
+- Plan de montaje (lo hace la extensión con su permiso): campaña "AURELIUS | COACALCO | R2 | Cocina", misma receta que R1 (Engagement, Employment, mensajes a Instagram @aurelius.mx, centro en Nextlalpan + 15 mi, 6 ubicaciones), fin el 10 dic 9:30 PM EST (8:30 pm de México) para que a todo el que entre le toque llamada antes de la entrevista. Se reutiliza el botón "Quiero postularme" para que la respuesta de ManyChat siga disparando sin tocarla. Antes de publicar se revisa el plan de ManyChat (el Free se llena con 25 contactos).
+- Las imágenes del anuncio quedaron descargables en https://aurelius-checador.vercel.app/img/ads/vacante-cocina-4x5.jpg y `-9x16.jpg` (la extensión no puede subir archivos: las sube Eduardo).
+- El Cerebro (repo aurelius-checador, actualización 11): Candidatos ahora tiene secciones "Ahora", "Bolsa", "Equipo" y "Vacantes". La **bolsa de talento** guarda a quienes no quedaron contratados, con cómo quedaron (iban a entrevista, interesados, no contestaron…); NEX no les llama mientras estén ahí y se pueden pasar a la contratación en curso. En la ficha, la entrevista (dorado), lo que anotó NEX (azul) y las notas del equipo van separadas.
+- NEX automático ahora es **una llamada cada hora, de 9 am a 8 pm, desde que se prende y hasta la entrevista**, solo a quien no ha contestado; a los nuevos, en cuanto llegan. Recordatorio una hora antes a los confirmados. El guion ya no es solo de meseros: el puesto, lo que hace y lo que se puede decir del pago salen de la vacante (`datosPuesto` en `js/nex.js`). Para cocina no se sabe sueldo ni propinas: NEX dice que se explica en la entrevista.
+- Lección de ElevenLabs (9 dic): cuando nadie contesta, la llamada del lote se queda en "initiated" para siempre aunque el lote termine; hay que cerrarla como no contestada cuando el lote acaba o pasan 20 minutos. Por no hacerlo, la tanda de las 12 del 9 dic solo llamó a 10 personas.
+- Resultado de R1 con NEX, 9 dic (solo cuentas, dato de ElevenLabs y El Cerebro): 289 llamadas de cita y 24 de recordatorio; a las 6:42 pm había 25 personas confirmadas, 3 interesadas que no podían ir, 3 sin decidir y 17 que nunca contestaron. Cuántas llegaron a la entrevista: no se anotó.
+- Al separar el mensaje de NEX en dos partes (día y hora primero, lugar después) dejó de decir que es asistente virtual y que la llamada se graba: hubo que volverlo obligatorio junto al día y la hora. Revisarlo en la transcripción de cada simulación cuando se cambie el guion.
