@@ -340,7 +340,11 @@ function formProducto(id, code = null) {
           traza
             ? `${campo('name1', 'Nombre del producto (la línea grande)', p.name1, 'required maxlength="40" placeholder="QUESILLO ABUELITO"')}
                ${campo('pack', 'Presentación (la banda negra)', p.pack, 'maxlength="40" placeholder="5 LIBRAS"')}
-               <div class="campo"><label>Empresa y dirección (hasta 3 líneas)</label>${[0, 1, 2].map((i) => `<input data-ep-linea="${i}" value="${h((p.lineas ?? [])[i] ?? '')}" maxlength="50" placeholder="${['ABUELITO DISTRIBUTION', '607 MAIN ST', 'PATERSON, NJ'][i]}" style="margin-top:${i ? 6 : 0}px">`).join('')}</div>
+               ${
+                 viejo
+                   ? `<div class="campo"><label>Empresa y dirección (hasta 3 líneas)</label>${[0, 1, 2].map((i) => `<input data-ep-linea="${i}" value="${h((p.lineas ?? [])[i] ?? '')}" maxlength="50" placeholder="${['DISTRIBUTED BY: …', '607 MAIN ST', 'PATERSON, NJ · TEL (973) 555-0123'][i]}" style="margin-top:${i ? 6 : 0}px">`).join('')}</div>`
+                   : camposDistribuidor(s.datos.distribuidor)
+               }
                <div class="dos">
                  <div class="campo"><label for="ep-empaque">Empaque</label><select id="ep-empaque" data-ep="empaque">${['REGULAR', 'VACIO', ''].map((x) => `<option value="${x}" ${(p.empaque ?? '') === x ? 'selected' : ''}>${x || 'Sin empaque'}</option>`).join('')}</select></div>
                  ${campo('days', 'Días de vida (sell by)', p.days, 'type="number" min="1" max="365" required inputmode="numeric"')}
@@ -367,11 +371,12 @@ function formProducto(id, code = null) {
   const leer = () => {
     const v = {}
     document.querySelectorAll('#etq-form [data-ep]').forEach((el) => (v[el.dataset.ep] = el.value))
-    if (traza) v.lineas = [...document.querySelectorAll('#etq-form [data-ep-linea]')].map((el) => el.value)
+    if (traza) v.lineas = viejo ? [...document.querySelectorAll('#etq-form [data-ep-linea]')].map((el) => el.value) : (leerDistribuidor().lineas ?? [])
     return v
   }
   const vistaPrevia = () => {
-    const r = limpiarProducto(leer(), s.tipo)
+    const dist = traza && !viejo ? leerDistribuidor() : {}
+    const r = dist.error ? { error: dist.error } : limpiarProducto(leer(), s.tipo)
     const err = document.getElementById('ep-error')
     const caja = document.getElementById('ep-vista')
     if (!caja) return null
@@ -399,6 +404,12 @@ function formProducto(id, code = null) {
     if (!producto) return c.avisar(document.getElementById('ep-error').textContent || 'Revisa los datos', true)
     const datos = structuredClone(s.datos)
     datos.productos = viejo ? datos.productos.map((x) => (x.code === viejo.code ? producto : x)) : [...datos.productos, producto]
+    // Lo que escribieron queda como el de la empresa para la próxima etiqueta.
+    if (traza && !viejo) {
+      const d = leerDistribuidor()
+      datos.distribuidor = d.distribuidor
+      datos.lineas_base = d.lineas
+    }
     await c.ocupado(e.submitter || document.querySelector('#etq-form button.principal'), async () => {
       try {
         await c.D().guardarEtiquetas(s, datos, viejo ? `cambió ${producto.code} ${producto.name1}` : `agregó ${producto.code} ${producto.name1}`)
@@ -413,6 +424,40 @@ function formProducto(id, code = null) {
   })
 }
 
+// -- "Distributed by", dirección y teléfono (obligatorios en lo nuevo) -----------------
+
+const LINEA_MAX = 50
+const mayus = (v) => String(v ?? '').replace(/\s+/g, ' ').trim().toUpperCase()
+/** El teléfono como se lee en EE. UU.: (973) 555-0123. */
+function telefono(v) {
+  const d = String(v ?? '').replace(/\D/g, '')
+  const n = d.length === 11 && d[0] === '1' ? d.slice(1) : d
+  if (n.length === 10) return `(${n.slice(0, 3)}) ${n.slice(3, 6)}-${n.slice(6)}`
+  return d.length >= 7 && d.length <= 15 ? String(v).replace(/\s+/g, ' ').trim() : ''
+}
+/** Los 4 campos, con lo que ya tenga la empresa. */
+function camposDistribuidor(d = {}) {
+  const f = (k, etiqueta, ph, extra = '') => `<div class="campo"><label for="ed-${k}">${etiqueta}</label><input id="ed-${k}" data-ed="${k}" value="${h(d[k] ?? '')}" required ${extra} placeholder="${ph}"></div>`
+  return `<fieldset class="etq-distribuidor"><legend>Distributed by (sale en la etiqueta)</legend>
+    ${f('nombre', 'Quién lo distribuye', 'QUESOS LA ESPERANZA LLC', 'maxlength="34"')}
+    ${f('direccion', 'Dirección (calle y número)', '123 MAIN ST', 'maxlength="50"')}
+    <div class="dos">${f('ciudad', 'Ciudad, estado y ZIP', 'PATERSON, NJ 07501', 'maxlength="40"')}${f('telefono', 'Teléfono', '(973) 555-0123', 'inputmode="tel" maxlength="20"')}</div>
+  </fieldset>`
+}
+/** Lee los 4 campos: { distribuidor, lineas } o { error }. Tres líneas de 50 letras como máximo. */
+function leerDistribuidor() {
+  const v = (k) => document.getElementById(`ed-${k}`)?.value ?? ''
+  const d = { nombre: mayus(v('nombre')), direccion: mayus(v('direccion')), ciudad: mayus(v('ciudad')), telefono: telefono(v('telefono')) }
+  if (!d.nombre) return { error: 'Falta quién lo distribuye (Distributed by).' }
+  if (!d.direccion) return { error: 'Falta la dirección.' }
+  if (!d.ciudad) return { error: 'Falta la ciudad, estado y ZIP.' }
+  if (!d.telefono) return { error: 'Falta el teléfono (10 números).' }
+  const lineas = [`DISTRIBUTED BY: ${d.nombre}`, d.direccion, `${d.ciudad} · TEL ${d.telefono}`]
+  const larga = lineas.find((l) => l.length > LINEA_MAX)
+  if (larga) return { error: `Esta línea no cabe en la etiqueta, abréviala: “${larga}”` }
+  return { distribuidor: d, lineas }
+}
+
 function formEmpresa() {
   c.abrirVentana(
     'Nueva empresa de etiquetas',
@@ -421,22 +466,36 @@ function formEmpresa() {
       <div class="campo"><label>¿Sus etiquetas llevan código de barras (UPC)?</label>
         <div class="segmento" id="ee-tipo"><button type="button" class="on" data-ee-tipo="traza">No · trazabilidad</button><button type="button" data-ee-tipo="gs1">Sí · código de barras GS1</button></div>
         <span class="ayuda" id="ee-explica">Etiqueta con el nombre grande, la presentación, a quién va y su dirección, lote y sell by.</span></div>
-      <div id="ee-traza" class="campo"><label>Empresa y dirección (salen en todas sus etiquetas; luego se pueden cambiar por producto)</label>
-        ${[0, 1, 2].map((i) => `<input data-ee-linea="${i}" maxlength="50" placeholder="${['QUESOS LA ESPERANZA', '123 MAIN ST', 'PATERSON, NJ'][i]}" style="margin-top:${i ? 6 : 0}px">`).join('')}</div>
-      <div id="ee-gs1" class="campo" hidden><label>Texto abajo de la etiqueta (opcional, hasta 3 líneas; el logo se lo mandas a Ana Sofi)</label>
-        ${[0, 1, 2].map((i) => `<input data-ee-texto="${i}" maxlength="60" placeholder="${['DISTRIBUTED BY …', 'ADDRESS', 'CITY, STATE'][i]}" style="margin-top:${i ? 6 : 0}px">`).join('')}</div>
+      ${camposDistribuidor()}
+      <p class="error" id="ee-error" hidden></p>
+      <div class="etq-ee-vista"><div class="etiqueta">Así va a salir</div><div id="ee-vista" class="etq-grande"></div></div>
       <button class="btn principal grande" style="width:100%" data-ocupado="Creando…">Crear y agregar su primera etiqueta</button>
     </form>`,
     { chica: true },
   )
   let tipo = 'traza'
+  // La vista previa con un producto de ejemplo y lo que lleven escrito.
+  const vistaEmpresa = () => {
+    const r = leerDistribuidor()
+    const err = document.getElementById('ee-error')
+    const algo = ['nombre', 'direccion', 'ciudad', 'telefono'].some((k) => document.getElementById(`ed-${k}`)?.value.trim())
+    err.hidden = !(r.error && algo)
+    err.textContent = r.error ?? ''
+    const lineas = r.lineas ?? ['DISTRIBUTED BY: …', '…', '… · TEL …']
+    const ej = tipo === 'traza'
+      ? { datos: { tipo, sin_logo: true }, p: { code: 'X1', name1: 'PRODUCTO', pack: '5 LIBRAS', lineas, empaque: 'REGULAR', days: 30 } }
+      : { datos: { tipo, logo_inicial: 'texto', texto_inicial: { b1: lineas[0], b2: lineas[1], b3: lineas[2] }, logos: {} }, p: { code: 'X1', brand: '', name1: 'PRODUCTO', name2: '', english: 'Product', pack: '12 / 12 OZ', upc: '000000000000', days: 30 } }
+    document.getElementById('ee-vista').innerHTML = svgEtiqueta(ej.datos, ej.p) ?? ''
+    return r
+  }
+  document.getElementById('etq-empresa').addEventListener('input', vistaEmpresa)
+  vistaEmpresa()
   document.getElementById('ee-tipo').addEventListener('click', (e) => {
     const b = e.target.closest('[data-ee-tipo]')
     if (!b) return
     tipo = b.dataset.eeTipo
     document.querySelectorAll('#ee-tipo button').forEach((x) => x.classList.toggle('on', x === b))
-    document.getElementById('ee-traza').hidden = tipo !== 'traza'
-    document.getElementById('ee-gs1').hidden = tipo !== 'gs1'
+    vistaEmpresa()
     document.getElementById('ee-explica').textContent = tipo === 'gs1' ? 'Etiqueta de caja con código de barras GS1-128 (UPC + sell by + lote), nombre en español e inglés, presentación, ITEM y UPC.' : 'Etiqueta con el nombre grande, la presentación, a quién va y su dirección, lote y sell by.'
   })
   document.getElementById('etq-empresa').addEventListener('submit', async (e) => {
@@ -446,12 +505,13 @@ function formEmpresa() {
     if (id.length < 2) return c.avisar('Escribe el nombre de la empresa', true)
     if (id === 'depensa') return c.avisar('Esa empresa está retirada de las etiquetas', true)
     if (setDe(id) || E.sets.some((s) => sinAcentos(s.nombre) === sinAcentos(nombre))) return c.avisar(`Ya existe “${setDe(id)?.nombre ?? nombre}”. Agrégale productos ahí.`, true)
-    const lineas = [...document.querySelectorAll('[data-ee-linea]')].map((x) => x.value.replace(/\s+/g, ' ').trim().toUpperCase()).filter(Boolean)
-    const textos = [...document.querySelectorAll('[data-ee-texto]')].map((x) => x.value.replace(/\s+/g, ' ').trim())
+    const r = vistaEmpresa()
+    if (r.error) return c.avisar(r.error, true)
+    const { distribuidor, lineas } = r
     const datos =
       tipo === 'traza'
-        ? { id, nombre, tipo, store: `et-${id}`, diseno: {}, logos: {}, logo_inicial: 'none', texto_inicial: {}, sin_logo: true, lineas_base: lineas, productos: [] }
-        : { id, nombre, tipo, store: `et-${id}`, diseno: {}, logos: {}, logo_inicial: textos.some(Boolean) ? 'texto' : 'none', texto_inicial: { b1: textos[0], b2: textos[1], b3: textos[2] }, sin_logo: false, productos: [] }
+        ? { id, nombre, tipo, store: `et-${id}`, diseno: {}, logos: {}, logo_inicial: 'none', texto_inicial: {}, sin_logo: true, distribuidor, lineas_base: lineas, productos: [] }
+        : { id, nombre, tipo, store: `et-${id}`, diseno: {}, logos: {}, logo_inicial: 'texto', texto_inicial: { b1: lineas[0], b2: lineas[1], b3: lineas[2] }, sin_logo: false, distribuidor, productos: [] }
     await c.ocupado(e.submitter, async () => {
       try {
         await c.D().guardarEtiquetas(null, datos, `creó la empresa ${nombre}`)
@@ -500,6 +560,7 @@ function formLogo(id) {
         <label class="casilla"><input type="checkbox" id="lg-defecto" checked> Que salga por defecto en las etiquetas de ${h(s.nombre)}</label>
         <p class="error" id="lg-error" hidden></p>
         <button class="btn principal grande" style="width:100%" data-ocupado="Guardando…">Guardar logo</button>
+        <p class="ayuda"><b>Ojo:</b> el logo va en lugar del texto de abajo (Distributed by, dirección y teléfono). Usa un logo que ya los traiga, como el de Triangle Quality Foods, o déjalo con el texto.</p>
         <p class="ayuda">Sale en blanco y negro, como lo imprime la Zebra. Mejor un logo con fondo blanco o transparente. También se lo puedes mandar a Ana Sofi en el grupo.</p>
       </div>
       <div class="etq-form-vista"><div class="etiqueta">Así va a salir</div><div id="lg-vista" class="etq-grande"></div></div>

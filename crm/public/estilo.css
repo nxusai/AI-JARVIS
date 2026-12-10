@@ -1693,3 +1693,10 @@ kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; 
 .etq-ok { color: #1f6b3a; font-weight: 600; }
 .etq-imprimir-campos input, .etq-imprimir-campos select { width: 100%; min-width: 0; box-sizing: border-box; }
 .etq-imprimir-campos label:has(select) { flex: 2 1 180px; }
+
+/* Etiquetas: Distributed by (obligatorio en lo nuevo) */
+.etq-distribuidor { border: 1px solid var(--borde, #ddd); border-radius: 10px; padding: 10px 12px 2px; margin: 0 0 12px; min-width: 0; }
+.etq-distribuidor legend { font-weight: 600; padding: 0 6px; }
+.etq-distribuidor input { width: 100%; min-width: 0; }
+.etq-ee-vista { margin: 8px 0 14px; }
+.etq-ee-vista svg { width: 100%; height: auto; }

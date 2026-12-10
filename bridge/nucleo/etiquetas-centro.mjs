@@ -128,14 +128,18 @@ export function fromCenter(row, local) {
   }
   const lineas_base = Array.isArray(d.lineas_base) ? d.lineas_base.map((l) => t(l, 50)).filter(Boolean).slice(0, 3) : null
   const nombre = t(d.nombre ?? row.nombre, 40)
+  // Distributed by, address and phone (required for new labels in the work center).
+  const dv = d.distribuidor && typeof d.distribuidor === 'object' ? d.distribuidor : null
+  const distribuidor = dv ? { nombre: t(dv.nombre, 40), direccion: t(dv.direccion, 50), ciudad: t(dv.ciudad, 40), telefono: t(dv.telefono, 20) } : null
+  const extra = { ...(lineas_base ? { lineas_base } : {}), ...(distribuidor ? { distribuidor } : {}) }
   const pick = (logos, now) => (d.logo_inicial === 'none' || d.logo_inicial === 'texto' || logos[d.logo_inicial] ? d.logo_inicial : logos[now] || now === 'texto' ? now : (Object.keys(logos)[0] ?? 'none'))
   if (local) {
     const logos = local.sin_logo ? (local.logos ?? {}) : mergeLogos(d.logos, local.logos, tipo, dejados)
     const logo_inicial = local.sin_logo || tipo === 'traza' ? local.logo_inicial : pick(logos, local.logo_inicial)
-    return { set: { ...local, nombre: nombre || local.nombre, productos, logos, logo_inicial, ...(lineas_base ? { lineas_base } : {}) }, dejados }
+    return { set: { ...local, nombre: nombre || local.nombre, productos, logos, logo_inicial, ...extra }, dejados }
   }
   const base = listClients().find((c) => c.tipo === tipo)
-  const textos = ['b1', 'b2', 'b3'].map((k) => t(d.texto_inicial?.[k], 40))
+  const textos = ['b1', 'b2', 'b3'].map((k) => t(d.texto_inicial?.[k], 50))
   const conTexto = tipo === 'gs1' && textos.some(Boolean)
   const set = {
     id: row.id,
@@ -147,7 +151,7 @@ export function fromCenter(row, local) {
     logo_inicial: conTexto ? 'texto' : 'none',
     texto_inicial: conTexto ? { b1: textos[0], b2: textos[1], b3: textos[2] } : {},
     sin_logo: tipo === 'traza',
-    ...(lineas_base ? { lineas_base } : {}),
+    ...extra,
     productos,
   }
   if (tipo === 'gs1') {
