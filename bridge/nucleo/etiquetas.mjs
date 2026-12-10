@@ -181,6 +181,10 @@ export function findProduct(code) {
   return null
 }
 
+// Who hears of each save (the work center's copy): they must never stop a save.
+const onSave = []
+export const onLabelSave = (fn) => onSave.push(fn)
+
 /** Save a label set, keeping the one before it. */
 export function saveClient(c, { quien = 'alguien', que = '' } = {}) {
   mkdirSync(LABELS_DIR, { recursive: true })
@@ -195,6 +199,13 @@ export function saveClient(c, { quien = 'alguien', que = '' } = {}) {
     for (const old of all.slice(0, -KEEP_VERSIONS)) rmSync(join(dir, old), { force: true })
   }
   writeFileSync(file, JSON.stringify(c, null, 1))
+  for (const fn of onSave) {
+    try {
+      fn(c, { quien, que })
+    } catch {
+      // the copy catches up on its next round
+    }
+  }
 }
 
 /** The versions of a label set, newest first: what each change was, and by whom. */
@@ -582,7 +593,7 @@ const PRODUCT_FIELDS = {
  * The only things Ana Sofi can do: the label sets. `files()` gives the images
  * sent in the group (id → path); `post` and `postFile` write in the group.
  */
-export function labelTools({ who, files, post, postPhoto, postFile }) {
+export function labelTools({ who, files, post, postPhoto, postFile, labelsLink = null }) {
   const ok = (text) => ({ content: [{ type: 'text', text }] })
   const refuse = (text) => ({ isError: true, content: [{ type: 'text', text }] })
   const get = (cliente) => readClient(cliente) ?? null
@@ -822,6 +833,20 @@ export function labelTools({ who, files, post, postPhoto, postFile }) {
           if (!get(cliente)) return unknown(cliente)
           const r = restore(cliente, n, who())
           return r ? ok(`Back as it was before change ${n}. Show it and publish it if it is right.`) : refuse(`There is no change ${n}.`)
+        },
+      ),
+      tool(
+        'link_etiquetas',
+        "The link to the page with every label of every company, drawn and in order (view only, always up to date; it opens on a phone too). Give it when someone in the group asks to see all the labels, look one up, or for the link.",
+        {},
+        async () => {
+          if (!labelsLink) return refuse('That page is not set up here yet. Say so plainly and offer a preview of the label they need instead.')
+          try {
+            const link = await labelsLink()
+            return link ? ok(`The link: ${link}\nGive it in the group as it is. It is only to look (printing stays with you and the program).`) : refuse('The page has no link yet: the administrator opens it once in the work center. Say so plainly.')
+          } catch (err) {
+            return refuse(`Could not get the link now (${err.message}). Say it plainly and try again later.`)
+          }
         },
       ),
       tool(

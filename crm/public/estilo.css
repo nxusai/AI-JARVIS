@@ -1620,3 +1620,76 @@ kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; 
 .jalar.girando span { animation: giro .7s linear infinite; }
 @keyframes giro { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .esq { animation: none; } .bus-caja, #buscador { animation: none; } }
+
+/* ===========================================================================
+   🏷️ Etiquetas Zebra (8 dic 2026): todas las etiquetas, por empresa
+   =========================================================================== */
+.etq-barra { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 6px 0 10px; }
+.etq-barra input[type=search] { flex: 1 1 280px; }
+.etq-fecha { display: inline-flex; gap: 6px; align-items: center; font: 600 13px var(--display); color: #44403c; }
+.etq-fecha input { width: auto; }
+.etq-indice { display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 10px; scrollbar-width: thin; position: sticky; top: 0; z-index: 5; }
+.etq-indice a { flex: none; text-decoration: none; color: #1c1917; font: 600 13px var(--display); padding: 6px 12px; border-radius: 999px; background: rgba(255, 255, 255, .82); border: 1px solid rgba(255, 255, 255, .95); box-shadow: 0 2px 8px rgba(20, 16, 40, .08); }
+.etq-indice a small { color: #a8a29e; margin-left: 2px; }
+.etq-indice a:hover { background: #fff; }
+.etq-empresa { margin: 18px 0 8px; scroll-margin-top: 70px; }
+.etq-empresa > header { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid rgba(28, 25, 23, .1); }
+.etq-empresa h3 { display: inline; margin: 0 10px 0 0; font-size: 21px; }
+.etq-empresa header .ayuda { display: block; margin-top: 4px; }
+.chip.etq-gs1 { background: rgba(37, 99, 235, .13); color: #1d4ed8; }
+.chip.etq-traza { background: rgba(217, 119, 6, .14); color: #b45309; }
+.etq-rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 12px; }
+.etq-carta { display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 8px 8px 10px; border-radius: 16px; cursor: pointer; color: #1c1917;
+  background: rgba(255, 255, 255, .86); border: 1px solid rgba(255, 255, 255, .95); box-shadow: 0 6px 18px rgba(20, 16, 40, .1); transition: transform .12s, box-shadow .12s; }
+.etq-carta:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(20, 16, 40, .16); }
+.etq-dibujo { aspect-ratio: 1; border-radius: 8px; overflow: hidden; background: #f5f5f4; box-shadow: inset 0 0 0 1px rgba(28, 25, 23, .1); display: grid; place-items: center; }
+.etq-dibujo svg, .etq-grande svg { width: 100%; height: 100%; display: block; }
+.etq-carta b { font: 700 13px var(--display); line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.etq-carta small { color: #78716c; font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.etq-falta { color: #b91c1c; font: 600 12px var(--display); }
+.etq-detalle { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.etq-grande { aspect-ratio: 1; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px rgba(28, 25, 23, .15), 0 10px 30px rgba(20, 16, 40, .15); background: #fff; }
+.etq-grande.borrador { opacity: .55; }
+.etq-tabla { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 14px; }
+.etq-tabla th { text-align: left; color: #78716c; font-weight: 600; padding: 5px 10px 5px 0; vertical-align: top; white-space: nowrap; }
+.etq-tabla td { padding: 5px 0; overflow-wrap: anywhere; }
+.etq-form { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 18px; align-items: start; }
+.etq-form-vista { position: sticky; top: 0; }
+.etq-form .etiqueta { margin: 0 0 6px; }
+.etq-link { display: flex; gap: 8px; margin: 10px 0; }
+.etq-link input { flex: 1; font-size: 13px; }
+#modal .ventana:has(.etq-detalle), #modal .ventana:has(.etq-form) { max-width: 980px; }
+@media (max-width: 760px) {
+  .etq-rejilla { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .etq-detalle, .etq-form { grid-template-columns: 1fr; }
+  .etq-form-vista { position: static; order: -1; }
+  .etq-form-vista .etq-grande { max-width: 260px; margin: 0 auto; }
+  .etq-empresa > header, .etq-barra { background: linear-gradient(160deg, rgba(255, 255, 255, .86), rgba(255, 255, 255, .66)); border-radius: 16px; padding: 10px 12px; border: 1px solid rgba(255, 255, 255, .9); }
+  .etq-fecha { display: none; }
+}
+@media (max-width: 760px) {
+  .etq-cabeza .ayuda { font-size: 13px; }
+  .etq-cabeza h2 { font-size: 22px; }
+  .etq-cabeza .fiesta-botones .btn { min-height: 38px; padding: 6px 12px; font-size: 14px; }
+  .etq-barra .segmento { width: 100%; flex-wrap: nowrap; }
+  .etq-barra .segmento button { flex: 1; padding: 7px 6px; font-size: 12.5px; }
+}
+/* 🏷️ Etiquetas: logos */
+.etq-acciones { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.etq-logos { display: grid; gap: 6px; }
+.etq-logo-fila { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; border-radius: 12px; background: rgba(255, 255, 255, .6); border: 1px solid rgba(255, 255, 255, .9); }
+.etq-logo-fila span { flex: 1; min-width: 140px; font-size: 14px; }
+.etq-form-campos, .etq-form-vista { min-width: 0; }
+.etq-form input[type="file"] { width: 100%; max-width: 100%; font-size: 14px; }
+/* 🏷️ Etiquetas: imprimir */
+.etq-impresora { display: inline-block; margin-top: 6px; padding: 5px 12px; border-radius: 999px; font: 600 13px var(--display); }
+.etq-impresora.si { background: #e7f7ec; color: #1f6b3a; }
+.etq-impresora.no { background: #fdecec; color: #9b1c1c; }
+.etq-imprimir { margin-top: 14px; padding: 14px; border-radius: 16px; background: rgba(255, 255, 255, .7); border: 1px solid rgba(255, 255, 255, .95); display: grid; gap: 10px; }
+.etq-imprimir-campos { display: flex; gap: 10px; flex-wrap: wrap; }
+.etq-imprimir-campos label { display: grid; gap: 4px; font: 600 12.5px var(--display); color: #57534e; flex: 1; min-width: 110px; }
+.etq-imprimir-campos input, .etq-imprimir-campos select { font-size: 16px; }
+.etq-imprimir .btn[disabled] { opacity: .45; cursor: not-allowed; }
+.etq-ok { color: #1f6b3a; font-weight: 600; }
+.etq-imprimir-campos input, .etq-imprimir-campos select { width: 100%; min-width: 0; box-sizing: border-box; }
+.etq-imprimir-campos label:has(select) { flex: 2 1 180px; }
