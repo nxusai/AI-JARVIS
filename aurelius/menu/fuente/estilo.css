@@ -17,7 +17,7 @@ body{background:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .in{position:absolute;inset:58px 66px}
 .abs{position:absolute}
 .cab{font-family:Cinzel;font-size:10.5px;letter-spacing:5px;color:var(--tenue);text-align:center}
-.pie{position:absolute;left:0;right:0;bottom:44px;text-align:center;font-family:Cinzel;font-size:8.5px;letter-spacing:3px;color:var(--tenue);z-index:6}
+.pie{position:absolute;left:0;right:0;bottom:42px;text-align:center;font-family:Cinzel;font-size:9px;letter-spacing:2.5px;color:var(--crema);z-index:6}
 /* secciones */
 .sec{position:absolute}
 .num{font-family:Cinzel;font-size:11px;letter-spacing:6px;color:var(--oro2)}

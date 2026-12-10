@@ -47,6 +47,9 @@ PREP = [('Cantarito Cervecero', 149, 'cantarito', 'Cerveza, naranja, toronja, li
         ('Michelada Aurelius', 139, 'michelada', 'Cerveza, limón, salsas, chile y escarchado.', 'La de la casa: bien escarchada y con todo el poder.')]
 R_COME = 'Reglas del imperio · El come todo es por persona y dura 90 minutos. Pasado ese tiempo, para seguir consumiendo se paga un nuevo come todo. Aplican términos y condiciones.'
 R_BEER = 'Reglas del brindis · Promoción por persona. Para seguir consumiendo alcohol debe haber alimento en la mesa. Venta solo a mayores de 18 años. Evita el exceso. Aplican términos y condiciones.'
+IG = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#CE9841" stroke-width="2" style="vertical-align:-1.5px"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.3" cy="6.700" r=".9" fill="#CE9841"/></svg>'
+TT = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#CE9841" stroke-width="2.2" stroke-linecap="round" style="vertical-align:-1.5px"><path d="M14 3v11.500a4 4 0 1 1-3.500-3.970"/><path d="M14 3c.4 2.900 2.300 4.600 5 4.900"/></svg>'
+REDES = f'{IG}&nbsp; Instagram @aurelius.mx &nbsp;&nbsp;·&nbsp;&nbsp; {TT}&nbsp; TikTok @aureliusmx'
 DIR = 'Plaza Allende · C. Ignacio Allende 20-A · Coacalco'
 def lista(pares, cols=2):
     return f'<div style="columns:{cols};column-gap:26px">' + ''.join(it(n, p) for n, p in pares) + '</div>'
@@ -64,7 +67,7 @@ def portada(titulo, sub):
         f'<div class="abs" style="left:288px;top:742px;width:240px"><div class="regla m" style="margin:0"><i></i><b></b><i></i></div></div>'
         f'<div class="abs c" style="left:0;right:0;top:768px;text-align:center;font-size:17px;letter-spacing:11px;padding-left:11px;color:var(--crema)">{titulo}</div>'
         f'<div class="abs" style="left:0;right:0;top:806px;text-align:center;font-family:Cormorant;font-style:italic;font-size:19px;color:var(--tenue)">{sub}</div>'
-        f'<div class="abs c" style="left:0;right:0;top:940px;text-align:center;font-size:9.5px;letter-spacing:4px;color:var(--tenue);line-height:2">Sabor · Poder · Gloria<br>{DIR}</div>', cls='olivo')
+        f'<div class="abs c" style="left:0;right:0;top:940px;text-align:center;font-size:9.5px;letter-spacing:4px;color:var(--tenue);line-height:2">Sabor · Poder · Gloria<br>{DIR}</div>', cls='olivo', pie=REDES)
 c2 = pag(
     halo(605, 200, 180) + foto('papas', 'left:462px;top:118px;width:285px') +
     sec('I', 'First Strike', 'Snacks para abrir batalla', '', SNACKS, 'left:70px;top:82px;width:372px') +
@@ -110,12 +113,12 @@ c4 = pag(
     '<div class="abs" style="left:66px;right:66px;top:612px;text-align:center"><div class="regla m" style="margin:0 0 8px"><i></i><b></b><i></i></div><div class="num">XI</div><div class="tit" style="font-size:22px">The Victory Toast</div><div class="sub">Cervezas preparadas</div></div>' +
     brindis(712) +
     f'<div class="abs letras" style="left:90px;right:90px;top:962px;text-align:center">Venta de alcohol solo a mayores de 18 años · Evita el exceso · WhatsApp 55 7357 3060 · Ordena a domicilio</div>',
-    cab='Aurelius · A la carta')
+    cab='Aurelius · A la carta', pie=REDES)
 open('carta.html', 'w').write(HEAD + portada('Menú · A la carta', 'Elige tu batalla.') + c2 + c3 + c4)
 
 # ------------------------------------------------------------------ COME TODO
 k1 = pag(
-    '<img src="../marca/marco-presentacion.jpg" style="position:absolute;left:118px;top:70px;width:580px;-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 45%,#000 52%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 45%,#000 52%,transparent 100%)">'
+    '<img src="../marca/aurelius-come-todo.jpg" style="position:absolute;left:118px;top:70px;width:580px;-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 45%,#000 52%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 45%,#000 52%,transparent 100%)">'
     '<div class="abs" style="left:0;right:0;top:500px;height:556px;background:linear-gradient(180deg,rgba(10,11,5,0),rgba(10,11,5,.97) 30%,rgba(10,11,5,.97) 100%)"></div>'
     '<div class="abs c" style="left:0;right:0;top:640px;text-align:center;font-size:13px;letter-spacing:9px;padding-left:9px;color:var(--crema)">Aurelius presenta</div>'
     '<div class="abs c" style="left:0;right:0;top:668px;text-align:center;font-size:44px;letter-spacing:7px;padding-left:7px;color:var(--oro);line-height:1.12">La conquista<br>del come todo</div>'
@@ -123,7 +126,7 @@ k1 = pag(
     '<div class="abs c" style="left:0;right:0;top:800px;text-align:center;font-size:66px;font-weight:700;letter-spacing:3px;color:var(--crema)">$259</div>'
     '<div class="abs c" style="left:0;right:0;top:880px;text-align:center;font-size:11px;letter-spacing:6px;padding-left:6px;color:var(--oro)">Por persona · All you can eat</div>'
     '<div class="abs" style="left:0;right:0;top:906px;text-align:center;font-family:Cormorant;font-style:italic;font-size:20px;color:var(--tenue)">Tú decides cuándo parar.</div>'
-    f'<div class="abs letras" style="left:120px;right:120px;top:954px;text-align:center">{R_COME}</div>')
+    f'<div class="abs letras" style="left:120px;right:120px;top:950px;text-align:center">{R_COME}</div>', pie=REDES)
 def ruta(d, w=816, h=1056): return f'<svg class="abs" style="left:0;top:0" width="{w}" height="{h}"><path d="{d}" fill="none" stroke="#CE9841" stroke-width="1.6" stroke-dasharray="2 9" stroke-linecap="round" opacity=".45"/></svg>'
 def hito(x, y, n): return f'<div class="abs c" style="left:{x-19}px;top:{y-19}px;width:38px;height:38px;border:1px solid var(--oro);border-radius:50%;background:#12140a;text-align:center;line-height:36px;font-size:12px;color:var(--oro);letter-spacing:1px;z-index:3">{n}</div>'
 def parada(num, tit, sub, lema, nombres, style, cls=''):
@@ -161,5 +164,5 @@ k4 = pag(
     '<div class="c" style="font-size:11px;letter-spacing:5px;color:var(--oro);margin-top:8px">Por persona · Cerveza en tarro</div></div>'
     '<div class="abs" style="left:66px;right:66px;top:500px;text-align:center"><div class="regla m" style="margin:0 0 12px"><i></i><b></b><i></i></div><div class="tit" style="font-size:25px">El camino del brindis</div><div class="sub">Cervezas preparadas de la casa</div></div>' +
     brindis(612, precio=False, gap=46) +
-    f'<div class="abs letras" style="left:110px;right:110px;top:950px;text-align:center">{R_BEER}</div>')
+    f'<div class="abs letras" style="left:110px;right:110px;top:946px;text-align:center">{R_BEER}</div>', pie=REDES)
 open('cometodo.html', 'w').write(HEAD + k1 + k2 + k3 + k4)
