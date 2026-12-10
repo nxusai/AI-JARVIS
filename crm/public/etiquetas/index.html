@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Etiquetas Zebra · Mi Semago</title>
+<link rel="stylesheet" href="/estilo.css">
+<meta name="theme-color" content="#060a18">
+<style>
+  .grupo-cabeza { max-width: 1200px; margin: 14px auto 0; width: calc(100% - 24px); display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 18px;
+    background: rgba(255, 255, 255, .7); border: 1px solid rgba(255, 255, 255, .9); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); font: 700 15px Sora, system-ui; }
+  .grupo-cabeza span { font: 500 13px 'Plus Jakarta Sans', system-ui; color: #57534e; margin-left: auto; }
+  #app > main { padding: 18px 20px 24px; }
+</style>
+</head>
+<body>
+<div class="fondo" aria-hidden="true"></div>
+<div class="grupo-cabeza">🏷️ Etiquetas Zebra · Mi Semago <span>Solo para ver · para imprimir, pídeselo a Ana Sofi</span></div>
+<div id="app"><main id="vista"><div class="cargando">Cargando las etiquetas…</div></main></div>
+<div id="modal" hidden></div>
+<div id="avisos"></div>
+<script type="module">
+// La vista de solo ver para el grupo de Ana Sofi: el link trae una clave
+// (#k=…) que cambia el administrador cuando quiera cortarlo.
+import * as Etiquetas from '/etiquetas.js'
+
+const clave = new URLSearchParams(location.hash.slice(1)).get('k') || ''
+const $ = (s) => document.querySelector(s)
+const h = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+const avisar = (t, mal = false) => {
+  const el = document.createElement('div')
+  el.className = `aviso${mal ? ' mal' : ''}`
+  el.textContent = t
+  $('#avisos').append(el)
+  setTimeout(() => el.remove(), mal ? 7000 : 4000)
+}
+const abrirVentana = (titulo, cuerpo) => {
+  const m = $('#modal')
+  m.innerHTML = `<div class="ventana" role="dialog" aria-modal="true"><div class="ventana-cabeza"><h2>${titulo}</h2><button class="cerrar" data-cerrar aria-label="Cerrar">×</button></div><div class="ventana-cuerpo">${cuerpo}</div></div>`
+  m.hidden = false
+  document.body.style.overflow = 'hidden'
+}
+const cerrarVentana = () => {
+  $('#modal').hidden = true
+  $('#modal').innerHTML = ''
+  document.body.style.overflow = ''
+}
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-cerrar]') || e.target.id === 'modal') cerrarVentana()
+})
+document.addEventListener('keydown', (e) => e.key === 'Escape' && cerrarVentana())
+
+async function etiquetas() {
+  const res = await fetch('/.netlify/functions/etiquetas-grupo', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clave }) })
+  const r = await res.json().catch(() => ({}))
+  if (!res.ok || !r.ok) throw new Error(r.error || 'Este link ya no sirve. Pídele a Ana Sofi el link nuevo.')
+  return r.sets
+}
+
+Etiquetas.montar({
+  h,
+  avisar,
+  falla: (err) => avisar(err?.message || String(err), true),
+  abrirVentana,
+  cerrarVentana,
+  ocupado: async (_b, f) => f(),
+  preguntar: async () => false,
+  D: () => ({ etiquetas }),
+  puedoEditar: () => false,
+  esAdmin: () => false,
+})
+const pintar = () => {
+  $('#vista').innerHTML = Etiquetas.vista()
+  Etiquetas.despues()
+}
+if (!clave) $('#vista').innerHTML = '<div class="vacio-msg"><b>Falta la clave del link</b>Pídele a Ana Sofi el link de las etiquetas.</div>'
+else {
+  await Etiquetas.cargar(true)
+  pintar()
+}
+</script>
+</body>
+</html>
