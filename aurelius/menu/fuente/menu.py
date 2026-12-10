@@ -57,7 +57,7 @@ def tira_fuego(top):
     cel = ''.join(f'<div style="flex:1;text-align:center"><div style="height:14px">{fuego(n)}</div><div class="c" style="font-size:9.5px;letter-spacing:1.6px;margin-top:6px;color:var(--crema)">{s}</div></div>' for s, n in SALSAS)
     return (f'<div class="abs" style="left:66px;right:66px;top:{top}px;text-align:center">'
             f'<div class="regla m" style="margin:0 0 12px"><i></i><b></b><i></i></div>'
-            f'<div class="tit" style="font-size:21px">Choose your fire</div><div class="lema" style="margin-top:4px">Elige el fuego digno de tu temple. Si no aguantas, no le eches la culpa a la salsa.</div>'
+            f'<div class="tit" style="font-size:21px">Elige tu fuego</div><div class="lema" style="margin-top:4px">El fuego digno de tu temple. Si no aguantas, no le eches la culpa a la salsa.</div>'
             f'<div style="display:flex;margin-top:14px">{cel}</div></div>')
 
 # ------------------------------------------------------------------ A LA CARTA
@@ -70,23 +70,23 @@ def portada(titulo, sub):
         f'<div class="abs c" style="left:0;right:0;top:940px;text-align:center;font-size:9.5px;letter-spacing:4px;color:var(--tenue);line-height:2">Sabor · Poder · Gloria<br>{DIR}</div>', cls='olivo', pie=REDES)
 c2 = pag(
     halo(605, 200, 180) + foto('papas', 'left:462px;top:118px;width:285px') +
-    sec('I', 'First Strike', 'Snacks para abrir batalla', '', SNACKS, 'left:70px;top:82px;width:372px') +
+    sec('I', 'Primer Ataque', 'Snacks para abrir batalla', '', SNACKS, 'left:70px;top:82px;width:372px') +
     halo(205, 455, 180) + foto('burger', 'left:60px;top:362px;width:285px') +
-    sec('II', 'Colosseum Burgers', 'Hamburguesas de arena', '', BURGERS, 'left:372px;top:330px;width:375px') +
+    sec('II', 'Burgers del Coliseo', 'Hamburguesas de arena', '', BURGERS, 'left:372px;top:330px;width:375px') +
     halo(615, 690, 170) + foto('alitas', 'left:500px;top:590px;width:238px') +
-    sec('III', 'Chicken Empire', 'Wings · Boneless · Popcorn', '', CHICKEN, 'left:70px;top:578px;width:405px') +
+    sec('III', 'El Imperio del Pollo', 'Wings · Boneless · Popcorn', '', CHICKEN, 'left:70px;top:578px;width:405px') +
     tira_fuego(838), cab='Aurelius · A la carta')
 c3 = pag(
     halo(590, 215, 200) + foto('tacos', 'left:432px;top:112px;width:322px') +
-    sec('IV', 'The Taco Legion', 'Tacos en formación', L_TACOS, [lista(TACOS, 1)], 'left:70px;top:82px;width:330px') +
+    sec('IV', 'La Legión Taquera', 'Tacos en formación', L_TACOS, [lista(TACOS, 1)], 'left:70px;top:82px;width:330px') +
     halo(225, 490, 180) + foto('quesadilla', 'left:60px;top:420px;width:318px') +
-    sec('V', 'The Cheese Senate', 'Quesadillas', L_QUESAS, [lista(QUESAS, 1)], 'left:415px;top:338px;width:332px') +
-    sec('VI', 'Golden Spears', 'Flautas doradas', L_FLAUTAS, [lista(FLAUTAS, 1)], 'left:70px;top:690px;width:310px') +
+    sec('V', 'El Senado del Queso', 'Quesadillas', L_QUESAS, [lista(QUESAS, 1)], 'left:415px;top:338px;width:332px') +
+    sec('VI', 'Lanzas Doradas', 'Flautas doradas', L_FLAUTAS, [lista(FLAUTAS, 1)], 'left:70px;top:690px;width:310px') +
     foto('flautas', 'left:100px;top:862px;width:235px') +
-    sec('VII', "Caesar's Broth", 'Pozole', L_POZOLE, [lista(POZOLE, 1)], 'left:415px;top:690px;width:332px') +
+    sec('VII', 'El Caldo del César', 'Pozole', L_POZOLE, [lista(POZOLE, 1)], 'left:415px;top:690px;width:332px') +
     foto('pozole', 'left:520px;top:880px;width:118px'), cab='Aurelius · A la carta')
 BEB = [it('Refresco en lata', 39, 'Coca Cola, Pepsi, Sprite, Squirt, Manzanita Sol, Seven-Up. <br>Para bajar el orgullo… y lo que te acabas de comer.'),
-       it('Agua', 49, 'Hasta los gladiadores se hidratan entre un round y otro.', '500 ml'),
+       it('Agua', 49, 'Hasta los gladiadores se hidratan entre un asalto y otro.', '500 ml'),
        it('Agua', 69, '', '1 litro'),
        it('Bebida Yakult', 49, 'Chiquita pero cumplidora.'),
        it('Boing congelado', 59, 'Con chamoy y Miguelito. Frío por fuera, enchilado por dentro.'),
@@ -106,11 +106,11 @@ def celda(n, p, f, ing, chiste, precio=True):
 def brindis(top, precio=True, gap=22):
     return f'<div class="abs" style="left:66px;right:66px;top:{top}px;display:flex;flex-wrap:wrap;gap:{gap}px 21px">' + ''.join(celda(n, p, f, i, c, precio) for n, p, f, i, c in PREP) + '</div>'
 c4 = pag(
-    sec('VIII', 'The Aqueduct', 'Bebidas', '', BEB, 'left:70px;top:82px;width:318px') +
-    sec('IX', 'Liquid Gold', 'Cervezas', '', CER, 'left:428px;top:82px;width:318px') +
+    sec('VIII', 'El Acueducto', 'Bebidas', '', BEB, 'left:70px;top:82px;width:318px') +
+    sec('IX', 'Oro Líquido', 'Cervezas', '', CER, 'left:428px;top:82px;width:318px') +
     foto('batido', 'left:676px;top:432px;width:62px') +
-    sec('X', 'Gladiator Shakes', 'Batidos', '', BAT, 'left:428px;top:396px;width:225px') +
-    '<div class="abs" style="left:66px;right:66px;top:612px;text-align:center"><div class="regla m" style="margin:0 0 8px"><i></i><b></b><i></i></div><div class="num">XI</div><div class="tit" style="font-size:22px">The Victory Toast</div><div class="sub">Cervezas preparadas</div></div>' +
+    sec('X', 'Elixires', 'Batidos de gladiador', '', BAT, 'left:428px;top:396px;width:225px') +
+    '<div class="abs" style="left:66px;right:66px;top:612px;text-align:center"><div class="regla m" style="margin:0 0 8px"><i></i><b></b><i></i></div><div class="num">XI</div><div class="tit" style="font-size:22px">El Brindis de la Victoria</div><div class="sub">Cervezas preparadas</div></div>' +
     brindis(712) +
     f'<div class="abs letras" style="left:90px;right:90px;top:962px;text-align:center">Venta de alcohol solo a mayores de 18 años · Evita el exceso · WhatsApp 55 7357 3060 · Ordena a domicilio</div>',
     cab='Aurelius · A la carta', pie=REDES)
@@ -124,7 +124,7 @@ k1 = pag(
     '<div class="abs c" style="left:0;right:0;top:668px;text-align:center;font-size:44px;letter-spacing:7px;padding-left:7px;color:var(--oro);line-height:1.12">La conquista<br>del come todo</div>'
     '<div class="abs" style="left:288px;top:782px;width:240px"><div class="regla m" style="margin:0"><i></i><b></b><i></i></div></div>'
     '<div class="abs c" style="left:0;right:0;top:800px;text-align:center;font-size:66px;font-weight:700;letter-spacing:3px;color:var(--crema)">$259</div>'
-    '<div class="abs c" style="left:0;right:0;top:880px;text-align:center;font-size:11px;letter-spacing:6px;padding-left:6px;color:var(--oro)">Por persona · All you can eat</div>'
+    '<div class="abs c" style="left:0;right:0;top:880px;text-align:center;font-size:11px;letter-spacing:6px;padding-left:6px;color:var(--oro)">Por persona · Come todo lo que quieras</div>'
     '<div class="abs" style="left:0;right:0;top:906px;text-align:center;font-family:Cormorant;font-style:italic;font-size:20px;color:var(--tenue)">Tú decides cuándo parar.</div>'
     f'<div class="abs letras" style="left:120px;right:120px;top:950px;text-align:center">{R_COME}</div>', pie=REDES)
 def ruta(d, w=816, h=1056): return f'<svg class="abs" style="left:0;top:0" width="{w}" height="{h}"><path d="{d}" fill="none" stroke="#CE9841" stroke-width="1.6" stroke-dasharray="2 9" stroke-linecap="round" opacity=".45"/></svg>'
@@ -136,32 +136,32 @@ k2 = pag(
     '<div class="abs" style="left:0;right:0;top:70px;text-align:center"><div class="tit" style="font-size:29px;letter-spacing:8px">La ruta de la conquista</div><div class="lema">Cuatro territorios en esta página. Tres más a la vuelta. Todos son tuyos.</div></div>' +
     ruta('M408 142 C 408 180, 300 150, 250 190 S 520 330, 560 392 S 280 520, 250 594 S 500 720, 560 796 S 440 960, 408 1000') +
     hito(250, 190, 'I') + hito(560, 392, 'II') + hito(250, 594, 'III') + hito(560, 796, 'IV') +
-    parada('I', 'The Taco Legion', 'Tacos', L_TACOS, [n for n, _ in TACOS], 'left:70px;top:220px;width:310px') +
+    parada('I', 'La Legión Taquera', 'Tacos', L_TACOS, [n for n, _ in TACOS], 'left:70px;top:220px;width:310px') +
     halo(610, 265, 150) + foto('tacos', 'left:478px;top:180px;width:268px') +
-    parada('II', 'The Cheese Senate', 'Quesadillas', L_QUESAS, [n for n, _ in QUESAS], 'left:436px;top:422px;width:310px', 'der') +
+    parada('II', 'El Senado del Queso', 'Quesadillas', L_QUESAS, [n for n, _ in QUESAS], 'left:436px;top:422px;width:310px', 'der') +
     foto('quesadilla', 'left:74px;top:440px;width:275px') +
-    parada('III', 'Golden Spears', 'Flautas', L_FLAUTAS, [n for n, _ in FLAUTAS], 'left:70px;top:624px;width:310px') +
+    parada('III', 'Lanzas Doradas', 'Flautas', L_FLAUTAS, [n for n, _ in FLAUTAS], 'left:70px;top:624px;width:310px') +
     foto('flautas', 'left:472px;top:628px;width:250px') +
-    parada('IV', "Caesar's Broth", 'Pozole', L_POZOLE, [n for n, _ in POZOLE], 'left:436px;top:826px;width:310px', 'der') +
+    parada('IV', 'El Caldo del César', 'Pozole', L_POZOLE, [n for n, _ in POZOLE], 'left:436px;top:826px;width:310px', 'der') +
     foto('pozole', 'left:170px;top:832px;width:132px'), cab='Aurelius · Come todo')
 k3 = pag(
     ruta('M408 60 C 408 110, 300 100, 250 160 S 520 300, 560 370 S 290 500, 250 580 S 380 720, 408 800') +
     hito(250, 160, 'V') + hito(560, 370, 'VI') + hito(250, 580, 'VII') +
-    parada('V', 'First Strike', 'Snacks', 'Para abrir batalla sin gastar todas tus fuerzas.', ['Papas a la francesa', 'Nachos', 'Papas chips'], 'left:70px;top:200px;width:280px') +
+    parada('V', 'Primer Ataque', 'Snacks', 'Para abrir batalla sin gastar todas tus fuerzas.', ['Papas a la francesa', 'Nachos', 'Papas chips'], 'left:70px;top:200px;width:280px') +
     halo(600, 200, 150) + foto('papas', 'left:462px;top:112px;width:285px') +
-    parada('VI', 'Colosseum Burgers', 'Hamburguesas', 'Entran a la arena tres; tú decides cuántas salen.', ['Clásica', 'Hawaiana', 'Tocino'], 'left:400px;top:410px;width:346px', 'der') +
+    parada('VI', 'Burgers del Coliseo', 'Hamburguesas', 'Entran a la arena tres; tú decides cuántas salen.', ['Clásica', 'Hawaiana', 'Tocino'], 'left:400px;top:410px;width:346px', 'der') +
     foto('burger', 'left:75px;top:382px;width:250px') +
-    parada('VII', 'Chicken Empire', 'Wings · Boneless · Popcorn', 'Te damos las alas; lo que hagas con ellas ya es cosa tuya.', ['Alitas', 'Boneless', 'Popcorn Chicken'], 'left:70px;top:620px;width:290px') +
+    parada('VII', 'El Imperio del Pollo', 'Wings · Boneless · Popcorn', 'Te damos las alas; lo que hagas con ellas ya es cosa tuya.', ['Alitas', 'Boneless', 'Popcorn Chicken'], 'left:70px;top:620px;width:290px') +
     foto('alitas', 'left:505px;top:590px;width:215px') +
     tira_fuego(812) + f'<div class="abs letras" style="left:110px;right:110px;top:958px;text-align:center">{R_COME}</div>')
 k4 = pag(
     halo(590, 300, 230) + foto('tarro', 'left:470px;top:150px;width:245px') +
     '<div class="abs" style="left:70px;top:96px;width:400px"><div class="num">Aurelius presenta</div>'
-    '<div class="c" style="font-size:56px;font-weight:500;letter-spacing:6px;color:var(--oro);line-height:1.04;margin-top:10px">All you<br>can beer</div>'
+    '<div class="c" style="font-size:56px;font-weight:500;letter-spacing:6px;color:var(--oro);line-height:1.04;margin-top:10px">Cerveza<br>sin límite</div>'
     '<div class="lema" style="font-size:19px;margin-top:12px">Bebe sin límites, vive sin excusas.</div>'
     '<div class="regla" style="width:260px"><b></b><i></i></div>'
     '<div class="c" style="font-size:60px;font-weight:700;letter-spacing:2px;color:var(--crema);line-height:1">$349</div>'
-    '<div class="c" style="font-size:11px;letter-spacing:5px;color:var(--oro);margin-top:8px">Por persona · Cerveza en tarro</div></div>'
+    '<div class="c" style="font-size:11px;letter-spacing:5px;color:var(--oro);margin-top:8px">Por persona · Cerveza en tarro · All you can beer</div></div>'
     '<div class="abs" style="left:66px;right:66px;top:500px;text-align:center"><div class="regla m" style="margin:0 0 12px"><i></i><b></b><i></i></div><div class="tit" style="font-size:25px">El camino del brindis</div><div class="sub">Cervezas preparadas de la casa</div></div>' +
     brindis(612, precio=False, gap=46) +
     f'<div class="abs letras" style="left:110px;right:110px;top:946px;text-align:center">{R_BEER}</div>', pie=REDES)
