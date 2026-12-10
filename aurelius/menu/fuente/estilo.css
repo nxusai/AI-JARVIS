@@ -8,6 +8,7 @@
 body{background:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .p{position:relative;width:816px;height:1056px;overflow:hidden;page-break-after:always;color:var(--crema);
   background:radial-gradient(ellipse at 50% 38%,#23260f 0,#12140a 48%,#070804 100%)}
+.p.n{background:radial-gradient(ellipse 90% 45% at 50% 22%,#1b1a10 0,#0b0b08 60%,#000 100%)}
 .p.olivo{background:radial-gradient(ellipse at 50% 40%,#454a1c 0,#2a2e12 55%,#14160a 100%)}
 .p:before{content:"";position:absolute;inset:26px;border:1px solid rgba(206,152,65,.75);pointer-events:none;z-index:5}
 .p:after{content:"";position:absolute;inset:32px;border:1px solid rgba(206,152,65,.28);pointer-events:none;z-index:5}
@@ -19,7 +20,8 @@ body{background:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .cab{font-family:Cinzel;font-size:10.5px;letter-spacing:5px;color:var(--tenue);text-align:center}
 .pie{position:absolute;left:0;right:0;bottom:42px;text-align:center;font-family:Cinzel;font-size:9px;letter-spacing:2.5px;color:var(--crema);z-index:6}
 /* secciones */
-.sec{position:absolute}
+.sec{position:absolute;z-index:3}
+.n .sec .tit{font-size:21px;letter-spacing:3px}
 .num{font-family:Cinzel;font-size:11px;letter-spacing:6px;color:var(--oro2)}
 .tit{font-family:Cinzel;font-weight:500;font-size:25px;letter-spacing:4px;color:var(--oro);line-height:1.1;margin-top:2px;white-space:nowrap}
 .sub{font-family:Cinzel;font-size:9.5px;letter-spacing:4.5px;color:var(--crema);margin-top:5px;text-transform:uppercase}
