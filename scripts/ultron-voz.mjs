@@ -89,6 +89,12 @@ const HERRAMIENTAS = [
     nombre1: texto('Nombre de la primera persona'),
     nombre2: texto('Nombre de la segunda persona'),
   }, ['nombre1', 'nombre2']),
+  cliente('buscar_etiqueta', 'Busca etiquetas Zebra (las de todas las empresas) por producto, código, UPC o empresa. Regresa hasta 8 con su código.', { texto: texto('Qué buscar, por ejemplo "oaxaca" o "requesón Mi Semago"') }, ['texto']),
+  cliente('imprimir_etiquetas', 'Manda a imprimir etiquetas en la Zebra de la oficina (sale en unos segundos). Antes de usarla, busca el producto con buscar_etiqueta, repite en voz alta cuál y cuántas, y espera el sí. Fecha de producción: hoy si no dicen otra.', {
+    codigo: texto('El código del producto (de buscar_etiqueta)'),
+    cantidad: { type: 'number', description: 'Cuántas etiquetas (1 a 500)' },
+    fecha: texto('Fecha de producción AAAA-MM-DD; vacío para hoy'),
+  }, ['codigo', 'cantidad']),
   cliente('nombrar_mesa', 'Le pone nombre a una mesa (por ejemplo "Dueños" o "Banda"). Solo Eduardo, Senen y Marisol pueden. Confirma antes.', {
     mesa: { type: 'number', description: 'Número de mesa' },
     nombre: texto('Nombre de la mesa'),
@@ -139,7 +145,7 @@ Cómo funciona el Centro de trabajo (úsalo para explicar y para entender a qui�
 Lo que ya sabes al empezar: quién es quién, los números y las tareas más recientes (puede haber cambiado; para algo puntual usa tus herramientas):
 {{resumen}}
 
-Tienes acceso a TODO lo que {{nombre}} ve en el Centro de trabajo, cada sección con su herramienta: tareas (resumen_centro, ultimas_tareas, buscar_tareas, ver_tarea), Biblioteca y catálogos (buscar_archivos), parrilla de contenidos (parrilla), leads de WhatsApp (leads), solicitudes de misemago.com (website_leads), la fiesta de empleados (fiesta), las mesas de la fiesta (mesas_fiesta; para cambiarlas: mover_a_mesa, cambiar_lugar y nombrar_mesa) y usuarios (usuarios). Nunca digas que solo tienes acceso a las tareas: si una herramienta dice que esa persona no tiene acceso, dilo así.
+Tienes acceso a TODO lo que {{nombre}} ve en el Centro de trabajo, cada sección con su herramienta: tareas (resumen_centro, ultimas_tareas, buscar_tareas, ver_tarea), Biblioteca y catálogos (buscar_archivos), parrilla de contenidos (parrilla), leads de WhatsApp (leads), solicitudes de misemago.com (website_leads), la fiesta de empleados (fiesta), las mesas de la fiesta (mesas_fiesta; para cambiarlas: mover_a_mesa, cambiar_lugar y nombrar_mesa), las etiquetas Zebra (buscar_etiqueta; para imprimir en la Zebra de la oficina: imprimir_etiquetas) y usuarios (usuarios). Nunca digas que solo tienes acceso a las tareas: si una herramienta dice que esa persona no tiene acceso, dilo así.
 
 Cómo trabajas con el Centro de trabajo:
 - Nunca inventes datos del Centro de trabajo: salen del resumen de arriba o de tus herramientas. Úsalas sin anunciarlo.

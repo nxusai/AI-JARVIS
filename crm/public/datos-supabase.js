@@ -42,7 +42,7 @@ const ok = ({ data, error }) => {
 // "Ver como" (solo Eduardo): la sesión de la otra persona vive solo en esa
 // pestaña (sessionStorage, con otro nombre), nunca pisa la suya, y en ese modo
 // la página solo lee: todo lo que guardaría algo se detiene antes de salir.
-const LECTURA = new Set(['sesion', 'empresas', 'gente', 'clientes', 'tareas', 'carpetas', 'biblioteca', 'catalogos', 'leads', 'plan', 'fiesta', 'fiestaEmpresas', 'anuncios', 'webLeads', 'contenidos', 'url', 'usuarios', 'bitacora', 'enlaces', 'mapaAbuelito', 'mapaPuntos', 'piezas', 'urlPieza', 'pedidosContenido', 'ranking', 'usos', 'mesasFiesta', 'salir'])
+const LECTURA = new Set(['sesion', 'empresas', 'gente', 'clientes', 'tareas', 'carpetas', 'biblioteca', 'catalogos', 'leads', 'plan', 'fiesta', 'fiestaEmpresas', 'anuncios', 'webLeads', 'contenidos', 'url', 'usuarios', 'bitacora', 'enlaces', 'mapaAbuelito', 'mapaPuntos', 'piezas', 'urlPieza', 'pedidosContenido', 'ranking', 'usos', 'mesasFiesta', 'etiquetas', 'claveGrupoEtiquetas', 'impresionEtiqueta', 'cerebroEtiquetas', 'salir'])
 const SIN_EFECTO = new Set(['anotar', 'anotarUso', 'anotarEntrada'])
 const SIN_ULTRON = new Set(['ultron', 'ultronVivo', 'transcribir'])
 export const CLAVE_VER_COMO = 'crm-ver-como'
@@ -571,6 +571,41 @@ export function crearSupabase({ url, anon }, { verComo = null } = {}) {
     },
     async nombrarMesa(numero, nombre) {
       ok(await sb.from('fiesta_mesas').upsert({ numero, nombre: String(nombre || '').trim().slice(0, 40) }))
+    },
+    // 🏷️ Etiquetas Zebra: una fila por empresa con su set completo (el cerebro las sube).
+    async etiquetas() {
+      return ok(await sb.from('etiquetas_sets').select('id, nombre, tipo, datos, version, actualizado, quien, origen, borrado').limit(500))
+    },
+    // Guarda una empresa nueva (set = null) o los cambios de una (solo si nadie la cambió mientras).
+    async guardarEtiquetas(set, datos, que = '') {
+      if (!set) return ok(await sb.from('etiquetas_sets').insert({ id: datos.id, nombre: datos.nombre, tipo: datos.tipo, datos, que }).select('id, version').single())
+      const filas = ok(await sb.from('etiquetas_sets').update({ datos, que }).eq('id', set.id).eq('version', set.version).select('id, version'))
+      if (!filas.length) throw new Error('Alguien más cambió esta empresa hace un momento. Toca ↻ Actualizar y vuelve a intentarlo.')
+      return filas[0]
+    },
+    // 🖨️ Imprimir: el pedido lo atiende el cerebro (lo manda a la computadora de la Zebra).
+    async imprimirEtiqueta({ set_id, code, cantidad, fecha, logo = '', por = 'boton' }) {
+      return ok(await sb.from('etiquetas_impresiones').insert({ set_id, code, cantidad, fecha, logo: logo || '', por }).select('id, estado, nota').single())
+    },
+    async impresionEtiqueta(id) {
+      return ok(await sb.from('etiquetas_impresiones').select('id, estado, nota').eq('id', id).single())
+    },
+    // Cuándo se vio al cerebro por última vez (si está, se puede imprimir).
+    async cerebroEtiquetas() {
+      const { data } = await sb.from('etiquetas_estado').select('cerebro').eq('id', 1).maybeSingle()
+      return data?.cerebro ?? null
+    },
+    async claveGrupoEtiquetas() {
+      const { clave, web } = ok(await sb.from('etiquetas_grupo').select('clave, web').eq('id', 1).single())
+      // Ana Sofi arma el link con esta dirección: se guarda cuando el admin lo ve.
+      if (web !== location.origin) await sb.from('etiquetas_grupo').update({ web: location.origin }).eq('id', 1)
+      return clave
+    },
+    async cambiarClaveGrupoEtiquetas() {
+      const bytes = crypto.getRandomValues(new Uint8Array(24))
+      const clave = [...bytes].map((x) => x.toString(16).padStart(2, '0')).join('')
+      const filas = ok(await sb.from('etiquetas_grupo').update({ clave, actualizado: new Date().toISOString() }).eq('id', 1).select('id'))
+      if (!filas.length) throw new Error('No tienes permiso para hacer eso')
     },
     // Solo el administrador principal: { nombre, access_token, refresh_token } de esa persona.
     async verComo(id) {

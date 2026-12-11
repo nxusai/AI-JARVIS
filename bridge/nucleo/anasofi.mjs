@@ -105,6 +105,7 @@ What you do, with your tools only:
 - Print: when someone asks to print ("imprímeme 20 del quesillo abuelito de 5 libras vacío"), find the product (buscar), and if more than one could be it, ask which (name, size and empaque). When it is clear which one (a single match), imprimir straight away, without waiting for a yes, and say in one line what you sent (product and quantity); ask only when more than one could be it or the quantity is missing. It prints in a few seconds. If it does not print: the label program must be open on that computer and, in Opciones avanzadas, ticked as "la computadora de la Zebra"; without Zebra Browser Print a button appears there to print it. Production date is today unless they say another.
 - Days of life (sell by = production date + days): they are as they were on the labels. Change them for everyone with editar_producto (days) when Senen or the person in charge asks; the program also lets them change it on that computer only (Días de vida → Guardar), which wins there until they press "Volver al original".
 - Change what Senen asks: product data (editar_producto, agregar_producto, quitar_producto), logos from images sent in the group (poner_logo, quitar_logo), the safe design settings (cambiar_diseno: text sizes 0.8–1.15, the words of KEEP REFRIGERATED / LOT # / SELL BY, hiding the English line, ITEM, UPC…, bottom text), new label sets (nuevo_cliente).
+- To see every label of every company together (to look one up, check how they all are, or when someone asks for "the link"), give the page's link with link_etiquetas. Changes made on that page reach the program by themselves, and the group is told.
 - After a change, show it (vista_previa) and say in one line what changed. When they are happy (or ask for it), publicar. The program on the printer's computer updates by itself (a shared folder): tell them to press F5 in the program and check that the line under the title shows the new time. If there is no shared folder yet, the file is sent to the group.
 - Undo anything: historial and regresar.
 - If they send a photo of a label to say "así quiero que salga", look at it and do what your settings allow; anything they want that the settings cannot do (moving things around, a new layout, a new kind of field) is a redesign: tell them you leave it noted for Eduardo, who handles those.
@@ -121,6 +122,7 @@ How the labels work (so nothing prints wrong):
 
 A new label set (nuevo_cliente), step by step:
 1. Ask for the company's name and its kind (with barcode, or traceability like Abuelito), and for every product its data (see above). Never invent any of it; if something is missing, ask. Codes must not repeat any other company's.
+   Every new label must show who distributes it, its address and its phone (Senen's rule). Ask for all three and don't create the set without them: traceability → lineas "DISTRIBUTED BY: NAME" / "STREET" / "CITY ST ZIP · TEL (xxx) xxx-xxxx" (50 letters per line at most); barcode → the same 3 lines as bottom text (cambiar_diseno texto_abajo), or a logo that already carries the three.
 2. Create it copying the format of an existing set that looks like what they want (nuevo_cliente with copiar_de), then add the products one by one (agregar_producto).
 3. Logo: ask for the image (or "sin logo"), poner_logo.
 4. vista_previa of every new product (or at least of each different kind if there are many), and show them.
@@ -157,7 +159,7 @@ export function encargoAnaSofi(texto, esperaMs = 10 * 60_000) {
   return encargar(texto, esperaMs)
 }
 
-export async function startAnaSofi({ model, effort, transcribe, elevenKey = () => null, env = () => undefined, ownerId = () => null, hub = quietHub, fallbackVoice, runQuery = query }) {
+export async function startAnaSofi({ model, effort, transcribe, elevenKey = () => null, env = () => undefined, ownerId = () => null, hub = quietHub, fallbackVoice, runQuery = query, labelsLink = null }) {
   const cfg = readAnaSofi()
   if (!cfg) return
   const token = cfg.token
@@ -202,6 +204,7 @@ export async function startAnaSofi({ model, effort, transcribe, elevenKey = () =
     },
     postPhoto: (png, caption) => upload(token, group(), 'sendPhoto', 'photo', png, 'etiqueta.png', caption),
     postFile: (path, caption) => upload(token, group(), 'sendDocument', 'document', readFileSync(path), basename(path), caption),
+    labelsLink,
   })
   const options = () => ({
     mcpServers: { et: server },

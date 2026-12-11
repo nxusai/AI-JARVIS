@@ -4,7 +4,7 @@ import { appendFileSync, chmodSync, mkdirSync, readFileSync, writeFileSync } fro
 import { join } from 'node:path'
 import { readAnaSofi } from './anasofi.mjs'
 import { quietHub } from './conversacion.mjs'
-import { LABELS_DIR } from './etiquetas.mjs'
+import { LABELS_DIR, listClients } from './etiquetas.mjs'
 import { escribirInstrucciones } from './instrucciones.mjs'
 import { DATA, TAG } from './lugar.mjs'
 import { forSpeech, languageOf, speakAs, VOICE_ID } from './voz.mjs'
@@ -44,6 +44,7 @@ export const VOZ_ULTRON = 'eosea9zzgDtCNZMXrA1R'
 const BITACORA = join(DATA, 'ultron', 'bitacora.jsonl')
 const ANASOFI_LOG = join(LABELS_DIR, 'bitacora.jsonl')
 const ZONA = 'America/New_York'
+const sinTildes = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 const CADA_MS = 800
 const TABLERO_MS = 5 * 60_000
 
@@ -304,6 +305,41 @@ export function listaHerramientas({ db, persona, canal, acciones }) {
       },
     ),
   ]
+  // Las etiquetas Zebra: buscar e imprimir (los dueños hablan con Ultron, no con Ana Sofi).
+  const veoEtiquetas = persona.rol === 'admin' || (persona.accesos ?? []).some((a) => a === 'etiquetas' || a === 'etiquetas_editar')
+  if (veoEtiquetas) {
+    lista.push(
+      tool(
+        'buscar_etiqueta',
+        'Busca etiquetas Zebra de todas las empresas por producto, código, UPC o empresa: su código, nombre, presentación y días de vida.',
+        { texto: z.string() },
+        async ({ texto: q }) => {
+          const ws = sinTildes(q).split(/\s+/).filter(Boolean)
+          const hits = []
+          for (const c of listClients())
+            for (const p of c.productos) if (ws.every((w) => sinTildes(`${c.nombre} ${p.code} ${p.brand ?? ''} ${p.name1} ${p.name2 ?? ''} ${p.english ?? ''} ${p.pack ?? ''} ${p.upc ?? ''}`).includes(w))) hits.push(`${p.code}: ${[p.brand, p.name1, p.name2].filter(Boolean).join(' ')}${p.pack ? `, ${p.pack}` : ''}${p.empaque ? `, ${p.empaque.toLowerCase()}` : ''}${p.nota ? `, ${p.nota}` : ''} (${c.nombre}, ${p.days} días)`)
+          return texto(hits.length ? hits.slice(0, 15).join('\n') + (hits.length > 15 ? `\n…y ${hits.length - 15} más.` : '') : 'No hay etiquetas con eso.')
+        },
+      ),
+      tool(
+        'proponer_impresion',
+        'Prepara imprimir etiquetas en la Zebra de la oficina: la persona confirma con un botón y sale en unos segundos. fecha: producción AAAA-MM-DD (hoy si no la dicen).',
+        { codigo: z.string(), cantidad: z.number().int().min(1).max(500), fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() },
+        async ({ codigo, cantidad, fecha: f }) => {
+          const want = codigo.trim().toUpperCase()
+          for (const c of listClients()) {
+            const p = c.productos.find((x) => x.code.toUpperCase() === want)
+            if (!p) continue
+            const dia = f || new Date().toLocaleDateString('en-CA', { timeZone: ZONA })
+            const logo = c.tipo === 'gs1' && !c.sin_logo ? (c.logos?.[c.logo_inicial] || c.logo_inicial === 'texto' ? c.logo_inicial : 'none') : ''
+            acciones.push({ etiqueta: `🖨️ Imprimir ${cantidad} × ${p.code}`, imprimir: { set_id: c.id, code: p.code, cantidad, fecha: dia, logo } })
+            return texto(`Botón listo: ${cantidad} × ${[p.brand, p.name1].filter(Boolean).join(' ')} (${c.nombre}), producción ${dia}. Dile qué se va a imprimir y que lo confirme.`)
+          }
+          return texto(`No hay un producto con código ${codigo}. Búscalo con buscar_etiqueta.`)
+        },
+      ),
+    )
+  }
   if (canal === 'consola') {
     lista.push(
       tool('mis_ias', 'Las IAs que tienes debajo, sus empresas, departamentos y si están activas.', {}, async () =>
@@ -362,7 +398,7 @@ Cómo contestas (es una conversación, casi siempre por voz):
 - Si te piden un resumen, da solo lo esencial (máximo 3 datos en una o dos frases) y ofrece el detalle.
 - Usa **negritas** solo para el dato clave.
 
-Debajo de ti están tus IAs: Ana Sofi (Mi Semago: ventas y etiquetas Zebra, atiende a los empleados), y luego la IA de Abuelito y Vivian (VAYRO), que aún no nacen. Tú eres para dueños y gerentes; ellas para los empleados.
+Debajo de ti están tus IAs: Ana Sofi (Mi Semago: ventas y etiquetas Zebra, atiende a los empleados), y luego la IA de Abuelito y Vivian (VAYRO), que aún no nacen. Tú eres para dueños y gerentes; ellas para los empleados. Las etiquetas Zebra también las puedes buscar e imprimir tú cuando te lo piden (buscar_etiqueta y proponer_impresion: antes di qué producto y cuántas).
 
 ${
   canal === 'crm'

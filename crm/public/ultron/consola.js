@@ -432,6 +432,19 @@ async function fuenteReal(cfg) {
         const { data: t, error } = await sb.from('tareas').insert({ cliente_id: yo.id, empresa_id: a.crear.empresa_id, titulo: a.crear.titulo, descripcion: `${a.crear.detalles || a.crear.titulo}\n\n(Pedida con Ultron)`, urgente: Boolean(a.crear.urgente) }).select('folio').single()
         return error ? `No se pudo: ${error.message}` : `Registrada: tarea #${t.folio}.`
       }
+      if (a.imprimir) {
+        const { set_id, code, cantidad, fecha, logo = '' } = a.imprimir
+        const { data: o, error } = await sb.from('etiquetas_impresiones').insert({ set_id, code, cantidad, fecha, logo, por: 'ultron' }).select('id').single()
+        if (error) return `No se pudo: ${error.message}`
+        // El cerebro lo toma en unos segundos y lo manda a la computadora de la Zebra.
+        for (let i = 0; i < 20; i++) {
+          await new Promise((r) => setTimeout(r, 1500))
+          const { data: r } = await sb.from('etiquetas_impresiones').select('estado, nota').eq('id', o.id).single()
+          if (r?.estado === 'enviada') return `Listo: ${cantidad} etiquetas van a la Zebra, salen en unos segundos.`
+          if (r?.estado === 'error') return r.nota || 'No se pudo mandar a la impresora.'
+        }
+        return 'Lo mandé, pero el Mac mini todavía no lo toma. Si en un minuto no sale, avísale a Ana Sofi.'
+      }
       if (a.nota) {
         const { error } = await sb.from('notas').insert({ tarea_id: a.nota.tarea_id, texto: a.nota.texto })
         return error ? `No se pudo: ${error.message}` : 'Agregado a la tarea, con fecha.'
