@@ -186,6 +186,7 @@ function marca(){
   const lim=$('.barra').offsetHeight+60; let id=null;
   document.querySelectorAll('#cuerpo section').forEach(e=>{if(e.getBoundingClientRect().top<=lim)id=e.id});
   const cs=[...document.querySelectorAll('.chip')]; if(!cs.length)return; if(!id)id=cs[0].dataset.s;
+  if(innerHeight+scrollY>=document.documentElement.scrollHeight-4)id=cs[cs.length-1].dataset.s;
   const antes=$('.chip.on'); if(antes&&antes.dataset.s===id)return;
   cs.forEach(c=>c.classList.toggle('on',c.dataset.s===id));
   const a=$('.chip.on'); if(a)$('#chips').scrollTo({left:a.offsetLeft-$('#chips').clientWidth/2+a.clientWidth/2,behavior:'smooth'});
