@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050505">
+<title>Aurelius · Menú</title>
+<meta name="description" content="Aurelius, restaurante come todo. Menú a la carta y come todo.">
+<link rel="preload" href="f/cinzel-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Cinzel;font-weight:500;font-display:swap;src:url(f/cinzel-latin-500-normal.woff2)}
+@font-face{font-family:Cinzel;font-weight:700;font-display:swap;src:url(f/cinzel-latin-700-normal.woff2)}
+@font-face{font-family:Cormorant;font-style:italic;font-weight:500;font-display:swap;src:url(f/cormorant-garamond-latin-500-italic.woff2)}
+@font-face{font-family:Cormorant;font-weight:600;font-display:swap;src:url(f/cormorant-garamond-latin-600-normal.woff2)}
+:root{--oro:#CE9841;--oro2:#A36F1C;--crema:#EFE4C8;--tenue:#b9ad8c;--bg:#050505;--panel:#0e0e0b;--linea:rgba(206,152,65,.28)}
+body.come{--bg:#0d0f06;--panel:#171a0b;--linea:rgba(206,152,65,.34)}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--crema);font-family:Cormorant,Georgia,serif;font-size:18px;line-height:1.3;transition:background .6s;overflow-x:hidden;min-height:100dvh}
+.c{font-family:Cinzel,serif;text-transform:uppercase}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.oroT{background:linear-gradient(180deg,#f6dc9e,#CE9841 50%,#8a5a12);-webkit-background-clip:text;background-clip:text;color:transparent}
+.regla{display:flex;align-items:center;gap:10px;margin:14px auto}
+.regla i{height:1px;flex:1;background:linear-gradient(90deg,transparent,var(--oro))}
+.regla i:last-child{background:linear-gradient(270deg,transparent,var(--oro))}
+.regla b{width:7px;height:7px;background:var(--oro);transform:rotate(45deg)}
+
+/* ---------- inicio ---------- */
+#inicio{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 24px calc(28px + env(safe-area-inset-bottom));text-align:center;
+ background:radial-gradient(ellipse 90% 60% at 50% 30%,#3a3f18 0,#1a1c0c 48%,#050505 100%);transition:opacity .55s ease,transform .55s cubic-bezier(.2,.7,.2,1),visibility .55s}
+#inicio.fuera{opacity:0;transform:scale(1.08);visibility:hidden;pointer-events:none}
+#inicio:before{content:"";position:absolute;inset:14px;border:1px solid rgba(206,152,65,.6);pointer-events:none}
+.logo{width:min(46vw,210px);aspect-ratio:600/784;background:linear-gradient(160deg,#f0d090,#CE9841 45%,#A36F1C);-webkit-mask:url(img/logo.png) center/contain no-repeat;mask:url(img/logo.png) center/contain no-repeat;animation:entra .9s cubic-bezier(.2,.7,.2,1) both,flota 6s ease-in-out 1s infinite}
+.marca{font-size:clamp(34px,10vw,50px);letter-spacing:.3em;padding-left:.3em;color:var(--oro);margin-top:16px;animation:entra .9s .12s cubic-bezier(.2,.7,.2,1) both}
+.quien{font-size:12px;letter-spacing:.42em;padding-left:.42em;color:var(--crema);margin-top:4px;animation:entra .9s .2s both}
+.lema{font-style:italic;font-size:21px;color:var(--tenue);animation:entra .9s .28s both}
+.elige{font-size:11px;letter-spacing:.4em;color:var(--tenue);margin:18px 0 12px;animation:entra .9s .36s both}
+.btn{display:block;width:min(100%,360px);margin:0 auto 14px;padding:18px 20px 16px;border:1px solid var(--oro);border-radius:3px;position:relative;overflow:hidden;transition:transform .18s,box-shadow .3s;animation:entra .9s .44s cubic-bezier(.2,.7,.2,1) both}
+.btn+.btn{animation-delay:.54s}
+.btn:active{transform:scale(.97)}
+.btn b{display:block;font-family:Cinzel;font-weight:700;font-size:21px;letter-spacing:.22em;padding-left:.22em;text-transform:uppercase}
+.btn small{display:block;font-style:italic;font-size:16px;margin-top:2px;opacity:.85}
+.btn.a{background:linear-gradient(180deg,#e7c078,#CE9841 50%,#A36F1C);color:#0b0a05;box-shadow:0 10px 30px rgba(206,152,65,.25)}
+.btn.b{background:rgba(0,0,0,.35);color:var(--oro)}
+.btn:after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-20deg);animation:brillo 4.5s 1.4s infinite}
+.pieI{font-size:10px;letter-spacing:.28em;color:var(--tenue);margin-top:10px;line-height:1.9;animation:entra .9s .64s both}
+@keyframes entra{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@keyframes flota{50%{transform:translateY(-7px)}}
+@keyframes brillo{0%{left:-60%}22%,100%{left:130%}}
+
+/* ---------- menú ---------- */
+#menu{opacity:0;transform:translateY(26px);transition:opacity .55s ease .1s,transform .6s cubic-bezier(.2,.7,.2,1) .1s}
+#menu.ver{opacity:1;transform:none}
+.barra{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--linea);padding-top:env(safe-area-inset-top)}
+.barra1{display:flex;align-items:center;gap:8px;padding:10px 12px 6px}
+.atras{width:42px;height:42px;border:1px solid var(--linea);border-radius:50%;font-size:20px;color:var(--oro);flex:none;display:grid;place-items:center}
+.tituloB{flex:1;text-align:center;font-family:Cinzel;font-weight:700;font-size:15px;letter-spacing:.24em;color:var(--oro);text-transform:uppercase}
+.cambia{flex:none;font-family:Cinzel;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--crema);border:1px solid var(--linea);border-radius:20px;padding:9px 12px;line-height:1}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:6px 12px 10px;scrollbar-width:none;scroll-behavior:smooth}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;font-family:Cinzel;font-size:11px;letter-spacing:.14em;text-transform:uppercase;padding:9px 14px;border:1px solid var(--linea);border-radius:20px;color:var(--tenue);white-space:nowrap;transition:all .3s}
+.chip.on{background:var(--oro);color:#0b0a05;border-color:var(--oro);font-weight:700}
+.cuerpo{max-width:640px;margin:0 auto;padding:0 0 40px}
+.portada{position:relative;text-align:center;padding:26px 22px 8px;overflow:hidden}
+.portada h1{font-family:Cinzel;font-weight:500;font-size:clamp(26px,8vw,38px);letter-spacing:.14em;line-height:1.12;color:var(--oro);text-transform:uppercase}
+.portada p{font-style:italic;color:var(--tenue);font-size:19px;margin-top:6px}
+.mascota{width:min(78vw,340px);display:block;margin:0 auto -34px;-webkit-mask-image:radial-gradient(ellipse 52% 52% at 50% 46%,#000 55%,transparent 100%);mask-image:radial-gradient(ellipse 52% 52% at 50% 46%,#000 55%,transparent 100%)}
+.precioG{font-family:Cinzel;font-weight:700;font-size:clamp(60px,19vw,84px);line-height:1;color:var(--crema);margin-top:8px}
+.porP{font-family:Cinzel;font-size:11px;letter-spacing:.34em;color:var(--oro);text-transform:uppercase;margin-top:6px}
+.reglas{font-family:Cinzel;font-size:9.5px;letter-spacing:.1em;line-height:1.7;color:var(--tenue);text-transform:uppercase;margin:14px auto 0;max-width:420px}
+section{padding:8px 0 6px;scroll-margin-top:118px}
+.foto{position:relative;height:min(62vw,360px);overflow:hidden;background:#000}
+.foto img{width:100%;height:100%;object-fit:cover;transform:scale(1.12);transition:transform 1.6s cubic-bezier(.2,.7,.2,1),opacity .8s;opacity:0}
+.foto.alto img{object-fit:contain;object-position:50% 40%}
+.ver .foto img{transform:none;opacity:1}
+.foto:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,var(--bg) 0,transparent 22%,transparent 55%,var(--bg) 100%);transition:background .6s}
+.cab{padding:0 22px;margin-top:-34px;position:relative}
+.sinfoto .cab{margin-top:26px}
+.cab h2{font-family:Cinzel;font-weight:500;font-size:clamp(23px,6.8vw,30px);letter-spacing:.1em;color:var(--oro);line-height:1.12;text-transform:uppercase}
+.cab .s{font-family:Cinzel;font-size:10.5px;letter-spacing:.34em;color:var(--crema);text-transform:uppercase;margin-top:5px}
+.cab .l{font-style:italic;color:var(--tenue);margin-top:8px;font-size:18px}
+.cab .regla{margin:12px 0 6px}.cab .regla i:first-child{display:none}
+.items{padding:4px 22px 0}
+.it{padding:11px 0;border-bottom:1px solid rgba(206,152,65,.13);opacity:0;transform:translateY(16px);transition:opacity .6s,transform .6s cubic-bezier(.2,.7,.2,1)}
+.ver .it{opacity:1;transform:none}
+.fila{display:flex;align-items:baseline;gap:8px}
+.nom{font-family:Cinzel;font-weight:700;font-size:15px;letter-spacing:.1em;text-transform:uppercase;color:var(--crema)}
+.nom small{font-weight:500;font-size:10px;color:var(--tenue);letter-spacing:.1em;margin-left:4px}
+.pts{flex:1;border-bottom:1px dotted rgba(206,152,65,.5);transform:translateY(-4px);min-width:14px}
+.pre{font-family:Cinzel;font-weight:700;font-size:17px;color:var(--oro)}
+.des{font-style:italic;color:var(--tenue);font-size:17px;margin-top:2px;line-height:1.22}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.grid2 .it{border-bottom:1px solid rgba(206,152,65,.13)}
+.salsas{margin:16px 22px 0;padding:16px 16px 10px;border:1px solid var(--linea);border-radius:4px;background:var(--panel);transition:background .6s}
+.salsas h3{font-family:Cinzel;font-weight:500;font-size:17px;letter-spacing:.2em;color:var(--oro);text-transform:uppercase;text-align:center}
+.salsas p{font-style:italic;color:var(--tenue);text-align:center;font-size:16px;margin:2px 0 10px}
+.sal{display:flex;align-items:center;gap:8px;padding:6px 0}
+.sal span{font-family:Cinzel;font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+.fl{display:inline-block;width:11px;height:14px;margin-left:2px;background:var(--oro);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 28'%3E%3Cpath d='M12 0c1 6 8 9 8 17a8 8 0 0 1-16 0c0-3 1.5-5 3-7 0 3 1.5 5 3 5 0-6-1.5-9 2-15z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 28'%3E%3Cpath d='M12 0c1 6 8 9 8 17a8 8 0 0 1-16 0c0-3 1.5-5 3-7 0 3 1.5 5 3 5 0-6-1.5-9 2-15z'/%3E%3C/svg%3E") center/contain no-repeat}
+.fl.o{opacity:.22}
+.carrusel{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:14px 22px 10px;scrollbar-width:none}
+.carrusel::-webkit-scrollbar{display:none}
+.tarj{flex:none;width:68%;max-width:270px;scroll-snap-align:center;border:1px solid var(--linea);border-radius:6px;background:var(--panel);overflow:hidden;transition:background .6s}
+.tarj .im{height:230px;background:#000}
+.tarj .im img{width:100%;height:100%;object-fit:contain}
+.tarj .tx{padding:12px 14px 14px}
+.tarj .nom{font-size:13.5px;line-height:1.2;display:block}
+.tarj .pre{display:block;margin-top:3px}
+.tarj .ing{font-family:Cormorant;font-weight:600;font-size:15.5px;color:#d8caa3;margin-top:6px;line-height:1.2}
+.desliza{text-align:center;font-family:Cinzel;font-size:9.5px;letter-spacing:.3em;color:var(--tenue);text-transform:uppercase;margin-top:2px}
+.promo{text-align:center;padding:6px 22px 0}
+.fin{text-align:center;padding:34px 22px calc(26px + env(safe-area-inset-bottom));color:var(--tenue)}
+.fin .c{font-size:10px;letter-spacing:.24em;line-height:2}
+.fin a{color:var(--oro);text-decoration:none}
+.fin .es{font-style:italic;font-size:22px;color:var(--oro)}
+.otro{display:block;width:calc(100% - 44px);max-width:420px;margin:26px auto 0;padding:16px;border:1px solid var(--oro);border-radius:3px;font-family:Cinzel;font-weight:700;font-size:14px;letter-spacing:.2em;text-transform:uppercase;color:var(--oro)}
+.otro:active{transform:scale(.97)}
+.arriba{position:fixed;right:14px;bottom:calc(16px + env(safe-area-inset-bottom));width:40px;height:40px;border-radius:50%;background:rgba(206,152,65,.88);color:#0b0a05;font-size:20px;z-index:9;opacity:0;transform:translateY(20px);transition:all .35s;pointer-events:none;box-shadow:0 8px 20px rgba(0,0,0,.5)}
+.arriba.on{opacity:1;transform:none;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.it,.foto img{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div id="inicio">
+  <div class="logo" role="img" aria-label="Aurelius"></div>
+  <div class="marca c">Aurelius</div>
+  <div class="quien c">Restaurante come todo</div>
+  <div class="regla" style="width:220px"><i></i><b></b><i></i></div>
+  <div class="lema">«Conquistando el come todo»</div>
+  <div class="elige c">Elige tu menú</div>
+  <button class="btn a" data-ir="come"><b>El come todo</b><small>Todo lo que quieras, por persona</small></button>
+  <button class="btn b" data-ir="carta"><b>A la carta</b><small>Elige tu batalla, platillo por platillo</small></button>
+  <div class="pieI c">Plaza Allende · C. Ignacio Allende 20-A<br>Coacalco</div>
+</div>
+
+<div id="menu" hidden>
+  <div class="barra">
+    <div class="barra1">
+      <button class="atras" id="atras" aria-label="Volver al inicio">‹</button>
+      <div class="tituloB" id="tituloB"></div>
+      <button class="cambia" id="cambia"></button>
+    </div>
+    <div class="chips" id="chips"></div>
+  </div>
+  <div class="cuerpo" id="cuerpo"></div>
+</div>
+<button class="arriba" id="arriba" aria-label="Subir">↑</button>
+
+<script>
+const D={"carta": [{"id": "snacks", "t": "Primer Ataque", "s": "Snacks para abrir batalla", "img": "papas", "items": [{"n": "Papas a la francesa", "p": 99, "d": "Se llaman francesas, pero juraron lealtad a Roma… y nunca han salido de Coacalco.", "s": ""}, {"n": "Chips Sabritas Style", "p": 59, "d": "Truenan más fuerte que un escudo en batalla. A ver si puedes con una sola.", "s": ""}, {"n": "Nachos del Chef", "p": 149, "d": "Tan cargados que se agarran con las dos manos. Aquí nadie te juzga por chuparte los dedos.", "s": ""}]}, {"id": "burgers", "t": "Burgers del Coliseo", "s": "Hamburguesas de arena", "img": "burger", "items": [{"n": "Classic Burger", "p": 219, "d": "Más fiel que un legionario y más clásica que decir «el lunes empiezo la dieta».", "s": ""}, {"n": "Hawaiian Burger", "p": 249, "d": "La piña no va en la pizza; por eso la mandamos a conquistar esta burger. Dulce por fuera, guerrera por dentro.", "s": ""}, {"n": "Bacon Burger", "p": 249, "d": "Tocino hasta donde alcanza la vista. Dicen que el tamaño no importa… los que no la han probado.", "s": ""}]}, {"id": "pollo", "t": "El Imperio del Pollo", "s": "Wings · Boneless · Popcorn", "img": "alitas", "items": [{"n": "Wings", "p": 139, "d": "Nosotros te damos las alas; tú sigue creyendo en sus promesas, como Roma en sus senadores.", "s": ""}, {"n": "Boneless", "p": 129, "d": "Les quitamos el hueso porque viniste a comer, no a pelear. Suavecitos y sin poner resistencia.", "s": ""}, {"n": "Popcorn Chicken", "p": 99, "d": "Chiquitos pero rendidores: entran de uno en uno y nadie se queja.", "s": ""}], "salsas": true}, {"id": "tacos", "t": "La Legión Taquera", "s": "Tacos en formación", "img": "tacos", "l": "Llegan en formación y caen de uno en uno. Aquí nadie pregunta cuántos llevas.", "items": [{"n": "Suadero", "p": 109, "d": "", "s": ""}, {"n": "Bistec", "p": 119, "d": "", "s": ""}, {"n": "Longaniza", "p": 99, "d": "", "s": ""}, {"n": "Enchilada", "p": 99, "d": "", "s": ""}, {"n": "Pastor", "p": 99, "d": "", "s": ""}, {"n": "Campechanos", "p": 139, "d": "", "s": ""}]}, {"id": "quesas", "t": "El Senado del Queso", "s": "Quesadillas", "img": "quesadilla", "l": "En este senado todo se derrite. Y sí, llevan queso: eso aquí no se somete a votación.", "items": [{"n": "Queso", "p": 59, "d": "", "s": ""}, {"n": "Suadero", "p": 89, "d": "", "s": ""}, {"n": "Bistec", "p": 89, "d": "", "s": ""}, {"n": "Longaniza", "p": 79, "d": "", "s": ""}, {"n": "Enchilada", "p": 79, "d": "", "s": ""}, {"n": "Pastor", "p": 79, "d": "", "s": ""}]}, {"id": "flautas", "t": "Lanzas Doradas", "s": "Flautas doradas", "img": "flautas", "l": "Doradas, largas y bien rellenas. Se agarran con la mano, sin pena.", "items": [{"n": "Queso", "p": 89, "d": "", "s": ""}, {"n": "Pollo", "p": 89, "d": "", "s": ""}]}, {"id": "pozole", "t": "El Caldo del César", "s": "Pozole", "img": "pozole", "l": "El caldo que levanta legiones caídas… y a más de un crudo también.", "items": [{"n": "Maciza", "p": 169, "d": "", "s": ""}, {"n": "Pollo", "p": 169, "d": "", "s": ""}, {"n": "Surtida", "p": 169, "d": "", "s": ""}]}, {"id": "bebidas", "t": "El Acueducto", "s": "Bebidas", "items": [{"n": "Refresco en lata", "p": 39, "d": "Coca Cola, Pepsi, Sprite, Squirt, Manzanita Sol, Seven-Up. Para bajar el orgullo… y lo que te acabas de comer.", "s": ""}, {"n": "Agua", "p": 49, "d": "Hasta los gladiadores se hidratan entre un asalto y otro.", "s": "500 ml"}, {"n": "Agua", "p": 69, "d": "", "s": "1 litro"}, {"n": "Bebida Yakult", "p": 49, "d": "Chiquita pero cumplidora.", "s": ""}, {"n": "Boing congelado", "p": 59, "d": "Con chamoy y Miguelito. Frío por fuera, enchilado por dentro.", "s": ""}, {"n": "Refresco preparado", "p": 59, "d": "Escarchado. Se arregló nada más para ti.", "s": ""}, {"n": "Jugo preparado", "p": 59, "d": "Escarchado. Natural… pero con sus mañas.", "s": ""}]}, {"id": "cervezas", "t": "Oro Líquido", "s": "Cervezas", "img": "tarro", "alto": true, "items": [{"n": "Cerveza en lata", "p": 79, "d": "Corona, Modelo, Heineken, Victoria. La primera es por sed; las demás, por gusto.", "s": ""}, {"n": "Cerveza", "p": 109, "d": "Corona, Modelo, Heineken, Victoria. Las conquistas grandes no caben en lata.", "s": "1 litro"}, {"n": "Michelada clásica", "p": 119, "d": "Cerveza, limón y sal. Lo simple también conquista.", "s": "1 litro"}, {"n": "Michelada preparada", "p": 139, "d": "Con todo lo que le cabe. Y le cabe bastante.", "s": "1 litro"}]}, {"id": "batidos", "t": "Elixires", "s": "Batidos de gladiador", "img": "batido", "alto": true, "items": [{"n": "Batido chocolate", "p": 89, "d": "El vicio permitido del imperio.", "s": ""}, {"n": "Batido fresa", "p": 89, "d": "Dulce, rosita y sin remordimientos.", "s": ""}, {"n": "Batido de proteína", "p": 109, "d": "Para que el brazo aguante el tarro.", "s": ""}]}, {"id": "brindis", "t": "El Brindis de la Victoria", "s": "Cervezas preparadas", "prep": true, "precio": true}], "come": [{"id": "tacos", "t": "La Legión Taquera", "s": "Tacos", "img": "tacos", "l": "Llegan en formación y caen de uno en uno. Aquí nadie pregunta cuántos llevas.", "items": [{"n": "Suadero", "p": "", "d": "", "s": ""}, {"n": "Bistec", "p": "", "d": "", "s": ""}, {"n": "Longaniza", "p": "", "d": "", "s": ""}, {"n": "Enchilada", "p": "", "d": "", "s": ""}, {"n": "Pastor", "p": "", "d": "", "s": ""}, {"n": "Campechanos", "p": "", "d": "", "s": ""}]}, {"id": "quesas", "t": "El Senado del Queso", "s": "Quesadillas", "img": "quesadilla", "l": "En este senado todo se derrite. Y sí, llevan queso: eso aquí no se somete a votación.", "items": [{"n": "Queso", "p": "", "d": "", "s": ""}, {"n": "Suadero", "p": "", "d": "", "s": ""}, {"n": "Bistec", "p": "", "d": "", "s": ""}, {"n": "Longaniza", "p": "", "d": "", "s": ""}, {"n": "Enchilada", "p": "", "d": "", "s": ""}, {"n": "Pastor", "p": "", "d": "", "s": ""}]}, {"id": "flautas", "t": "Lanzas Doradas", "s": "Flautas", "img": "flautas", "l": "Doradas, largas y bien rellenas. Se agarran con la mano, sin pena.", "items": [{"n": "Queso", "p": "", "d": "", "s": ""}, {"n": "Pollo", "p": "", "d": "", "s": ""}]}, {"id": "pozole", "t": "El Caldo del César", "s": "Pozole", "img": "pozole", "l": "El caldo que levanta legiones caídas… y a más de un crudo también.", "items": [{"n": "Maciza", "p": "", "d": "", "s": ""}, {"n": "Pollo", "p": "", "d": "", "s": ""}, {"n": "Surtida", "p": "", "d": "", "s": ""}]}, {"id": "snacks", "t": "Primer Ataque", "s": "Snacks", "img": "papas", "l": "Para abrir batalla sin gastar todas tus fuerzas.", "items": [{"n": "Papas a la francesa", "p": "", "d": "", "s": ""}, {"n": "Nachos", "p": "", "d": "", "s": ""}, {"n": "Papas chips", "p": "", "d": "", "s": ""}]}, {"id": "burgers", "t": "Burgers del Coliseo", "s": "Hamburguesas", "img": "burger", "l": "Entran a la arena tres; tú decides cuántas salen.", "items": [{"n": "Clásica", "p": "", "d": "", "s": ""}, {"n": "Hawaiana", "p": "", "d": "", "s": ""}, {"n": "Tocino", "p": "", "d": "", "s": ""}]}, {"id": "pollo", "t": "El Imperio del Pollo", "s": "Wings · Boneless · Popcorn", "img": "alitas", "l": "Te damos las alas; lo que hagas con ellas ya es cosa tuya.", "items": [{"n": "Alitas", "p": "", "d": "", "s": ""}, {"n": "Boneless", "p": "", "d": "", "s": ""}, {"n": "Popcorn Chicken", "p": "", "d": "", "s": ""}], "salsas": true}, {"id": "cerveza", "t": "Cerveza sin límite", "s": "Por persona · Cerveza en tarro", "img": "tarro", "alto": true, "promo": {"p": 349, "l": "Bebe sin límites, vive sin excusas.", "r": "Reglas del brindis · Promoción por persona. Para seguir consumiendo alcohol debe haber alimento en la mesa. Venta solo a mayores de 18 años. Evita el exceso. Aplican términos y condiciones."}}, {"id": "brindis", "t": "El camino del brindis", "s": "Cervezas preparadas de la casa", "prep": true, "precio": false}], "prep": [{"n": "Cantarito Cervecero", "p": 149, "f": "cantarito", "i": "Cerveza, naranja, toronja, limón, refresco de toronja y sal/chile.", "d": "Cítrico y coqueto: entra fácil."}, {"n": "Mango Habanero", "p": 149, "f": "mango-habanero", "i": "Cerveza, mango, limón, chamoy y chile habanero.", "d": "Dulce al principio, ardiente al final. Como toda buena conquista."}, {"n": "Tamarindo de Guerra", "p": 149, "f": "tamarindo", "i": "Cerveza, tamarindo, limón, chamoy y chile.", "d": "Agridulce, como ganar la batalla y perder el celular."}, {"n": "Gladiadora de Mango", "p": 149, "f": "gladiadora", "i": "Cerveza, mango, chamoy, Tajín y limón.", "d": "Pega suavecito… hasta que te quieres parar."}, {"n": "Chelada Imperial", "p": 119, "f": "chelada", "i": "Cerveza, limón y sal.", "d": "Fría, sencilla y directa. Así se gobierna."}, {"n": "Michelada Aurelius", "p": 139, "f": "michelada", "i": "Cerveza, limón, salsas, chile y escarchado.", "d": "La de la casa: bien escarchada y con todo el poder."}], "salsas": [{"n": "BBQ", "f": 1}, {"n": "Buffalo", "f": 2}, {"n": "BBQ Picante", "f": 2}, {"n": "Botanera", "f": 3}, {"n": "Valentina", "f": 4}, {"n": "Habanera con Mango", "f": 5}], "rCome": "Reglas del imperio · El come todo es por persona y dura 90 minutos. Pasado ese tiempo, para seguir consumiendo se paga un nuevo come todo. Aplican términos y condiciones.", "pCome": 269};
+const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const NOM={carta:'A la carta',come:'Come todo'};
+let obs, espia;
+function item(i,k){const pr=i.p?`<span class="pts"></span><span class="pre">$${i.p}</span>`:'';
+  return `<div class="it" style="transition-delay:${Math.min(k,8)*60}ms"><div class="fila"><span class="nom">${esc(i.n)}${i.s?`<small>${esc(i.s)}</small>`:''}</span>${pr}</div>${i.d?`<div class="des">${esc(i.d)}</div>`:''}</div>`}
+function salsas(){return `<div class="salsas"><h3>Elige tu fuego</h3><p>Si no aguantas, no le eches la culpa a la salsa.</p>${D.salsas.map(s=>`<div class="sal"><span>${esc(s.n)}</span><i class="pts"></i><div>${'<i class="fl"></i>'.repeat(s.f)}${'<i class="fl o"></i>'.repeat(5-s.f)}</div></div>`).join('')}</div>`}
+function prep(conPrecio){return `<div class="carrusel">${D.prep.map(p=>`<div class="tarj"><div class="im"><img loading="lazy" src="img/${p.f}.jpg" alt="${esc(p.n)}"></div><div class="tx"><span class="nom">${esc(p.n)}</span>${conPrecio?`<span class="pre">$${p.p}</span>`:''}<div class="ing">${esc(p.i)}</div><div class="des">${esc(p.d)}</div></div></div>`).join('')}</div><div class="desliza">Desliza →</div>`}
+function seccion(s){
+  const foto=s.img?`<div class="foto${s.alto?' alto':''}"><img loading="lazy" src="img/${s.img}.jpg" alt="${esc(s.t)}"></div>`:'';
+  let cuerpo='';
+  if(s.promo) cuerpo=`<div class="promo"><div class="precioG">$${s.promo.p}</div><div class="porP">Por persona · All you can beer</div><p class="cab l" style="font-style:italic;color:var(--tenue);margin-top:8px">${esc(s.promo.l)}</p><div class="reglas">${esc(s.promo.r)}</div></div>`;
+  else if(s.prep) cuerpo=prep(s.precio);
+  else{const corto=s.items.every(i=>!i.d&&!i.p); cuerpo=`<div class="items${corto?' grid2':''}">${s.items.map(item).join('')}</div>`+(s.salsas?salsas():'')}
+  return `<section id="s-${s.id}" class="${s.img?'':'sinfoto'}">${foto}<div class="cab"><h2>${esc(s.t)}</h2><div class="s">${esc(s.s)}</div>${s.l?`<div class="l">${esc(s.l)}</div>`:''}<div class="regla"><i></i><b></b><i></i></div></div>${cuerpo}</section>`}
+function pinta(cual){
+  const secs=D[cual], otro=cual==='carta'?'come':'carta';
+  document.body.className=cual; $('#tituloB').textContent=NOM[cual]; $('#cambia').textContent='Ver '+NOM[otro]; $('#cambia').dataset.ir=otro;
+  $('#chips').innerHTML=secs.map((s,i)=>`<button class="chip${i?'':' on'}" data-s="s-${s.id}">${esc(s.s.split(' · ')[0].split(' ').slice(0,2).join(' ')==='Por persona'?'Cerveza':s.t.replace(/^(El|La|Los|Las) /,''))}</button>`).join('');
+  const portada=cual==='come'
+    ?`<div class="portada"><img class="mascota" src="img/aurelius.jpg" alt="Aurelius"><p class="c" style="font-style:normal;font-size:11px;letter-spacing:.4em;color:var(--crema)">Aurelius presenta</p><h1>La conquista<br>del come todo</h1><div class="regla" style="width:200px"><i></i><b></b><i></i></div><div class="precioG">$${D.pCome}</div><div class="porP">Por persona · Come todo lo que quieras</div><p>Tú decides cuándo parar.</p><div class="reglas">${esc(D.rCome)}</div></div>`
+    :`<div class="portada"><p class="c" style="font-style:normal;font-size:11px;letter-spacing:.4em;color:var(--crema)">Aurelius</p><h1>Menú a la carta</h1><div class="regla" style="width:200px"><i></i><b></b><i></i></div><p>Elige tu batalla.</p></div>`;
+  $('#cuerpo').innerHTML=portada+secs.map(seccion).join('')+
+    `<button class="otro" data-ir="${otro}">Ver ${NOM[otro]} →</button>
+     <div class="fin"><div class="es">«Conquistando el come todo»</div><div class="regla" style="width:180px"><i></i><b></b><i></i></div>
+     <div class="c">Venta de alcohol solo a mayores de 18 años · Evita el exceso<br>WhatsApp <a href="https://wa.me/525573573060">55 7357 3060</a><br>Instagram <a href="https://instagram.com/aurelius.mx">@aurelius.mx</a> · TikTok <a href="https://www.tiktok.com/@aureliusmx">@aureliusmx</a><br>Plaza Allende · C. Ignacio Allende 20-A · Coacalco</div></div>`;
+  if(obs)obs.disconnect(); if(espia)espia.disconnect();
+  obs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('ver');obs.unobserve(e.target)}}),{threshold:.08,rootMargin:'0px 0px -6% 0px'});
+  document.querySelectorAll('#cuerpo section').forEach(s=>obs.observe(s));
+  espia=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.s===e.target.id));const a=$('.chip.on');if(a)$('#chips').scrollTo({left:a.offsetLeft-$('#chips').clientWidth/2+a.clientWidth/2,behavior:'smooth'})}}),{rootMargin:'-22% 0px -68% 0px'});
+  document.querySelectorAll('#cuerpo section').forEach(s=>espia.observe(s));
+}
+function abre(cual){
+  const m=$('#menu'); m.classList.remove('ver');
+  setTimeout(()=>{pinta(cual); m.hidden=false; window.scrollTo(0,0); $('#inicio').classList.add('fuera'); requestAnimationFrame(()=>requestAnimationFrame(()=>m.classList.add('ver')))},m.hidden?0:260);
+}
+function inicio(){ $('#menu').classList.remove('ver'); $('#inicio').classList.remove('fuera'); setTimeout(()=>{$('#menu').hidden=true;document.body.className=''},450) }
+function ruta(){const h=location.hash.slice(1); if(h==='carta'||h==='come')abre(h); else inicio()}
+document.addEventListener('click',e=>{
+  const ir=e.target.closest('[data-ir]'); if(ir){location.hash=ir.dataset.ir;return}
+  const ch=e.target.closest('.chip'); if(ch){document.getElementById(ch.dataset.s).scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(e.target.closest('#atras')){location.hash='';return}
+  if(e.target.closest('#arriba'))window.scrollTo({top:0,behavior:'smooth'});
+});
+addEventListener('hashchange',ruta);
+addEventListener('scroll',()=>$('#arriba').classList.toggle('on',scrollY>700&&!$('#menu').hidden),{passive:true});
+if(location.hash)ruta();
+</script>
+</body>
+</html>
