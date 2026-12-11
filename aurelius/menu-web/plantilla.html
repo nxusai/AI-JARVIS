@@ -154,7 +154,7 @@ section{padding:8px 0 6px;scroll-margin-top:118px}
 /*DATOS*/
 const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const NOM={carta:'A la carta',come:'Come todo'};
-let obs, espia;
+let obs;
 function item(i,k){const pr=i.p?`<span class="pts"></span><span class="pre">$${i.p}</span>`:'';
   return `<div class="it" style="transition-delay:${Math.min(k,8)*60}ms"><div class="fila"><span class="nom">${esc(i.n)}${i.s?`<small>${esc(i.s)}</small>`:''}</span>${pr}</div>${i.d?`<div class="des">${esc(i.d)}</div>`:''}</div>`}
 function salsas(){return `<div class="salsas"><h3>Elige tu fuego</h3><p>Si no aguantas, no le eches la culpa a la salsa.</p>${D.salsas.map(s=>`<div class="sal"><span>${esc(s.n)}</span><i class="pts"></i><div>${'<i class="fl"></i>'.repeat(s.f)}${'<i class="fl o"></i>'.repeat(5-s.f)}</div></div>`).join('')}</div>`}
@@ -177,11 +177,18 @@ function pinta(cual){
     `<button class="otro" data-ir="${otro}">Ver ${NOM[otro]} →</button>
      <div class="fin"><div class="es">«Conquistando el come todo»</div><div class="regla" style="width:180px"><i></i><b></b><i></i></div>
      <div class="c">Venta de alcohol solo a mayores de 18 años · Evita el exceso<br>WhatsApp <a href="https://wa.me/525573573060">55 7357 3060</a><br>Instagram <a href="https://instagram.com/aurelius.mx">@aurelius.mx</a> · TikTok <a href="https://www.tiktok.com/@aureliusmx">@aureliusmx</a><br>Plaza Allende · C. Ignacio Allende 20-A · Coacalco</div></div>`;
-  if(obs)obs.disconnect(); if(espia)espia.disconnect();
+  if(obs)obs.disconnect();
   obs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('ver');obs.unobserve(e.target)}}),{threshold:.08,rootMargin:'0px 0px -6% 0px'});
   document.querySelectorAll('#cuerpo section').forEach(s=>obs.observe(s));
-  espia=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.s===e.target.id));const a=$('.chip.on');if(a)$('#chips').scrollTo({left:a.offsetLeft-$('#chips').clientWidth/2+a.clientWidth/2,behavior:'smooth'})}}),{rootMargin:'-22% 0px -68% 0px'});
-  document.querySelectorAll('#cuerpo section').forEach(s=>espia.observe(s));
+  marca();
+}
+function marca(){
+  const lim=$('.barra').offsetHeight+60; let id=null;
+  document.querySelectorAll('#cuerpo section').forEach(e=>{if(e.getBoundingClientRect().top<=lim)id=e.id});
+  const cs=[...document.querySelectorAll('.chip')]; if(!cs.length)return; if(!id)id=cs[0].dataset.s;
+  const antes=$('.chip.on'); if(antes&&antes.dataset.s===id)return;
+  cs.forEach(c=>c.classList.toggle('on',c.dataset.s===id));
+  const a=$('.chip.on'); if(a)$('#chips').scrollTo({left:a.offsetLeft-$('#chips').clientWidth/2+a.clientWidth/2,behavior:'smooth'});
 }
 function abre(cual){
   const m=$('#menu'); m.classList.remove('ver');
@@ -196,7 +203,7 @@ document.addEventListener('click',e=>{
   if(e.target.closest('#arriba'))window.scrollTo({top:0,behavior:'smooth'});
 });
 addEventListener('hashchange',ruta);
-addEventListener('scroll',()=>$('#arriba').classList.toggle('on',scrollY>700&&!$('#menu').hidden),{passive:true});
+addEventListener('scroll',()=>{$('#arriba').classList.toggle('on',scrollY>700&&!$('#menu').hidden);if(!$('#menu').hidden)marca()},{passive:true});
 if(location.hash)ruta();
 </script>
 </body>
