@@ -1,0 +1,13 @@
+@font-face{font-family:Cinzel;font-weight:500;src:url(../../menu/marca/cinzel-latin-500-normal.woff2)}
+@font-face{font-family:Cinzel;font-weight:700;src:url(../../menu/marca/cinzel-latin-700-normal.woff2)}
+*{margin:0;padding:0;box-sizing:border-box}body{background:#000}
+#shot{position:relative;overflow:hidden;width:1640px;height:924px;background:#1a0f08}
+.fondo{position:absolute;inset:-80px;background-size:cover;background-position:center;filter:blur(40px) brightness(.8)}
+.esc{position:absolute}
+.velo{position:absolute;inset:0}
+.txt{position:absolute;font-family:Cinzel;text-transform:uppercase;text-align:center}
+.t1{font-weight:700;line-height:1.08;background:linear-gradient(180deg,#fff0c4 0,#f0c46a 40%,#CE9841 70%,#96631a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 5px 5px rgba(0,0,0,.75)) drop-shadow(0 0 30px rgba(0,0,0,.55))}
+.ray{height:2px;margin:22px auto 20px;width:70%;background:linear-gradient(90deg,transparent,#CE9841,transparent)}
+.t2{font-weight:500;color:#F3E7C9;letter-spacing:7px;font-size:23px;text-shadow:0 3px 6px rgba(0,0,0,.9)}
+.lg{display:block;margin:0 auto 20px;height:120px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.7))}
+.guia{position:absolute;border:2px dashed #0f0;pointer-events:none}

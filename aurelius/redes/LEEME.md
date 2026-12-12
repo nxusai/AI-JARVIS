@@ -7,3 +7,8 @@ Anotado el 12 dic 2026 (lo dijo Eduardo en el chat).
 - **`aurelius-portada-facebook.png`** (horizontal, mismo diseño): aprobada como imagen de redes, pero **Eduardo quiere OTRA portada de Facebook distinta** (idea suya: Aurelius animado con otro diseño). Pendiente de definir.
 - Fuente para volver a generarlas: `fuente/` (`node tomar.cjs perfil.html ../aurelius-foto-perfil.png 1080 1080`, con un servidor en el puerto 8770 desde `aurelius/`).
 - Medidas de portada de Facebook: 1640 × 924; en celular se recorta a los lados, así que lo importante va al centro.
+
+## Portada de Facebook "Conquistando el come todo" (12 dic 2026)
+- Dos opciones en `portada-fb/` (1640 × 924): `aurelius-portada-fb-opcion-1.png` (Aurelius con tenedor sobre la montaña de comida) y `aurelius-portada-fb-opcion-2.png` (Aurelius plantando el estandarte). Pendiente: que Eduardo escoja.
+- Escenas de Higgsfield (nano banana, 2 créditos cada una, sin texto): `portada-fb/escena-v1.jpg` y `escena-v2.jpg`. Letras y logotipo oficial puestos encima con `fuente/fb1.html`, `fb2.html`, `fb.css`.
+- Zona segura usada: lo importante dentro de la franja central de 624 px de alto (recorte en computadora) y a 180 px de cada orilla lateral (recorte en celular).
