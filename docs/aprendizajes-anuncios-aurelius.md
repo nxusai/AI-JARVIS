@@ -125,3 +125,18 @@ Estados: **confirmado** (visto en pantalla o en una página oficial), **pendient
 ## 12 dic 2026 — Imágenes de las redes (fuente: Eduardo en el chat)
 - El logotipo oficial es `aurelius/menu/marca/logo-oficial.jpg` y no se modifica; solo se cambia el fondo.
 - Foto de perfil de las redes: logotipo blanco sobre lambrín café (`aurelius/redes/aurelius-foto-perfil.png`), aprobada. La portada de Facebook será otra, distinta. Detalle en `aurelius/redes/LEEME.md`.
+
+### R3 · Final Chivas vs Cruz Azul (12 y 13 dic 2026)
+
+- Pedido de Eduardo (12 dic): promover que la final de vuelta (domingo 13 dic, 20:07 según Record, Estadio Akron) se ve en Aurelius. Promoción que dio él: pozole y pancita 2x1. No hay reservaciones: "llega temprano para que no te quedes sin mesa". Menú: https://nxus-hq.netlify.app/aurelius/
+- Primera pieza que NO es de empleo: sin categoría especial, así que sí se puede usar un radio chico alrededor del restaurante (la regla de 15 millas es solo de Employment). Lleva cerveza: público de 18 años o más y "Consumo responsable".
+- Material de Eduardo: Drive "AURELIUS · Contenido para redes" → "Contenido General crudo" (5 videos verticales del 11 dic). Se bajan con `https://drive.usercontent.google.com/download?id=<ID>&export=download&confirm=t`. Lo útil: la barra con tarros escarchados (IMG_0197, 0:44–0:55) y tomas amplias del salón lleno. Lo que falta en ese material: comida, y pantallas con futbol (muestran el menú de la tele).
+- Idea de Eduardo que funcionó: todo en anime (el emperador y sus espartanos, mitad con capa rojiblanca y mitad azul, sin escudos ni logos) dentro del salón dibujado igual al real, y al final tomas reales rápidas. Las fotos reales como referencia hacen que el salón salga idéntico (pared de madera, neón del emperador, muro verde, focos).
+- Higgsfield: 5 imágenes `nano_banana_2` 9:16 2k (2 créditos cada una; jobs `6aba46cc…` prueba, `61e7df6a…` emperador, `36de2efb…` barra, `dac8d2f4…` comida, `1587f31a…` gol) y 4 clips de 4 s con `magi_2` 1080p sin audio (10 créditos cada uno, start_image = la imagen). Total 50 créditos. MAGI-2 tarda 5–7 min por clip pero el movimiento salió limpio: no hizo falta Seedance (28 a 64 por clip).
+- Defectos típicos de las imágenes: gente sin casco al fondo, texto en inglés en la pantalla ("GOAL!"), botellas que parecen de marca. Se resuelven recortando el arranque del clip o tapando con texto.
+- No usar tomas de la transmisión ni de internet (derechos; Meta lo rechaza). Los equipos solo se nombran con voz y texto.
+- Audio: voz "AURELIUS VOZ" (`KXlmtU1aXoQONRn0P1X9`, `eleven_multilingual_v2`), música con `POST /v1/music` y efectos con `POST /v1/sound-generation` de ElevenLabs. El audio no se pudo escuchar desde la sesión: lo aprueba Eduardo.
+- Video final (18 s, aprobado por Eduardo: "está perfecto"): `aurelius/final-chivas-cruzazul/Aurelius-Final-9x16.mp4`; descargable en https://aurelius-checador.vercel.app/img/ads/final-chivas-cruzazul.mp4. Textos hechos con `cap.html` + `cap.cjs` (Playwright, PNG transparentes).
+- Cómo trabaja Eduardo en video: paso por paso, cotizar cada gasto y esperar su "sí"; primero una imagen de prueba, luego un clip de prueba con el modelo barato.
+- Anuncio (plan, lo monta la extensión): $50 USD en total, desde que se publique hasta el domingo 13 a las 7:00 pm de México (8:00 pm EST en la cuenta), radio chico alrededor de Plaza Allende. ManyChat (ya en plan Pro): una sola automatización para comentarios y mensajes (sin reservaciones, llegar temprano, enlace del menú) y apagar las demás de Aurelius.
+- Pendiente de confirmar con Eduardo: que el partido se pueda poner en las pantallas (va en exclusiva por Amazon Prime Video según Record). Resultados: sin datos todavía.

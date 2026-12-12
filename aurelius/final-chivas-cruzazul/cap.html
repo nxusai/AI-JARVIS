@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8"><style>
+@font-face{font-family:Cz;font-weight:700;src:url(cinzel-latin-700-normal.woff2)}
+@font-face{font-family:Cz;font-weight:500;src:url(cinzel-latin-500-normal.woff2)}
+html,body{margin:0;background:transparent}
+#shot{width:1080px;height:1920px;position:relative;font-family:Cz;overflow:hidden}
+.grad{position:absolute;left:0;right:0;bottom:0;height:760px;background:linear-gradient(to top,rgba(0,0,0,.88),rgba(0,0,0,.55) 55%,rgba(0,0,0,0))}
+.box{position:absolute;left:60px;right:60px;bottom:330px;text-align:center}
+.a{font-weight:700;font-size:104px;line-height:1.04;color:#f6d77a;text-shadow:0 6px 0 #000,0 0 28px rgba(0,0,0,.9);letter-spacing:1px}
+.b{margin-top:22px;font-weight:700;font-size:54px;color:#fff;text-shadow:0 4px 0 #000,0 0 18px #000;letter-spacing:3px}
+.tag{display:inline-block;margin-bottom:22px;padding:10px 26px;background:#c8102e;color:#fff;font-weight:700;font-size:40px;letter-spacing:4px;border-radius:8px}
+.end{position:absolute;inset:0;background:#0b0907}
+.end .bg{position:absolute;inset:0;background:url(fondo.jpg) center/cover;opacity:.22;filter:blur(6px)}
+.end .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 60px 120px}
+.end img{height:330px;margin-bottom:40px}
+.e1{font-weight:700;font-size:120px;color:#f6d77a;line-height:1}
+.e2{font-weight:700;font-size:58px;color:#fff;margin-top:18px;letter-spacing:3px}
+.e3{margin-top:44px;padding:20px 36px;border:4px solid #f6d77a;border-radius:14px;font-weight:700;font-size:66px;color:#f6d77a;line-height:1.1}
+.e4{margin-top:44px;font-weight:700;font-size:52px;color:#fff;letter-spacing:2px}
+.e5{margin-top:36px;font-weight:700;font-size:46px;color:#fff;background:#c8102e;padding:14px 30px;border-radius:10px}
+.e6{margin-top:30px;font-weight:500;font-size:28px;color:#cfc6b0}
+</style><div id="shot"></div><script>
+const C={
+c1:`<div class="grad"></div><div class="box"><div class="tag">ESTE DOMINGO</div><div class="a">LA FINAL<br>SE VE AQUÍ</div></div>`,
+c2:`<div class="grad"></div><div class="box"><div class="a">CHIVAS vs<br>CRUZ AZUL</div><div class="b">EN TODAS LAS PANTALLAS</div></div>`,
+c3:`<div class="grad"></div><div class="box"><div class="a">TARROS<br>BIEN FRÍOS</div></div>`,
+c4:`<div class="grad"></div><div class="box"><div class="tag">PROMO DE LA FINAL</div><div class="a">POZOLE Y<br>PANCITA 2x1</div></div>`,
+c5:`<div class="grad"></div><div class="box"><div class="a">DOMINGO 13<br>8:00 PM</div><div class="b">PLAZA ALLENDE · COACALCO</div></div>`,
+end:`<div class="end"><div class="bg"></div><div class="in"><img src="logo-oro.png"><div class="e1">LA FINAL</div><div class="e2">DOMINGO 13 · 8:00 PM</div><div class="e3">POZOLE Y PANCITA<br>2x1</div><div class="e4">PLAZA ALLENDE · COACALCO</div><div class="e5">LLEGA TEMPRANO · NO TE QUEDES SIN MESA</div><div class="e6">Consumo responsable · Solo mayores de 18</div></div></div>`};
+document.getElementById('shot').innerHTML=C[location.hash.slice(1)];
+</script>
