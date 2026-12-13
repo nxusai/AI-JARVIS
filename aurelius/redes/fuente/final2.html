@@ -1,0 +1,51 @@
+<!doctype html><meta charset="utf-8">
+<style>
+@font-face{font-family:Anton;src:url(../../menu/marca/anton-latin-400-normal.woff2)}
+@font-face{font-family:Cinzel;font-weight:700;src:url(../../menu/marca/cinzel-latin-700-normal.woff2)}
+@font-face{font-family:Cor;font-style:italic;font-weight:500;src:url(../../menu/marca/cormorant-garamond-latin-500-italic.woff2)}
+*{margin:0;padding:0;box-sizing:border-box}body{background:#000}
+#shot{position:relative;width:1080px;height:1350px;overflow:hidden;font-family:Anton;color:#fff;text-transform:uppercase;text-align:center;background:#05070f}
+.ab{position:absolute}
+.izq{inset:0;background:linear-gradient(180deg,#e0142f 0,#a50b20 45%,#3d040c 100%);clip-path:polygon(0 0,62% 0,38% 100%,0 100%)}
+.izq:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(100deg,rgba(255,255,255,.16) 0 46px,transparent 46px 120px)}
+.der{inset:0;background:linear-gradient(180deg,#ffe23a 0,#f2b600 42%,#0b1c55 78%,#050b22 100%);clip-path:polygon(62% 0,100% 0,100% 100%,38% 100%)}
+.der:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(100deg,rgba(10,28,85,.14) 0 46px,transparent 46px 120px)}
+.rayo{inset:0;background:linear-gradient(180deg,#fff,#ffe9a8);clip-path:polygon(61% 0,63.4% 0,53% 37%,57.5% 37%,46% 70%,49.5% 70%,39.2% 100%,36.8% 100%,46.5% 72.5%,43% 72.5%,54% 39.5%,49.6% 39.5%);filter:drop-shadow(0 0 22px #fff) drop-shadow(0 0 60px #ffd54a)}
+.noche{inset:0;background:radial-gradient(ellipse 120% 70% at 50% 38%,rgba(0,0,0,0) 30%,rgba(0,0,0,.55) 100%),linear-gradient(180deg,rgba(0,0,0,.55) 0,rgba(0,0,0,0) 16%,rgba(0,0,0,0) 55%,rgba(0,0,0,.85) 82%)}
+.foco{width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.95) 0,rgba(255,255,255,.5) 6%,rgba(255,255,255,.14) 22%,rgba(255,255,255,0) 60%);mix-blend-mode:screen}
+.haz{top:-60px;width:900px;height:1100px;background:conic-gradient(from var(--a) at 50% 0,rgba(255,255,255,0) 0deg,rgba(255,255,255,.22) 9deg,rgba(255,255,255,0) 18deg);mix-blend-mode:screen}
+.cancha{left:-200px;right:-200px;bottom:0;height:420px;transform-origin:50% 100%;transform:perspective(700px) rotateX(58deg);background:repeating-linear-gradient(90deg,#1f7a2a 0 110px,#2a9636 110px 220px);box-shadow:inset 0 60px 80px rgba(0,0,0,.55)}
+.linea{left:50%;bottom:0;width:10px;height:300px;margin-left:-5px;background:rgba(255,255,255,.75)}
+.t{text-shadow:0 6px 0 rgba(0,0,0,.45),0 14px 30px rgba(0,0,0,.6)}
+.oro{background:linear-gradient(180deg,#fff6cf 0,#ffd75e 45%,#d9981c 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 0 rgba(0,0,0,.55)) drop-shadow(0 16px 24px rgba(0,0,0,.6))}
+</style>
+<div id="shot">
+<div class="ab izq"></div><div class="ab der"></div><div class="ab rayo"></div>
+<div class="ab haz" style="left:-380px;--a:150deg"></div><div class="ab haz" style="right:-380px;--a:192deg"></div>
+<div class="ab foco" style="left:-250px;top:-260px"></div><div class="ab foco" style="right:-250px;top:-260px"></div>
+<div class="ab noche"></div>
+<div class="ab cancha"></div><div class="ab" style="inset:0;background:radial-gradient(ellipse 62% 24% at 50% 27%,rgba(0,0,0,.72) 0,rgba(0,0,0,.45) 55%,rgba(0,0,0,0) 100%)"></div>
+<!-- encabezado -->
+<div class="ab" style="left:0;right:0;top:40px"><span style="display:inline-block;background:#fff;color:#0a0a0a;font-size:62px;letter-spacing:4px;padding:2px 40px 0;transform:skewX(-10deg);box-shadow:10px 10px 0 rgba(0,0,0,.55)">Hoy · 8:00 PM</span></div>
+<div class="ab oro" style="left:0;right:0;top:150px;font-size:118px;letter-spacing:8px;line-height:1">La gran</div>
+<div class="ab oro" style="left:0;right:0;top:250px;font-size:330px;letter-spacing:6px;line-height:1;transform:skewX(-6deg)">Final</div>
+<!-- equipos -->
+<div class="ab t" style="left:28px;top:640px;font-size:132px;letter-spacing:2px;transform:rotate(-6deg);width:470px">Chivas</div>
+<div class="ab t" style="right:6px;top:612px;font-size:104px;letter-spacing:2px;transform:rotate(-6deg);width:440px;color:#fff">América</div>
+<div class="ab" style="left:455px;top:612px;width:170px;height:170px;border-radius:50%;background:#0a0a0a;border:8px solid #ffd75e;display:flex;align-items:center;justify-content:center;box-shadow:0 0 50px rgba(255,215,94,.9),0 14px 30px rgba(0,0,0,.8)"><span class="oro" style="font-size:96px;filter:none;padding-top:4px">VS</span></div>
+<!-- Aurelius y comida -->
+<div class="ab" style="left:0;right:0;top:770px;height:440px;filter:drop-shadow(0 26px 22px rgba(0,0,0,.8))">
+ <img src="../../pantallas/recortes/aurelius.png" class="ab" style="left:360px;top:0;height:380px;filter:drop-shadow(0 0 26px rgba(255,235,170,.75))">
+ <img src="../../pantallas/recortes/tarro.png" class="ab" style="left:70px;top:90px;height:340px;transform:rotate(-7deg)">
+ <img src="../../pantallas/recortes/michelada.png" class="ab" style="left:800px;top:110px;height:320px;transform:rotate(7deg)">
+ <img src="../../pantallas/recortes/alitas.png" class="ab" style="left:236px;top:286px;width:310px">
+ <img src="../../pantallas/recortes/papas.png" class="ab" style="left:566px;top:316px;width:270px">
+ <img src="../../pantallas/recortes/burger.png" class="ab" style="left:424px;top:250px;width:250px">
+</div>
+<!-- pie -->
+<div class="ab" style="left:0;right:0;bottom:0;height:150px;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.92) 35%)"></div>
+<div class="ab" style="left:0;right:0;top:1196px;font-size:54px;letter-spacing:3px;text-shadow:0 4px 10px #000">Vívela en <span style="color:#ffd75e">Aurelius</span> · Pantallas gigantes</div>
+<div class="ab" style="left:0;right:0;top:1266px;font-size:33px;letter-spacing:2px;color:#7be04e;text-shadow:0 3px 8px #000">Come todo $269 · Cerveza sin límite $349</div>
+<div class="ab" style="left:0;right:0;top:1312px;font-family:Cinzel;font-weight:700;font-size:15px;letter-spacing:2.5px;white-space:nowrap;color:#eee;text-shadow:0 2px 6px #000">«Conquistando el come todo» · Plaza Allende · C. Ignacio Allende 20-A · Coacalco</div>
+<img src="logo-real.png" class="ab" style="left:40px;top:28px;height:96px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.8))">
+</div>

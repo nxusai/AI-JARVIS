@@ -22,3 +22,7 @@ Anotado el 12 dic 2026 (lo dijo Eduardo en el chat).
 ## Fotos de los grupos de WhatsApp (13 dic 2026)
 - Grupo de empleados: Eduardo puso una foto real del logotipo iluminado sobre el lambrín del restaurante.
 - Grupo de gerentes: `aurelius-whatsapp-gerencia.png` (emblema verde con aro dorado, logotipo oficial sin modificar y cinta "Gerencia"). Fuente: `fuente/wa-gerentes.html`.
+
+## Aclaración de Eduardo sobre el lambrín (13 dic 2026)
+- "No todo debe llevar el lambrín café de fondo". El lambrín es para lo institucional (perfil, pantallas, menús). Los flyers de eventos y promociones (partidos, fechas especiales) deben ser **más llamativos**, con fondo y colores propios del evento.
+- Ejemplo aprobado en estilo: `aurelius-final-chivas-america.png` (fuente `fuente/final2.html`, letra Anton, colores de los equipos, sin escudos). La versión con lambrín (`fuente/final.html`) fue rechazada por poco llamativa.
