@@ -18,3 +18,7 @@ Anotado el 12 dic 2026 (lo dijo Eduardo en el chat).
 - Secundarios: **verde pasto** (como el muro verde bajo las pantallas; usado `#5aa033` → `#2c5e18`) y **dorado** (`#CE9841`).
 - Ejemplo hecho así: `aurelius/pantallas/aurelius-pantalla-come-todo.mp4` (el lambrín está en el CSS de `pantallas/fuente/come-todo.html`).
 - Pendiente de pasar a estos colores si Eduardo lo pide: menús en PDF, menú web y portadas, que se hicieron en negro y dorado antes de esta regla.
+
+## Fotos de los grupos de WhatsApp (13 dic 2026)
+- Grupo de empleados: Eduardo puso una foto real del logotipo iluminado sobre el lambrín del restaurante.
+- Grupo de gerentes: `aurelius-whatsapp-gerencia.png` (emblema verde con aro dorado, logotipo oficial sin modificar y cinta "Gerencia"). Fuente: `fuente/wa-gerentes.html`.
