@@ -25,4 +25,5 @@ Anotado el 12 dic 2026 (lo dijo Eduardo en el chat).
 
 ## Aclaración de Eduardo sobre el lambrín (13 dic 2026)
 - "No todo debe llevar el lambrín café de fondo". El lambrín es para lo institucional (perfil, pantallas, menús). Los flyers de eventos y promociones (partidos, fechas especiales) deben ser **más llamativos**, con fondo y colores propios del evento.
-- Ejemplo aprobado en estilo: `aurelius-final-chivas-america.png` (fuente `fuente/final2.html`, letra Anton, colores de los equipos, sin escudos). La versión con lambrín (`fuente/final.html`) fue rechazada por poco llamativa.
+- Ejemplo aprobado en estilo: `aurelius-final-chivas-cruz-azul.png` (fuente `fuente/final2.html`, letra Anton, colores de los equipos, sin escudos). La versión con lambrín fue rechazada por poco llamativa.
+- Error del 13 dic 2026: se hizo el flyer como "Chivas vs América" porque así lo dijo Eduardo, sin verificar. La final era Chivas vs Cruz Azul (vuelta, dom 13 dic 2026, 20:07, Estadio Akron, transmisión por Amazon Prime Video). Regla nueva: verificar siempre los datos de un evento antes de diseñar.

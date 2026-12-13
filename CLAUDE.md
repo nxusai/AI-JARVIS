@@ -11,6 +11,7 @@
 - Los videos siempre llevan explicación con voz (narración en español; voz de ElevenLabs/Higgsfield, por ejemplo "Regina - Voz Oficial").
 - Los videos siempre terminan con la firma de la empresa: NXUS AI (logo y "Hecho por NXUS AI").
 - No inventar estadísticas.
+- Confirmar por cuenta propia los datos de eventos (qué equipos juegan, fecha, hora, canal) antes de hacer una pieza, aunque Eduardo los dé: buscarlo y avisarle si no coincide.
 - NEX se prende y apaga a mano: nunca sugerir que corra solo.
 - Rama de trabajo: `claude/jarvis-project-setup-gs6uu2`. En su Mac el proyecto vive en `~/Desktop/nexy`.
 
