@@ -1,0 +1,88 @@
+<!doctype html><meta charset="utf-8">
+<style>
+@font-face{font-family:Cinzel;font-weight:500;src:url(../../menu/marca/cinzel-latin-500-normal.woff2)}
+@font-face{font-family:Cinzel;font-weight:700;src:url(../../menu/marca/cinzel-latin-700-normal.woff2)}
+@font-face{font-family:Cor;font-style:italic;font-weight:500;src:url(../../menu/marca/cormorant-garamond-latin-500-italic.woff2)}
+@font-face{font-family:Cor;font-weight:600;src:url(../../menu/marca/cormorant-garamond-latin-600-normal.woff2)}
+*{margin:0;padding:0;box-sizing:border-box}body{background:#000;overflow:hidden}
+#shot{position:relative;width:1920px;height:1080px;overflow:hidden;background:#050302;font-family:Cinzel;color:#EFE4C8;text-transform:uppercase}
+.esc{position:absolute;inset:0;opacity:0}
+.cen{position:absolute;left:0;right:0;text-align:center}
+.oro{background:linear-gradient(180deg,#fff0c4 0,#f0c46a 38%,#CE9841 68%,#8f5d16 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 8px 8px rgba(0,0,0,.8))}
+.it{font-family:Cor;font-style:italic;text-transform:none;font-weight:500}
+.brasa{position:absolute;bottom:-20px;border-radius:50%;background:#ffb649;box-shadow:0 0 12px 3px rgba(255,150,40,.7)}
+.halo{position:absolute;inset:0;background:radial-gradient(ellipse 60% 55% at 50% 52%,rgba(206,152,65,.28),rgba(206,152,65,0) 70%)}
+.foto{position:absolute;right:0;top:0;width:1240px;height:1080px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 38%);mask-image:linear-gradient(90deg,transparent 0,#000 38%)}
+.foto img{width:100%;height:100%;object-fit:cover}
+.nom{position:absolute;left:110px;top:330px;width:1100px}
+.nom .t{font-size:124px;font-weight:700;line-height:1;letter-spacing:2px}
+.nom .s{font-size:44px;letter-spacing:10px;color:#CE9841;margin-bottom:18px}
+.nom .l{font-size:54px;margin-top:26px;color:#EFE4C8;max-width:640px;line-height:1.1;text-shadow:0 3px 10px #000,0 0 30px #000}
+.raya{height:4px;width:340px;background:linear-gradient(90deg,#CE9841,transparent);margin-top:26px;transform-origin:left}
+.sello{position:absolute;left:110px;top:70px;display:flex;align-items:center;gap:26px;font-size:40px;letter-spacing:8px;color:#CE9841}
+.sello b{font-size:64px;color:#EFE4C8;letter-spacing:2px;border:3px solid #CE9841;padding:4px 26px 0;border-radius:10px}
+.pie{position:absolute;left:110px;bottom:70px;font-size:46px;color:#EFE4C8}
+.flash{position:absolute;inset:0;background:radial-gradient(circle,#fff3cf,#e2a94b);opacity:0;pointer-events:none}
+.barra{position:absolute;top:-200px;bottom:-200px;width:260px;left:-400px;background:linear-gradient(90deg,transparent,rgba(255,224,150,.85),transparent);transform:skewX(-18deg)}
+</style>
+<div id="shot">
+<div id="brasas"></div>
+<!-- 1 -->
+<div class="esc" id="e1"><div class="halo"></div>
+ <div class="cen" style="top:330px"><div id="h1" class="oro" style="font-size:230px;font-weight:700;letter-spacing:6px;line-height:1">¿Con hambre?</div>
+ <div id="h2" class="it" style="font-size:86px;margin-top:40px">Entonces esto es para ti…</div></div></div>
+<!-- 2 -->
+<div class="esc" id="e2"><div class="halo"></div>
+ <div class="cen" style="top:120px"><div id="c0" style="font-size:54px;letter-spacing:22px;color:#CE9841">Aurelius presenta</div></div>
+ <div class="cen" style="top:215px;font-size:210px;font-weight:700;letter-spacing:8px;line-height:1"><span id="c1" class="oro" style="display:inline-block">Come</span> <span id="c2" class="oro" style="display:inline-block">todo</span></div>
+ <div class="cen" style="top:440px"><div id="pr" style="display:inline-block;font-size:400px;font-weight:700;line-height:1;color:#EFE4C8;text-shadow:0 12px 0 #6b4410,0 0 90px rgba(206,152,65,.55)">$<span id="num">0</span></div></div>
+ <div class="cen" style="top:880px"><div id="pp" style="font-size:66px;letter-spacing:16px;color:#CE9841">Por persona</div></div></div>
+<!-- 3 platillos -->
+<div id="platos"></div>
+<div class="esc" id="e3x"><div class="sello">Come todo <b>$269</b></div><div class="pie it">Pide, repite y vuelve a pedir.</div></div>
+<!-- 4 -->
+<div class="esc" id="e4"><img id="au" src="../../redes/portada-fb/escena-v1.jpg" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
+ <div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,4,1,.8) 0,rgba(8,4,1,.45) 45%,rgba(8,4,1,0) 65%)"></div>
+ <div style="position:absolute;left:110px;top:270px;width:1100px">
+  <div id="a1" class="it" style="font-size:84px;line-height:1.1">Aquí nadie te cuenta<br>los platos.</div>
+  <div id="a2" class="oro" style="font-size:118px;font-weight:700;line-height:1.08;margin-top:50px">Conquistando<br>el come todo</div></div></div>
+<!-- 5 -->
+<div class="esc" id="e5"><div class="halo"></div>
+ <div class="cen" style="top:60px"><img id="lg" src="../../redes/fuente/logo-real.png" style="height:230px"></div>
+ <div class="cen" style="top:320px"><div id="f1" class="oro" style="font-size:150px;font-weight:700;letter-spacing:6px;line-height:1">Come todo</div></div>
+ <div class="cen" style="top:470px"><div id="f2" style="display:inline-block;font-size:290px;font-weight:700;line-height:1;text-shadow:0 10px 0 #6b4410,0 0 80px rgba(206,152,65,.5)">$269</div></div>
+ <div class="cen" style="top:770px"><div id="f3" style="display:inline-block;font-size:76px;letter-spacing:10px;color:#050302;background:linear-gradient(180deg,#f0c46a,#CE9841);padding:14px 60px 4px;border-radius:14px;font-weight:700">Pídelo a tu mesero</div></div>
+ <div class="cen it" id="f4" style="top:930px;font-size:34px;padding:0 200px;color:#cfc3a6;line-height:1.2">El come todo es por persona y dura 90 minutos. Pasado ese tiempo, para seguir consumiendo se paga un nuevo come todo. Aplican términos y condiciones.</div></div>
+<div class="barra" id="barra"></div><div class="flash" id="flash"></div>
+</div>
+<script>
+const T=30.6, $=s=>document.getElementById(s), E='cubic-bezier(.16,1,.3,1)';
+function A(el,kf,s,d,ease){return el.animate(kf,{delay:s*1000,duration:d*1000,fill:'both',easing:ease||E})}
+function vis(el,s,e,fi=.35,fo=.35){el.animate([{opacity:0,offset:0},{opacity:0,offset:s/T},{opacity:1,offset:(s+fi)/T},{opacity:1,offset:(e-fo)/T},{opacity:0,offset:e/T},{opacity:0,offset:1}],{duration:T*1000,fill:'both'})}
+function pulsos(el,ts,max,d=.5){const k=[{opacity:0,offset:0}];ts.forEach(t=>{k.push({opacity:0,offset:(t-.06)/T},{opacity:max,offset:t/T},{opacity:0,offset:(t+d)/T})});k.push({opacity:0,offset:1});el.animate(k,{duration:T*1000,fill:'both'})}
+const pop=[{opacity:0,transform:'scale(2.4)'},{opacity:1,transform:'scale(1)'}], sube=[{opacity:0,transform:'translateY(60px)'},{opacity:1,transform:'none'}], izq=[{opacity:0,transform:'translateX(-120px)'},{opacity:1,transform:'none'}];
+// brasas
+let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+for(let i=0;i<46;i++){const b=document.createElement('div');b.className='brasa';const z=3+rnd()*7;b.style.cssText=`left:${rnd()*1920}px;width:${z}px;height:${z}px`;$('brasas').appendChild(b);const d=5+rnd()*6,dx=(rnd()-.5)*260;
+ b.animate([{transform:'translate(0,0)',opacity:0},{opacity:.9,offset:.15},{opacity:.7,offset:.7},{transform:`translate(${dx}px,-1150px)`,opacity:0}],{duration:d*1000,iterations:Infinity,delay:-rnd()*d*1000})}
+// 1
+vis($('e1'),.2,3.3,.3,.25);A($('h1'),pop,.3,.8);A($('h1'),[{transform:'scale(1)'},{transform:'scale(1.07)'}],1.1,2.3,'linear');A($('h2'),sube,1.5,.7);
+// 2
+vis($('e2'),3.3,8.8,.2,.3);A($('c0'),sube,3.4,.6);A($('c1'),pop,3.7,.55);A($('c2'),pop,4.05,.55);A($('pr'),[{opacity:0,transform:'scale(.3)'},{opacity:1,transform:'scale(1.12)',offset:.7},{opacity:1,transform:'scale(1)'}],4.6,.9);A($('pr'),[{transform:'scale(1)'},{transform:'scale(1.06)'},{transform:'scale(1)'}],5.9,2.6,'ease-in-out');A($('pp'),sube,5.5,.6);
+// 3
+const P=[['tacos','La Legión Taquera','Tacos','Tú mandas: nosotros los seguimos sirviendo.'],['quesadilla','El Senado del Queso','Quesadillas','Queso derretido, recién hechas.'],['flautas','Lanzas Doradas','Flautas','Doradas y crujientes.'],['pozole','El Caldo del César','Pozole','Calientito, como debe ser.'],['burger','Burgers del Coliseo','Burgers','Clásica, hawaiana y tocino.'],['alitas','El Imperio del Pollo','Wings','Alitas, boneless y popcorn chicken.'],['papas','Primer Ataque','Papas','A la francesa, nachos y chips.']];
+const S3=8.8,D=1.6;let h='';P.forEach((p,i)=>h+=`<div class="esc" id="p${i}"><div class="foto"><img id="i${i}" src="../../menu/fotos-cine/${p[0]}.jpg"></div><div class="nom"><div class="s" id="s${i}">${p[1]}</div><div class="t oro" id="t${i}">${p[2]}</div><div class="raya" id="r${i}"></div><div class="l it" id="l${i}">${p[3]}</div></div></div>`);$('platos').innerHTML=h;
+P.forEach((p,i)=>{const s=S3+i*D;vis($('p'+i),s,s+D+.12,.14,.14);A($('i'+i),[{transform:'scale(1.04) translateX(40px)'},{transform:'scale(1.2) translateX(0)'}],s,D+.2,'linear');A($('s'+i),izq,s+.05,.5);A($('t'+i),izq,s+.12,.55);A($('r'+i),[{transform:'scaleX(0)'},{transform:'scaleX(1)'}],s+.3,.5);A($('l'+i),sube,s+.4,.5)});
+const F3=S3+P.length*D; // 18.6
+vis($('e3x'),S3+.2,F3,.3,.2);
+// 4
+vis($('e4'),F3,F3+5.2,.3,.3);A($('au'),[{transform:'scale(1.02)'},{transform:'scale(1.12)'}],F3,5.4,'linear');A($('a1'),izq,F3+.3,.7);A($('a2'),izq,F3+1,.7);
+// 5
+const S5=F3+5.2; // 22
+vis($('e5'),S5,T-.1,.3,.6);A($('lg'),[{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'scale(1)'}],S5+.1,.7);A($('f1'),sube,S5+.3,.6);A($('f2'),[{opacity:0,transform:'scale(.3)'},{opacity:1,transform:'scale(1.1)',offset:.7},{opacity:1,transform:'scale(1)'}],S5+.6,.7);A($('f3'),sube,S5+1.1,.6);A($('f4'),[{opacity:0},{opacity:1}],S5+1.4,.6);
+// cortes
+pulsos($('flash'),[3.3,4.6+.6,F3,S5],.75,.45);
+const kb=[{left:'-400px',offset:0}];P.forEach((p,i)=>{const s=S3+i*D;kb.push({left:'-400px',offset:(s-.12)/T},{left:'2100px',offset:(s+.3)/T},{left:'-400px',offset:(s+.31)/T})});kb.push({left:'-400px',offset:1});$('barra').animate(kb,{duration:T*1000,fill:'both'});
+window.seek=t=>{document.getAnimations().forEach(a=>{a.pause();a.currentTime=t*1000});const u=Math.min(1,Math.max(0,(t-4.6)/1.0));$('num').textContent=Math.round(269*(1-Math.pow(1-u,3)))};
+window.DUR=T;seek(0);
+</script>

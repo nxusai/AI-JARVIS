@@ -1,0 +1,7 @@
+# Videos para las pantallas del restaurante (75 pulgadas, horizontales)
+
+Para la gente sentada dentro. Cortos (unos 30 s), 1920 × 1080, se repiten solos.
+
+- `aurelius-pantalla-come-todo.mp4` (13 dic 2026): come todo $269 por persona. 0 créditos de Higgsfield (usa las fotos de `menu/fotos-cine` y la escena de Aurelius de `redes/portada-fb`). Voz "AURELIUS VOZ" de ElevenLabs en `voz-come-todo/`.
+- Cómo se rehace: servidor `python3 -m http.server 8771` desde `aurelius/`, luego `node fuente/grabar.cjs come-todo.html <carpeta> 30` (saca los cuadros de `fuente/come-todo.html`) y se unen con ffmpeg junto con las voces.
+- Si cambia el precio: está en `fuente/come-todo.html` (269 aparece en el sello, el contador y la pantalla final) y hay que regrabar las voces `b` y `e`.
