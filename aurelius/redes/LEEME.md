@@ -31,3 +31,8 @@ Anotado el 12 dic 2026 (lo dijo Eduardo en el chat).
 ## Horario y highlights de Instagram (13 dic 2026)
 - Horario de Aurelius (dicho por Eduardo): **todos los días de 8:00 am a 10:00 pm**.
 - `aurelius-historia-horario.png` (1080 × 1920): historia para el highlight "Horario". `aurelius-highlight-portada-horario.png`: portada del highlight (reloj dorado en medallón verde). Fuente: `fuente/hl-horario.html`, `hl-portada.html`, `hl.css`. El mismo medallón sirve para otras portadas de highlights cambiando el ícono.
+
+## REGLA DE DISEÑO (Eduardo, 13 dic 2026, dicho dos veces): el lambrín NO es el fondo por defecto
+- "No todo tiene que llevar lambrín… sé más original, algo más high class, diseños fuera de lo normal." Cada pieza necesita su propio concepto; no reciclar la misma plantilla (lambrín + medallón verde + letras doradas).
+- El lambrín se usa solo si la pieza lo pide (por ejemplo la foto de perfil ya aprobada). La paleta de marca sigue siendo café, verde y dorado, pero se puede jugar con negro, esmeralda, texturas e ilustración.
+- Ejemplo del nivel que sí quiere: `aurelius-historia-horario.png` versión "de sol a luna" (art déco negro, esmeralda y oro; fuente `fuente/hl2-horario.html`, `hl2-portada.html`, `hl2.css`; letra Pinyon Script para el título). La versión con lambrín (`fuente/hl-horario.html`) fue rechazada.

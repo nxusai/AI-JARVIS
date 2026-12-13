@@ -1,0 +1,18 @@
+@font-face{font-family:Cinzel;font-weight:500;src:url(../../menu/marca/cinzel-latin-500-normal.woff2)}
+@font-face{font-family:Cinzel;font-weight:700;src:url(../../menu/marca/cinzel-latin-700-normal.woff2)}
+@font-face{font-family:Cor;font-style:italic;font-weight:500;src:url(../../menu/marca/cormorant-garamond-latin-500-italic.woff2)}
+@font-face{font-family:Pinyon;src:url(../../menu/marca/pinyon-script-latin-400-normal.woff2)}
+*{margin:0;padding:0;box-sizing:border-box}body{background:#000}
+#shot{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:Cinzel;color:#f3e9cf;text-transform:uppercase;text-align:center;background:linear-gradient(180deg,#3a2408 0,#1a1005 22%,#050505 46%,#03100a 70%,#06281a 100%)}
+.ab{position:absolute}.a{position:absolute;left:0;right:0}
+.oro{background:linear-gradient(180deg,#fff3c9 0,#f3cd74 35%,#c9912f 70%,#8a5a12 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sol{left:190px;top:-430px;width:700px;height:700px;border-radius:50%;background:radial-gradient(circle,#fff6d2 0,#ffd66b 30%,#e0a030 58%,rgba(224,160,48,0) 72%);box-shadow:0 0 220px 90px rgba(255,190,80,.35)}
+.rayos{left:-460px;top:-1080px;width:2000px;height:2000px;border-radius:50%;background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(240,196,106,.55) 0 .5deg,rgba(240,196,106,0) .5deg 6deg);-webkit-mask-image:radial-gradient(circle,transparent 0 19%,#000 20%,rgba(0,0,0,.5) 40%,transparent 50%);mask-image:radial-gradient(circle,transparent 0 19%,#000 20%,rgba(0,0,0,.5) 40%,transparent 50%)}
+.luna{right:80px;bottom:64px;width:200px;height:200px;border-radius:50%;box-shadow:inset -44px 16px 0 0 #f3dfa2;filter:drop-shadow(0 0 40px rgba(243,223,162,.55));transform:rotate(-18deg)}
+.marco{inset:34px;border:2px solid rgba(240,196,106,.75);border-radius:6px}
+.marco2{inset:48px;border:1px solid rgba(240,196,106,.4);border-radius:3px}
+.it{font-family:Cor;font-style:italic;text-transform:none;font-weight:500}
+.lin{display:inline-block;height:2px;width:150px;background:linear-gradient(90deg,transparent,#f0c46a);vertical-align:middle}
+.hora{font-weight:500;font-size:270px;line-height:1;letter-spacing:6px}
+.ampm{font-size:60px;letter-spacing:10px;font-weight:500}
+

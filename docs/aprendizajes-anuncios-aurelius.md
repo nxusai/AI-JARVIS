@@ -149,3 +149,7 @@ Estados: **confirmado** (visto en pantalla o en una página oficial), **pendient
 ## 13 dic 2026 — Colores de la marca (fuente: Eduardo en el chat, con foto del salón)
 - Para todo lo de Aurelius: fondo de lambrín café como las paredes; colores secundarios verde pasto y dorado. Detalle y tonos en `aurelius/redes/LEEME.md`.
 - Las pantallas del restaurante son de 75 pulgadas, horizontales; los videos para ellas van en `aurelius/pantallas/` y son cortos (unos 30 s).
+
+## 13 dic 2026 — Estilo de diseño (fuente: Eduardo en el chat)
+- El lambrín café no es fondo por defecto: Eduardo rechazó dos piezas por repetirlo. Quiere diseños originales, "high class", distintos entre sí. Regla completa y ejemplos en `aurelius/redes/LEEME.md`.
+- Verificar por cuenta propia los datos de cualquier evento antes de diseñar (pasó con la final Chivas vs Cruz Azul).
