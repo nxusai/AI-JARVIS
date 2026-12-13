@@ -27,3 +27,7 @@ Anotado el 12 dic 2026 (lo dijo Eduardo en el chat).
 - "No todo debe llevar el lambrín café de fondo". El lambrín es para lo institucional (perfil, pantallas, menús). Los flyers de eventos y promociones (partidos, fechas especiales) deben ser **más llamativos**, con fondo y colores propios del evento.
 - Ejemplo aprobado en estilo: `aurelius-final-chivas-cruz-azul.png` (fuente `fuente/final2.html`, letra Anton, colores de los equipos, sin escudos). La versión con lambrín fue rechazada por poco llamativa.
 - Error del 13 dic 2026: se hizo el flyer como "Chivas vs América" porque así lo dijo Eduardo, sin verificar. La final era Chivas vs Cruz Azul (vuelta, dom 13 dic 2026, 20:07, Estadio Akron, transmisión por Amazon Prime Video). Regla nueva: verificar siempre los datos de un evento antes de diseñar.
+
+## Horario y highlights de Instagram (13 dic 2026)
+- Horario de Aurelius (dicho por Eduardo): **todos los días de 8:00 am a 10:00 pm**.
+- `aurelius-historia-horario.png` (1080 × 1920): historia para el highlight "Horario". `aurelius-highlight-portada-horario.png`: portada del highlight (reloj dorado en medallón verde). Fuente: `fuente/hl-horario.html`, `hl-portada.html`, `hl.css`. El mismo medallón sirve para otras portadas de highlights cambiando el ícono.

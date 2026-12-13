@@ -1,0 +1,13 @@
+@font-face{font-family:Cinzel;font-weight:500;src:url(../../menu/marca/cinzel-latin-500-normal.woff2)}
+@font-face{font-family:Cinzel;font-weight:700;src:url(../../menu/marca/cinzel-latin-700-normal.woff2)}
+@font-face{font-family:Cor;font-style:italic;font-weight:500;src:url(../../menu/marca/cormorant-garamond-latin-500-italic.woff2)}
+*{margin:0;padding:0;box-sizing:border-box}body{background:#000}
+#shot{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:Cinzel;color:#EFE4C8;text-transform:uppercase;text-align:center}
+.lam{position:absolute;inset:0;background:repeating-linear-gradient(90deg,#3a1f0c 0 4px,#c48a4c 4px 7px,#a9713a 7px 20px,#8f5c2c 20px 27px,#5a3416 27px 30px)}
+.veta{position:absolute;inset:0;opacity:.5;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1080' height='1920'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.4 .004' numOctaves='4' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 1.6 0 0 0 -.3'/%3E%3C/filter%3E%3Crect width='1080' height='1920' filter='url(%23n)'/%3E%3C/svg%3E")}
+.osc{position:absolute;inset:0;background:radial-gradient(ellipse 90% 70% at 50% 50%,rgba(24,12,4,.45) 0,rgba(12,6,2,.85) 100%)}
+.a{position:absolute;left:0;right:0}
+.oro{background:linear-gradient(180deg,#fff0c4 0,#f0c46a 38%,#CE9841 68%,#8f5d16 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 8px 8px rgba(0,0,0,.8))}
+.verde{background:linear-gradient(180deg,#5aa033,#3c7a22 55%,#2c5e18);border:5px solid #CE9841;box-shadow:0 14px 36px rgba(0,0,0,.6);display:inline-block;border-radius:18px}
+.it{font-family:Cor;font-style:italic;text-transform:none}
+.raya{height:4px;width:420px;margin:0 auto;background:linear-gradient(90deg,transparent,#CE9841,transparent)}
