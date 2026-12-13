@@ -145,3 +145,7 @@ Estados: **confirmado** (visto en pantalla o en una página oficial), **pendient
 - El video que sube Eduardo entra a la biblioteca con el nombre del archivo que él bajó (apareció como "Aurelius-Final-v1.mp4"): pedir a la extensión que lo busque por duración y primer cuadro, no por nombre.
 - ManyChat (12 dic 2026): la cuenta de Aurelius está en Pro de prueba (10 días restantes, 180 de 2,500 contactos). "Aurelius | Final | Respuesta" LIVE: comentarios en cualquier publicación con 3 respuestas públicas, palabras clave en 3 disparadores (máximo 10 palabras por disparador) y un mensaje con botón "Ver menú". Default Reply LIVE con el mismo mensaje, una vez cada 24 h. "Aurelius | Vacantes R1 | Respuesta" quedó pausada. Esta vez la extensión sí pudo crear la automatización (con el editor completo); "Set Live" necesitó el permiso explícito de Eduardo.
 - Business Suite (12 dic 2026): se apagaron las dos "Comment to message" de ubicación (no tienen interruptor por canal: quedaron apagadas también en Messenger) y "Meta Business Agent", para que nadie reciba dos respuestas. Volver a prenderlos después de la final si Eduardo los quiere.
+
+## 13 dic 2026 — Colores de la marca (fuente: Eduardo en el chat, con foto del salón)
+- Para todo lo de Aurelius: fondo de lambrín café como las paredes; colores secundarios verde pasto y dorado. Detalle y tonos en `aurelius/redes/LEEME.md`.
+- Las pantallas del restaurante son de 75 pulgadas, horizontales; los videos para ellas van en `aurelius/pantallas/` y son cortos (unos 30 s).

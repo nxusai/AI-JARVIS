@@ -12,3 +12,9 @@ Anotado el 12 dic 2026 (lo dijo Eduardo en el chat).
 - Dos opciones en `portada-fb/` (1640 × 924): `aurelius-portada-fb-opcion-1.png` (Aurelius con tenedor sobre la montaña de comida) y `aurelius-portada-fb-opcion-2.png` (Aurelius plantando el estandarte). Pendiente: que Eduardo escoja.
 - Escenas de Higgsfield (nano banana, 2 créditos cada una, sin texto): `portada-fb/escena-v1.jpg` y `escena-v2.jpg`. Letras y logotipo oficial puestos encima con `fuente/fb1.html`, `fb2.html`, `fb.css`.
 - Zona segura usada: lo importante dentro de la franja central de 624 px de alto (recorte en computadora) y a 180 px de cada orilla lateral (recorte en celular).
+
+## Colores de Aurelius para TODO (regla de Eduardo, 13 dic 2026)
+- Fondo: **lambrín café**, como las paredes del restaurante (tiras verticales delgadas color caramelo). Ya no fondo negro.
+- Secundarios: **verde pasto** (como el muro verde bajo las pantallas; usado `#5aa033` → `#2c5e18`) y **dorado** (`#CE9841`).
+- Ejemplo hecho así: `aurelius/pantallas/aurelius-pantalla-come-todo.mp4` (el lambrín está en el CSS de `pantallas/fuente/come-todo.html`).
+- Pendiente de pasar a estos colores si Eduardo lo pide: menús en PDF, menú web y portadas, que se hicieron en negro y dorado antes de esta regla.
