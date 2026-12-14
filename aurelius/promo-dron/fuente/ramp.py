@@ -2,7 +2,7 @@
 # encuadre que sigue (cx) y cajas difuminadas (otros negocios)
 import sys, json, subprocess, numpy as np, cv2
 c = json.load(open(sys.argv[1]))
-FPS_S = 30000/1001; W, H = 3414, 1920; OW, OH = 1080, 1920
+FPS_S = 30000/1001; W, H = c.get('W',3414), c.get('H',1920); OW, OH = c.get('OW',1080), c.get('OH',1920)
 ss = c['ss']; kt = np.array(c['time']); kc = np.array(c['cx']); out0 = c['out0']; outdir = c['outdir']
 T0, T1 = kt[0,0], kt[-1,0]; n = int(round((T1-T0)*30))
 tt = T0 + np.arange(n+1)/30.0
@@ -45,8 +45,8 @@ for j in range(n):
         if x1-x0 < 4 or y1-y0 < 4: continue
         cv2.rectangle(mask, (int(x0), int(y0)), (int(x1), int(y1)), 1.0, -1)
     if mask.max() > 0:
-        mask = cv2.GaussianBlur(mask, (0,0), 28)[..., None]
-        bl = cv2.GaussianBlur(img, (0,0), 16)
+        mask = cv2.GaussianBlur(mask, (0,0), 28*OH/1920)[..., None]
+        bl = cv2.GaussianBlur(img, (0,0), 16*OH/1920)
         img = img*(1-mask) + bl*mask
     cv2.imwrite(f'{outdir}/{out0+j:05d}.jpg', np.clip(img,0,255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 95])
 p.kill(); print('ok', sys.argv[1], n)
