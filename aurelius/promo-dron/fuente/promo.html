@@ -1,0 +1,114 @@
+<!doctype html><meta charset="utf-8"><style>
+@font-face{font-family:Cinzel;font-weight:500;src:url(cinzel-latin-500-normal.woff2)}
+@font-face{font-family:Cinzel;font-weight:700;src:url(cinzel-latin-700-normal.woff2)}
+@font-face{font-family:Cor;font-style:italic;font-weight:500;src:url(cormorant-garamond-latin-500-italic.woff2)}
+@font-face{font-family:Anton;src:url(anton-latin-400-normal.woff2)}
+*{margin:0;padding:0;box-sizing:border-box}body{background:#000}
+#shot{position:relative;width:1080px;height:1920px;overflow:hidden;background:#000;font-family:Cinzel;color:#F3E9CF;text-transform:uppercase;text-align:center}
+#wrap,#base,.full{position:absolute;inset:0;width:1080px;height:1920px}
+.t{position:absolute;left:0;right:0;opacity:0}
+.sh{text-shadow:0 4px 26px rgba(0,0,0,.95),0 0 4px rgba(0,0,0,.9)}
+.gold{color:#E3B45A}.an{font-family:Anton;letter-spacing:2px}
+.cor{font-family:Cor;font-style:italic;text-transform:none}
+.ln{position:absolute;height:3px;background:linear-gradient(90deg,transparent,#CE9841,transparent);left:140px;right:140px;opacity:0}
+#vig{background:radial-gradient(ellipse at 50% 48%,transparent 52%,rgba(0,0,0,.55) 100%)}
+#grain{opacity:.07;mix-blend-mode:overlay}
+#bot{background:linear-gradient(180deg,transparent 55%,rgba(0,0,0,.78) 100%);opacity:0}
+#top{background:linear-gradient(0deg,transparent 72%,rgba(0,0,0,.6) 100%);opacity:0}
+#dark{background:#0b0603;opacity:0}#flash{background:#fff;opacity:0}#black{background:#000;opacity:0}
+.w{position:absolute;left:0;right:0;top:1180px;font-family:Anton;font-size:138px;line-height:1;opacity:0;color:#fff;text-shadow:0 6px 0 #2c5e18,0 10px 40px rgba(0,0,0,.9)}
+</style>
+<div id="shot">
+ <div id="wrap"><img id="base"></div>
+ <div class="full" id="vig"></div><div class="full" id="top"></div><div class="full" id="bot"></div><div class="full" id="dark"></div>
+ <svg class="full" id="grain"><filter id="n"><feTurbulence id="tb" type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="1"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1 0"/></filter><rect width="1080" height="1920" filter="url(#n)"/></svg>
+
+ <div class="t sh" id="a1" style="top:1210px;font-size:46px;letter-spacing:14px;font-weight:500">En el corazón de</div>
+ <div class="t sh gold" id="a2" style="top:1280px;font-size:132px;font-weight:700;letter-spacing:6px">Coacalco</div>
+ <div class="ln" id="aL" style="top:1450px"></div>
+
+ <div class="t sh" id="b1" style="top:1330px;font-size:40px;letter-spacing:12px;font-weight:500">La plaza</div>
+ <div class="t sh an" id="b2" style="top:1390px;font-size:150px;line-height:1">Pasaje <span style="color:#3FD0C9">Allende</span></div>
+ <div class="t sh" id="b3" style="top:1580px;font-size:34px;letter-spacing:6px;font-weight:500">C. Ignacio Allende 20-A · Coacalco</div>
+
+ <div class="t sh cor" id="c1" style="top:1420px;font-size:92px">Y dentro de la plaza…</div>
+
+ <div class="t sh" id="d1" style="top:1560px;font-size:44px;letter-spacing:12px;font-weight:500">Restaurante</div>
+ <div class="t sh an gold" id="d2" style="top:1620px;font-size:150px;line-height:1">Come todo</div>
+
+ <div class="t sh an" id="e1" style="top:1180px;font-size:210px;line-height:.95;color:#fff">El come<br>todo</div>
+ <div class="t sh cor gold" id="e2" style="top:1610px;font-size:78px;line-height:1">donde nadie te cuenta los platos</div>
+
+ <div class="t" id="f0" style="top:150px"><span style="display:inline-block;background:#3d8a22;color:#fff;font-family:Anton;font-size:64px;letter-spacing:3px;padding:14px 44px;border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.6)">Desayunos incluidos</span></div>
+ <div id="words"></div>
+
+ <div class="t gold" id="h1" style="top:560px;font-size:54px;letter-spacing:16px;font-weight:500">Horario</div>
+ <div class="ln" id="hL" style="top:660px"></div>
+ <div class="t an" id="h2" style="top:720px;font-size:150px;line-height:1.05;color:#fff">Lunes a<br>domingo</div>
+ <div class="t an gold" id="h3" style="top:1080px;font-size:200px;line-height:1">8 AM — 11 PM</div>
+ <div class="ln" id="hL2" style="top:1330px"></div>
+ <div class="t" id="h4" style="top:1380px;font-size:40px;letter-spacing:6px;font-weight:500;line-height:1.5">Pasaje Allende<br>C. Ignacio Allende 20-A · Coacalco</div>
+
+ <div class="t sh an" id="s1" style="top:1500px;font-size:118px;line-height:1.02;color:#fff">Conquistando<br><span class="gold">el come todo</span></div>
+
+ <img class="t" id="lg" src="logo-real.png" style="left:340px;right:auto;top:300px;width:400px">
+ <div class="t an" id="z1" style="top:880px;font-size:112px;line-height:1.04;color:#fff">Conquistando<br><span class="gold">el come todo</span></div>
+ <div class="ln" id="zL" style="top:1150px"></div>
+ <div class="t" id="z2" style="top:1200px;font-size:46px;letter-spacing:6px;font-weight:700;line-height:1.5">Lunes a domingo · 8 am — 11 pm</div>
+ <div class="t gold" id="z3" style="top:1300px;font-size:40px;letter-spacing:5px;font-weight:500;line-height:1.5">Pasaje Allende · Coacalco<br>C. Ignacio Allende 20-A</div>
+ <div class="t cor" id="z4" style="top:1480px;font-size:60px">Desayunos, comidas y cenas</div>
+
+ <div class="full" id="flash"></div><div class="full" id="black"></div>
+</div>
+<script>
+window.DUR=45;const $=i=>document.getElementById(i);const AN=[];
+const A=(el,kf,at,dur,o={})=>{const a=(typeof el=='string'?$(el):el).animate(kf,{delay:at*1000,duration:dur*1000,fill:'forwards',easing:o.e||'cubic-bezier(.2,.8,.2,1)'});a.pause();AN.push(a)};
+const io=(id,a,b,o={})=>{const y=o.y??40;A(id,[{opacity:0,transform:`translateY(${y}px) scale(${o.s??1})`,letterSpacing:o.ls0},{opacity:1,transform:'none',letterSpacing:o.ls1}].map(k=>{if(!k.letterSpacing)delete k.letterSpacing;return k}),a,o.d??.6);A(id,[{opacity:1},{opacity:0}],b-.3,.3,{e:'linear'})};
+const fl=(t,p=.85)=>A('flash',[{opacity:0},{opacity:p,offset:.25},{opacity:0}],t-.07,.42,{e:'linear'});
+const punch=(t,s=1.09)=>A('wrap',[{transform:`scale(${s})`},{transform:'scale(1)'}],t,.5);
+// grano y negro inicial/final
+A('black',[{opacity:1},{opacity:0}],0,.9,{e:'linear'});A('black',[{opacity:0},{opacity:1}],44.4,.6,{e:'linear'});
+// S1
+io('a1',.5,4.3,{ls0:'40px',ls1:'14px',d:1.2});io('a2',1.1,4.3,{s:1.25,d:.9});A('aL',[{opacity:0,transform:'scaleX(0)'},{opacity:1,transform:'scaleX(1)'}],1.5,.8);A('aL',[{opacity:1},{opacity:0}],4.0,.3);
+A('bot',[{opacity:0},{opacity:1}],.3,.6);A('bot',[{opacity:1},{opacity:0}],8.0,.3);
+// S2 plaza
+io('b1',4.9,8.2);io('b2',5.05,8.2,{s:1.3,d:.5});io('b3',5.5,8.2);
+fl(6.8,.6);punch(6.8,1.12);fl(8.3,.6);punch(8.3,1.1);
+// S3
+A('bot',[{opacity:0},{opacity:1}],10.0,.4);A('bot',[{opacity:1},{opacity:0}],12.2,.4);
+io('c1',10.3,12.3,{d:.8});
+// S4 kling 1
+fl(13.3,1);punch(13.3,1.15);A('bot',[{opacity:0},{opacity:1}],13.5,.4);A('bot',[{opacity:1},{opacity:0}],17.0,.3);
+io('d1',14.2,17.2);io('d2',14.4,17.2,{s:1.3,d:.5});
+A('wrap',[{transform:'scale(1)'},{transform:'scale(1.06)'}],13.8,3.5,{e:'linear'});
+// S5 dron entra
+fl(17.3,.9);A('wrap',[{transform:'scale(1)',filter:'blur(0px)'},{transform:'scale(1.6)',filter:'blur(14px)'}],18.25,.35,{e:'cubic-bezier(.6,0,1,.6)'});
+fl(18.6,1);A('wrap',[{transform:'scale(1.35)',filter:'blur(10px)'},{transform:'scale(1)',filter:'blur(0px)'}],18.6,.45);
+// S6 apertura: cortes cada 1.8 s
+for(let i=1;i<8;i++){const t=18.6+1.8*i;fl(t,.55);punch(t,1.08)}
+A('bot',[{opacity:0},{opacity:1}],18.8,.4);A('bot',[{opacity:1},{opacity:0}],34.0,.3);
+A('top',[{opacity:0},{opacity:1}],22.6,.4);A('top',[{opacity:1},{opacity:0}],33.6,.3);
+io('e1',19.0,22.4,{s:1.5,d:.45});io('e2',20.2,22.4);
+io('f0',22.9,33.7,{y:-60,d:.5});
+const W=[['Huevos<br>al gusto',24.94,26.15],['Chilaquiles',26.2,27.15],['Enchiladas',27.18,28.2],['Hotcakes',28.21,29.05],['Malteadas',29.06,29.92],['Postres',29.93,30.84],['Pozole',30.86,31.63],['Pancita',31.65,32.75],['¡Y mucho<br>más!',32.79,33.9]];
+W.forEach(([w,a,b],i)=>{const d=document.createElement('div');d.className='w';d.innerHTML=w;if(w.includes('<br>'))d.style.top='1110px';if(i>5)d.style.textShadow='0 6px 0 #8a5a1e,0 10px 40px rgba(0,0,0,.9)';$('words').appendChild(d);
+ A(d,[{opacity:0,transform:`scale(1.7) rotate(${i%2?3:-3}deg)`},{opacity:1,transform:`scale(1) rotate(${i%2?-2:2}deg)`}],a,.22);A(d,[{opacity:1},{opacity:0,transform:'scale(.9) translateY(-40px)'}],b-.12,.12,{e:'linear'})});
+// S7 horario
+A('dark',[{opacity:0},{opacity:.8}],34.0,.4);A('dark',[{opacity:.8},{opacity:0}],38.1,.2);fl(34.2,.5);
+A('wrap',[{filter:'blur(0px)'},{filter:'blur(7px)'}],34.0,.4);A('wrap',[{filter:'blur(7px)'},{filter:'blur(0px)'}],38.2,.1);
+io('h1',34.3,38.2);A('hL',[{opacity:0,transform:'scaleX(0)'},{opacity:1,transform:'scaleX(1)'}],34.4,.6);A('hL',[{opacity:1},{opacity:0}],37.9,.3);
+io('h2',34.5,38.2,{s:1.2,d:.5});io('h3',35.6,38.2,{s:1.4,d:.45});A('hL2',[{opacity:0,transform:'scaleX(0)'},{opacity:1,transform:'scaleX(1)'}],36.2,.6);A('hL2',[{opacity:1},{opacity:0}],37.9,.3);io('h4',36.4,38.2);
+// S8 cierre
+fl(38.3,1);punch(38.3,1.15);A('bot',[{opacity:0},{opacity:1}],38.5,.4);
+io('s1',39.9,41.6,{s:1.4,d:.45});
+A('dark',[{opacity:0},{opacity:.86}],41.5,.5);A('wrap',[{filter:'blur(0px)'},{filter:'blur(9px)'}],41.5,.5);
+A('lg',[{opacity:0,transform:'scale(.8)'},{opacity:1,transform:'scale(1)'}],41.8,.6);
+[['z1',42.1],['z2',42.6],['z3',42.8],['z4',43.0]].forEach(([i,t])=>A(i,[{opacity:0,transform:'translateY(40px)'},{opacity:1,transform:'none'}],t,.5));
+A('zL',[{opacity:0,transform:'scaleX(0)'},{opacity:1,transform:'scaleX(1)'}],42.4,.6);
+// color por tramo
+const grade=t=>t<13.3||(t>=17.3&&t<18.6)?'contrast(1.14) saturate(1.18) brightness(.97)':t<17.3?'contrast(1.04) saturate(1.05)':t<38.3?'contrast(1.08) saturate(1.1) brightness(1.04)':'contrast(1.05) saturate(1.08)';
+const img=$('base');
+window.seek=async t=>{const n=Math.min(1349,Math.floor(t*30+1e-4));const src='base/'+String(n).padStart(5,'0')+'.jpg';
+ if(!img.src.endsWith(src)){img.src=src;await img.decode()}
+ img.style.filter=grade(t);$('tb').setAttribute('seed',n%50);AN.forEach(a=>a.currentTime=t*1000)};
+</script>

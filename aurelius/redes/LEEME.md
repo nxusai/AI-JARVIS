@@ -29,7 +29,8 @@ Anotado el 12 dic 2026 (lo dijo Eduardo en el chat).
 - Error del 13 dic 2026: se hizo el flyer como "Chivas vs América" porque así lo dijo Eduardo, sin verificar. La final era Chivas vs Cruz Azul (vuelta, dom 13 dic 2026, 20:07, Estadio Akron, transmisión por Amazon Prime Video). Regla nueva: verificar siempre los datos de un evento antes de diseñar.
 
 ## Horario y highlights de Instagram (13 dic 2026)
-- Horario de Aurelius (dicho por Eduardo): **todos los días de 8:00 am a 10:00 pm**.
+- Horario de Aurelius (dicho por Eduardo): **lunes a domingo de 8:00 am a 11:00 pm** (corregido por Eduardo el 14 dic 2026; antes había dicho 10 pm).
+- Material para ediciones: solo de la carpeta de Drive "Contenido General crudo", salvo que Eduardo diga otra cosa. El video de la primera apertura (piso de cuadros) no se toca.
 - `aurelius-historia-horario.png` (1080 × 1920): historia para el highlight "Horario". `aurelius-highlight-portada-horario.png`: portada del highlight (reloj dorado en medallón verde). Fuente: `fuente/hl-horario.html`, `hl-portada.html`, `hl.css`. El mismo medallón sirve para otras portadas de highlights cambiando el ícono.
 
 ## REGLA DE DISEÑO (Eduardo, 13 dic 2026, dicho dos veces): el lambrín NO es el fondo por defecto
