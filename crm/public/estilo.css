@@ -1700,3 +1700,8 @@ kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; 
 .etq-distribuidor input { width: 100%; min-width: 0; }
 .etq-ee-vista { margin: 8px 0 14px; }
 .etq-ee-vista svg { width: 100%; height: auto; }
+
+/* Etiquetas: la empresa que todavía no tiene ninguna. */
+.etq-primera { border: 2px dashed rgba(28, 25, 23, .35); }
+.etq-primera b { color: #0a6cff; }
+.etq-primera .etq-dibujo { opacity: .75; }

@@ -166,8 +166,18 @@ function seccion(s) {
           <small>${h(p.code)}${p.pack ? ` · ${h(p.pack)}` : ''}</small>
         </button>`,
       )
-      .join('')}${s.productos.length ? '' : '<p class="ayuda">Sin productos todavía.</p>'}</div>
+      .join('')}${(d.productos ?? []).length ? '' : primera(s)}</div>
   </section>`
+}
+
+/** Una empresa todavía sin etiquetas: cómo va a salir (con su logo) y el botón para agregar la primera. */
+function primera(s) {
+  const d = s.datos
+  const ej = s.tipo === 'gs1' ? { code: 'ITEM', brand: '', name1: 'NOMBRE DEL PRODUCTO', name2: '', english: 'Product name', pack: 'PRESENTACIÓN', upc: '000000000000', days: 30 } : { code: 'ITEM', name1: 'PRODUCTO', pack: 'PRESENTACIÓN', lineas: d.lineas_base ?? [], empaque: 'REGULAR', days: 30 }
+  const dibujo = `<div class="etq-dibujo">${svgEtiqueta(d, ej) ?? ''}</div>`
+  return puedoEditar()
+    ? `<button class="etq-carta etq-primera" data-etq-agregar="${s.id}">${dibujo}<b>+ Agregar la primera etiqueta</b><small>Así va a salir. Llena los datos del producto.</small></button>`
+    : `<div class="etq-carta etq-primera">${dibujo}<b>Todavía sin etiquetas</b><small>Así va a salir. Para agregarlas necesitas el permiso “Crear, cambiar e imprimir”: pídeselo a la oficina.</small></div>`
 }
 
 /** Dibuja las etiquetas que se ven en pantalla (las demás, al llegar a ellas). */
