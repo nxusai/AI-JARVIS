@@ -1169,6 +1169,9 @@ export function crearMuestra() {
       db.etiquetas ??= copia(globalThis.__etiquetasMuestra ?? ETIQUETAS_EJEMPLO).map((d, i) => ({ id: d.id, nombre: d.nombre, tipo: d.tipo, datos: d, version: 1, actualizado: new Date(Date.now() - (i + 1) * 3600e3 * 7).toISOString(), quien: 'Ana Sofi', origen: 'cerebro', borrado: false }))
       return copia(db.etiquetas)
     },
+    async cargarEtiquetas() {
+      return { ok: true, cargadas: 0, productos: 0 }
+    },
     async guardarEtiquetas(set, datos, que = '') {
       await espera(300)
       if (!(admin() || tengo('etiquetas_editar'))) no('No tienes permiso para hacer eso')
