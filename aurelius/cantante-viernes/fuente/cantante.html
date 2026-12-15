@@ -1,0 +1,65 @@
+<!doctype html><meta charset="utf-8"><style>
+@font-face{font-family:Cinzel;font-weight:500;src:url(cinzel-latin-500-normal.woff2)}
+@font-face{font-family:Cinzel;font-weight:700;src:url(cinzel-latin-700-normal.woff2)}
+@font-face{font-family:Cor;font-style:italic;font-weight:500;src:url(cormorant-garamond-latin-500-italic.woff2)}
+@font-face{font-family:Anton;src:url(anton-latin-400-normal.woff2)}
+*{margin:0;box-sizing:border-box}body{background:#000}
+#shot{position:relative;width:1080px;height:1920px;overflow:hidden;background:#000;color:#fff}
+#shot>*{position:absolute}
+#bg{left:0;top:0;width:1080px;height:1920px}
+#vig{inset:0;background:radial-gradient(ellipse at 50% 45%,transparent 45%,rgba(0,0,0,.55) 100%)}
+#lowg{left:0;right:0;bottom:0;height:900px;background:linear-gradient(transparent,rgba(0,0,0,.72))}
+#dark{inset:0;background:#0a0705;opacity:0}
+#flash{inset:0;background:#fff3d6;opacity:0}
+.c{left:0;right:0;text-align:center}
+.an{font-family:Anton;text-transform:uppercase;letter-spacing:1px;line-height:1.02}
+.ci{font-family:Cinzel;letter-spacing:8px;text-transform:uppercase}
+.gold{color:#e9c46a}
+.sh{text-shadow:0 6px 26px rgba(0,0,0,.85),0 0 4px rgba(0,0,0,.9)}
+#cap{top:1210px;font-size:92px;padding:0 70px}
+#cap span{display:inline-block;background:rgba(10,7,5,.78);padding:6px 30px 12px;border-radius:14px;border-bottom:6px solid #e9c46a}
+#pill{top:255px;display:flex;justify-content:center}
+#pill div{font-family:Anton;font-size:44px;letter-spacing:2px;background:#e9c46a;color:#16100a;padding:10px 34px 12px;border-radius:60px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+#pill b{font-weight:400;color:#7a1d12}
+#bar1,#bar2{left:0;right:0;height:0;background:#000}#bar1{top:0}#bar2{bottom:0}
+</style>
+<div id="shot"><img id="bg"><div id="vig"></div><div id="lowg"></div><div id="dark"></div>
+<div id="pill" class="c"><div>VIERNES 18 DIC · <b>8 PM</b> · MÚSICA EN VIVO</div></div>
+<div id="cap" class="c an sh"><span></span></div>
+<!-- gancho -->
+<div id="k1" class="c ci sh" style="top:1090px;font-size:40px;font-weight:700">Aurelius · Coacalco</div>
+<div id="k2" class="c an sh" style="top:1150px;font-size:190px">Este viernes</div>
+<div id="k3" class="c an sh gold" style="top:1350px;font-size:118px">Música en vivo</div>
+<!-- cierre cantado -->
+<div id="m1" class="c ci sh gold" style="top:990px;font-size:44px;font-weight:700">Este viernes</div>
+<div id="m2" class="c an sh" style="top:1075px;font-size:170px">18 de diciembre</div>
+<div id="m3" class="c an sh gold" style="top:1262px;font-size:230px">8 PM</div>
+<div id="m4" class="c ci sh" style="top:1520px;font-size:42px;font-weight:700">Música en vivo · Aurelius</div>
+<!-- tarjeta final -->
+<img id="lg" src="logo-real.png" style="left:370px;top:330px;width:340px">
+<div id="e1" class="c ci gold" style="top:760px;font-size:40px;font-weight:700">Música en vivo</div>
+<div id="e2" class="c an" style="top:830px;font-size:150px">Viernes 18 dic</div>
+<div id="e3" class="c an gold" style="top:1000px;font-size:190px">8 PM</div>
+<div id="e4" class="c ci" style="top:1250px;font-size:34px;letter-spacing:6px;line-height:1.7">Pasaje Allende<br>C. Ignacio Allende 20-A · Coacalco</div>
+<div id="e5" class="c" style="top:1420px;font-family:Cor;font-style:italic;font-size:62px;color:#e9c46a">Conquistando el come todo</div>
+<div id="flash"></div></div>
+<script>
+const HOOK=3.1,TE=23.98,CL=25.67,FIN=32.3,DUR=37.6;
+const CAPS=[[3.2,'¿Qué tal, amigos?',4.05],[4.1,'Aquí estamos',5.4],[5.4,'en la casa de <i>Aurelius</i>',6.85],[6.9,'Los invitamos',7.76],[7.76,'a que vengan a acompañarnos',9.18],[9.2,'los días <i>viernes</i>',10.2],[10.2,'Vamos a estar aquí',10.95],[10.95,'cantando para ustedes',12.34],[12.38,'Vamos a estar aquí',12.98],[12.98,'<i>todos los viernes</i>',13.75],[13.75,'a las <i>8 de la noche</i>',14.9],[14.94,'Vengan a probar',15.58],[15.58,'nuestra buena comida',17.1],[17.12,'nuestras buenas bebidas',18.8],[18.84,'Vengan a disfrutar',19.68],[19.68,'de nuestro <i>come todo</i>',20.86],[20.86,'aquí en <i>Aurelius</i>',22.08],[22.12,'<i>Conquistando</i><br>el come todo',23.9]];
+const $=i=>document.getElementById(i),cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ez=x=>1-Math.pow(1-cl(x),3);
+function io(t,a,b,din=.28,dout=.22){return cl((t-a)/din)*cl((b-t)/dout)}
+function pop(el,t,a,b,dy=40,din=.3){const o=io(t,a,b,din);const e=ez((t-a)/din);el.style.opacity=o;el.style.transform=`translateY(${(1-e)*dy}px) scale(${.92+.08*e})`}
+window.seek=t=>{
+ $('bg').src='base/f'+String(Math.min(Math.round(t*30),Math.round(DUR*30)-1)).padStart(5,'0')+'.jpg';
+ // subtítulos
+ const c=CAPS.find(c=>t>=c[0]&&t<c[2]),cap=$('cap');
+ if(c){cap.style.opacity=1;cap.firstChild.innerHTML=c[1].replace(/<i>/g,'<span style="all:unset;color:#e9c46a">').replace(/<\/i>/g,'</span>');const e=ez((t-c[0])/.12);cap.style.transform=`scale(${.86+.14*e})`}else cap.style.opacity=0;
+ const p=$('pill');p.style.opacity=io(t,HOOK+.3,TE-.1,.35,.25);p.style.transform=`translateY(${(1-ez((t-HOOK-.3)/.35))*-60}px)`;
+ pop($('k1'),t,.15,HOOK-.15);pop($('k2'),t,.3,HOOK-.15,70);pop($('k3'),t,.75,HOOK-.15,70);
+ pop($('m1'),t,CL-.9,FIN-.15);pop($('m2'),t,CL-.6,FIN-.15,70);pop($('m3'),t,CL+.05,FIN-.15,90,.22);pop($('m4'),t,CL+.6,FIN-.15);
+ $('lowg').style.opacity=1;
+ $('dark').style.opacity=.8*cl((t-FIN)/.35);
+ const E=[['lg',.25],['e1',.5],['e2',.7],['e3',1.0],['e4',1.5],['e5',1.9]];for(const [id,d] of E){const el=$(id),a=FIN+d,e=ez((t-a)/.4);el.style.opacity=cl((t-a)/.4)*cl((DUR-.05-t)/.3+1);el.style.transform=id=='lg'?'none':`translateY(${(1-e)*40}px)`}
+ let f=0;for(const [a,s] of [[HOOK,.55],[TE,.5],[CL,.75],[FIN,.6]]){if(t>=a&&t<a+.3)f=Math.max(f,s*(1-(t-a)/.3))}$('flash').style.opacity=f;
+};seek(0);
+</script>
