@@ -121,3 +121,11 @@ Pendiente de ese día: apagar las actualizaciones automáticas de macOS en el Ma
 | terramar | Terramar | traza | 2 |
 | tonanzin | Tonanzin | traza | 1 |
 | **Total** | | | **214** |
+
+## Imprimir sin el Mac mini (15 dic 2026)
+
+Eduardo pidió que se pueda imprimir ya, con el Mac mini apagado.
+- **🖨️ Imprimir** ahora imprime desde la computadora donde está abierta la página (`imprimirAqui` en `etiquetas.js`): ventana de imprimir del navegador, una hoja 4×4 pulgadas por etiqueta, hasta 300. Esa computadora debe tener la Zebra instalada como impresora. El botón "Mandarla a la Zebra de la oficina" (por el cerebro) solo sale si el cerebro está conectado. Ultron sigue imprimiendo solo por el cerebro.
+- **📥 Cargar las etiquetas guardadas** (solo admin; función `etiquetas-cargar`): mete las empresas de la copia del repo (`crm/netlify/lib/etiquetas-copia.mjs`, 30 empresas, 214 productos) que falten en `etiquetas_sets`, con `origen = 'cerebro'`. Nunca pisa una que ya esté.
+- **Cuando el Mac mini vuelva:** sus etiquetas reemplazan a las de la copia que nadie tocó; las empresas cambiadas en la página bajan al cerebro y reemplazan a las suyas (lo anterior queda en su historial): revisar el historial de las empresas tocadas.
+- El encargado de etiquetas (rol `etiquetero`) no ve "+ Nueva empresa": las empresas las crea la oficina.

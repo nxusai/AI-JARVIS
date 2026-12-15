@@ -583,6 +583,10 @@ export function crearSupabase({ url, anon }, { verComo = null } = {}) {
       if (!filas.length) throw new Error('Alguien más cambió esta empresa hace un momento. Toca ↻ Actualizar y vuelve a intentarlo.')
       return filas[0]
     },
+    // Trae la copia guardada de las etiquetas (solo admin; solo las empresas que falten).
+    async cargarEtiquetas() {
+      return funcion('etiquetas-cargar', {})
+    },
     // 🖨️ Imprimir: el pedido lo atiende el cerebro (lo manda a la computadora de la Zebra).
     async imprimirEtiqueta({ set_id, code, cantidad, fecha, logo = '', por = 'boton' }) {
       return ok(await sb.from('etiquetas_impresiones').insert({ set_id, code, cantidad, fecha, logo: logo || '', por }).select('id, estado, nota').single())

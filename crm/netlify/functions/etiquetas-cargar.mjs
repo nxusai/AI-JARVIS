@@ -1,0 +1,29 @@
+// Carga al Centro de trabajo la copia guardada de las etiquetas (30 empresas),
+// para poder verlas e imprimirlas aunque el Mac mini de la oficina esté apagado.
+// Solo el administrador. Solo agrega las empresas que falten: nunca pisa una
+// que ya esté (ni las que alguien cambió aquí, ni las que subió el cerebro).
+// Entran como "del cerebro": cuando el Mac mini vuelva, sus etiquetas de verdad
+// reemplazan a estas, y las que se hayan cambiado aquí bajan para allá.
+import { json, quien, sb } from '../lib/sb.mjs'
+import copia from '../lib/etiquetas-copia.mjs'
+
+export default async (req) => {
+  if (req.method !== 'POST') return json({ ok: false, error: 'POST' }, 405)
+  const yo = await quien(req)
+  if (!yo) return json({ ok: false, error: 'Tu sesión se cerró. Vuelve a entrar.' }, 401)
+  if (yo.perfil.rol !== 'admin') return json({ ok: false, error: 'Solo el administrador' }, 403)
+  try {
+    const ya = new Set((await sb('/rest/v1/etiquetas_sets?select=id&limit=1000', { servicio: true })).map((r) => r.id))
+    const faltan = copia.filter((s) => !ya.has(s.id))
+    if (faltan.length)
+      await sb('/rest/v1/etiquetas_sets', {
+        servicio: true,
+        method: 'POST',
+        prefer: 'return=minimal',
+        body: faltan.map((s) => ({ id: s.id, nombre: s.nombre, tipo: s.tipo, datos: s, quien: 'Copia guardada', que: 'cargada mientras el Mac mini está apagado', origen: 'cerebro' })),
+      })
+    return json({ ok: true, cargadas: faltan.length, productos: faltan.reduce((a, s) => a + s.productos.length, 0), ya: ya.size })
+  } catch (err) {
+    return json({ ok: false, error: err.message }, err.status || 500)
+  }
+}

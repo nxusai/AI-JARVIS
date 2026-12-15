@@ -3762,6 +3762,8 @@ export async function iniciar(datos, { muestra = false, verComo = false } = {}) 
     puedoImprimir: () => !VER_COMO && !S.verComoMuestra && veoEtiquetas(),
     veoEtiquetas,
     linkPrograma: () => S.enlaces?.etiquetas || '',
+    // El encargado de etiquetas llena e imprime; las empresas nuevas las crea la oficina.
+    soloEtiquetas: () => esEtiquetero(),
   })
   Vender.montar(herramientas)
   Mapa.montar(herramientas)
