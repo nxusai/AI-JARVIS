@@ -237,9 +237,10 @@ function rowsOf(it) {
 export const sePuedeDibujar = (c, p) => Boolean(p) && (c.tipo === 'traza' || /^\d{12}$/.test(p.upc || ''))
 
 /** La etiqueta en SVG (812×812 puntos = 4×4 pulgadas a 203 dpi), con lote y sell by de esa fecha. */
-export function svgEtiqueta(c, p, { fecha, opciones } = {}) {
+export function svgEtiqueta(c, p, { fecha, opciones, campos } = {}) {
   if (!sePuedeDibujar(c, p)) return null
-  const f = camposPara(p, fecha)
+  // campos = { lot, sell } puestos a mano (si no, salen de la fecha de producción).
+  const f = campos?.lot && /^\d{4}-\d{2}-\d{2}$/.test(campos.sell || '') ? { lot: campos.lot, sell6: yymmdd(campos.sell), sellMDY: mdy(campos.sell), sell: campos.sell } : camposPara(p, fecha)
   const o = opciones ?? opcionesDe(c)
   const L = layout(c, p, f, o)
   const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch])

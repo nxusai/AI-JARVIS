@@ -243,10 +243,13 @@ function formImprimir(s, p) {
     <div class="etq-imprimir-campos">
       <label>Cuántas<input type="number" id="ei-cantidad" min="1" max="500" value="1" required inputmode="numeric"></label>
       <label>Producción<input type="date" id="ei-fecha" value="${h(E.fecha || hoyEste())}" required></label>
+      <label>Lote<input id="ei-lote" value="${h(camposPara(p, E.fecha || undefined).lot)}" maxlength="20" required autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
+      <label>Sell by (caducidad)<input type="date" id="ei-sell" value="${h(camposPara(p, E.fecha || undefined).sell)}" required></label>
       ${logos.length > 1 ? `<label>Logo<select id="ei-logo">${logos.map(([k, n]) => `<option value="${h(k)}" ${k === elegido ? 'selected' : ''}>${h(n)}</option>`).join('')}</select></label>` : ''}
     </div>
     <button class="btn principal grande" data-ocupado="Preparando…">🖨️ Imprimir</button>
     ${lista ? '<button class="btn chico" id="ei-oficina" data-ocupado="Mandando…">Mandarla a la Zebra de la oficina (si no estás en esa computadora)</button>' : ''}
+    <p class="ayuda">El lote y el sell by salen solos de la fecha de producción (${h(String(p.days))} días de vida). Si hoy son otros, cámbialos aquí: el código de barras se hace con lo que pongas.</p>
     <p class="ayuda" id="ei-estado">Se abre la ventana de imprimir de esta computadora: elige la <b>Zebra</b> (la primera vez) y toca Imprimir. Sale una etiqueta 4×4 por cada una que pidas.</p>
   </form>`
 }
@@ -259,7 +262,7 @@ const MAX_AQUI = 300
  * hoja de 4×4 pulgadas por etiqueta (igual que el programa de la Zebra cuando
  * imprime "con Windows"). No necesita al Mac mini de la oficina.
  */
-export function imprimirAqui({ set_id, code, cantidad, fecha, logo = '' }) {
+export function imprimirAqui({ set_id, code, cantidad, fecha, logo = '', lote = '', sell = '' }) {
   if (!puedoImprimir()) return { ok: false, texto: 'Esta persona no puede imprimir etiquetas desde el Centro de trabajo.' }
   const s = setDe(set_id)
   const p = s?.datos.productos.find((x) => x.code === code)
@@ -268,7 +271,10 @@ export function imprimirAqui({ set_id, code, cantidad, fecha, logo = '' }) {
   if (!Number.isInteger(n) || n < 1 || n > MAX_AQUI) return { ok: false, texto: `La cantidad va de 1 a ${MAX_AQUI}. Para más, imprime en tandas.` }
   const f = /^\d{4}-\d{2}-\d{2}$/.test(fecha || '') ? fecha : hoyEste()
   const opciones = opcionesDe(s.datos)
-  const svg = svgEtiqueta(s.datos, p, { fecha: f, opciones: s.tipo === 'gs1' && logo ? { ...opciones, logo } : opciones })
+  const lot = String(lote).trim().toUpperCase()
+  if (lot && !/^[\x20-\x7E]{1,20}$/.test(lot)) return { ok: false, texto: 'El lote solo lleva letras sin acento, números y guiones (hasta 20).' }
+  if (sell && !/^\d{4}-\d{2}-\d{2}$/.test(sell)) return { ok: false, texto: 'La fecha de sell by no se ve bien.' }
+  const svg = svgEtiqueta(s.datos, p, { fecha: f, opciones: s.tipo === 'gs1' && logo ? { ...opciones, logo } : opciones, campos: lot && sell ? { lot, sell } : undefined })
   if (!svg) return { ok: false, texto: 'A esta etiqueta le falta su UPC de 12 números: complétalo en ✏️ Cambiar y vuelve a intentar.' }
   document.getElementById('etq-hojas')?.remove()
   const area = document.createElement('div')
@@ -325,7 +331,7 @@ async function alImprimir(e) {
   const estado = document.getElementById('ei-estado')
   await c.ocupado(boton, async () => {
     try {
-      const pedido = { set_id: f.dataset.set, code: f.dataset.code, cantidad: Number(document.getElementById('ei-cantidad').value), fecha: document.getElementById('ei-fecha').value, logo: document.getElementById('ei-logo')?.value ?? '' }
+      const pedido = { set_id: f.dataset.set, code: f.dataset.code, cantidad: Number(document.getElementById('ei-cantidad').value), fecha: document.getElementById('ei-fecha').value, logo: document.getElementById('ei-logo')?.value ?? '', lote: document.getElementById('ei-lote')?.value ?? '', sell: document.getElementById('ei-sell')?.value ?? '' }
       const r = e.submitter?.id === 'ei-oficina' ? await imprimir(pedido) : imprimirAqui(pedido)
       if (estado) {
         estado.textContent = r.texto
@@ -787,6 +793,7 @@ async function alClic(e) {
 
 let espera = null
 function alEscribir(e) {
+  if (alCambiarImpresion(e)) return
   if (!e.target.matches?.('[data-etq-busca]')) return
   E.busca = e.target.value
   clearTimeout(espera)
@@ -798,7 +805,27 @@ function alEscribir(e) {
     q?.setSelectionRange(pos, pos)
   }, 180)
 }
+/** En la ventana de imprimir: la producción llena lote y sell by; con cualquier cambio se redibuja la etiqueta. */
+function alCambiarImpresion(e) {
+  const f = e.target.closest?.('#etq-imprimir')
+  if (!f || !e.target.matches('#ei-fecha, #ei-lote, #ei-sell, #ei-logo')) return false
+  const s = setDe(f.dataset.set)
+  const p = s?.datos.productos.find((x) => x.code === f.dataset.code)
+  if (!p) return true
+  const v = (id) => document.getElementById(id)?.value ?? ''
+  if (e.target.id === 'ei-fecha' && /^\d{4}-\d{2}-\d{2}$/.test(v('ei-fecha'))) {
+    const auto = camposPara(p, v('ei-fecha'))
+    document.getElementById('ei-lote').value = auto.lot
+    document.getElementById('ei-sell').value = auto.sell
+  }
+  const caja = document.querySelector('.etq-detalle .etq-grande')
+  const opciones = opcionesDe(s.datos)
+  const svg = svgEtiqueta(s.datos, p, { fecha: v('ei-fecha') || undefined, opciones: s.tipo === 'gs1' && v('ei-logo') ? { ...opciones, logo: v('ei-logo') } : opciones, campos: { lot: v('ei-lote').trim().toUpperCase(), sell: v('ei-sell') } })
+  if (caja && svg) caja.innerHTML = svg
+  return true
+}
 function alCambiar(e) {
+  if (alCambiarImpresion(e)) return
   if (!e.target.matches?.('[data-etq-fecha]')) return
   E.fecha = e.target.value
   repintar()
