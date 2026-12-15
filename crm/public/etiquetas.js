@@ -243,7 +243,7 @@ function formImprimir(s, p) {
     <div class="etq-imprimir-campos">
       <label>Cuántas<input type="number" id="ei-cantidad" min="1" max="500" value="1" required inputmode="numeric"></label>
       <label>Producción<input type="date" id="ei-fecha" value="${h(E.fecha || hoyEste())}" required></label>
-      <label>Lote<input id="ei-lote" value="${h(camposPara(p, E.fecha || undefined).lot)}" maxlength="20" required autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
+      <label>Lote<input id="ei-lote" value="${h(camposPara(p, E.fecha || undefined).lot)}" maxlength="20" required style="text-transform:uppercase" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
       <label>Sell by (caducidad)<input type="date" id="ei-sell" value="${h(camposPara(p, E.fecha || undefined).sell)}" required></label>
       ${logos.length > 1 ? `<label>Logo<select id="ei-logo">${logos.map(([k, n]) => `<option value="${h(k)}" ${k === elegido ? 'selected' : ''}>${h(n)}</option>`).join('')}</select></label>` : ''}
     </div>
