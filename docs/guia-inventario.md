@@ -156,3 +156,12 @@ Para conectarla, cuando se decida:
 
 ## La muestra
 Para verla sin instalar nada: `node scripts/inventario-muestra.mjs` arma `inventario-muestra.html`. Ábrelo y entra como cualquier persona. Ana Sofi ahí finge: siempre "lee" el mismo packing slip de ejemplo.
+
+## Entrar con código y las etiquetas (15 dic 2026)
+
+- **Cada quien entra solo con su código de 6 números.** Sin correo ni contraseña. El administrador (Eduardo) es el único que sigue entrando con correo y contraseña (link "Entrar con correo y contraseña" en la pantalla de entrada) y no puede tener código.
+- Los códigos se ponen, cambian y quitan en **Personas → Editar → Código para entrar** (botón "Sugerir uno"). Para dar de alta a alguien basta nombre y código.
+- El código no se guarda: solo su huella (tabla `codigos`, que nadie puede leer desde la página). No se aceptan códigos fáciles (123456, 111111…) ni repetidos. A las 5 fallas desde el mismo lugar se bloquea 10 minutos.
+- La huella se calcula con `SUPABASE_SERVICE_KEY` del Inventario: **si esa llave se cambia en Netlify, hay que volver a poner todos los códigos.**
+- **Etiquetas Zebra:** permiso aparte del rol, en Personas ("No entra", "Ver e imprimir", "Crear, cambiar e imprimir"). Quien lo tiene ve el botón **Etiquetas Zebra** en el menú; al tocarlo se abre el Centro de trabajo ya dentro, **solo en las etiquetas** (rol `etiquetero`, sin tareas, leads ni nada más) y con el botón "← Volver al Inventario". Si aquí se le quita el permiso o se le apaga, deja de entrar allá.
+- Piezas: `inventario/netlify/functions/codigo.mjs`, `inventario/supabase/bloque-2026-12-15-codigos.sql`, `crm/netlify/functions/pase-etiquetas.mjs`, `crm/supabase/bloque-2026-12-15-etiquetero.sql`.

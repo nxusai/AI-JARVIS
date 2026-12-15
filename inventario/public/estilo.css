@@ -412,3 +412,13 @@ a.kpi:hover { transform: translateY(-1px); }
   .hoja footer { margin-top: 22px; font-size: 8pt; color: #666; border-top: 1px solid #ddd; padding-top: 6px; }
   .hoja .vidrio { background: none; box-shadow: none; border: 0; }
 }
+
+/* Entrar con código y la puerta a las etiquetas */
+.codigo-etq { display: block; font-weight: 600; margin-bottom: 6px; }
+input.codigo { width: 100%; text-align: center; font-size: 34px; letter-spacing: .45em; padding: 14px 8px 14px calc(8px + .45em); border-radius: 18px; font-variant-numeric: tabular-nums; }
+#f-codigo { display: grid; gap: 10px; }
+.codigo-fila { display: flex; gap: 8px; align-items: center; }
+.codigo-fila input { flex: 1; min-width: 0; letter-spacing: .2em; font-variant-numeric: tabular-nums; }
+.falta { color: #b4491c; }
+.etq-puerta { text-align: center; padding: 34px 22px; }
+.etq-puerta > .ic { width: 44px; height: 44px; }

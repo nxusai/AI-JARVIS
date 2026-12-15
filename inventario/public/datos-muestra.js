@@ -46,6 +46,7 @@ const db = {
     { id: 'u-karla', nombre: 'Karla', correo: 'compras@misemago.com', rol: 'compras', activo: true, cargo: 'Secretaria · compras', creado: hace(30) },
     { id: 'u-luis', nombre: 'Luis', correo: 'almacen@misemago.com', rol: 'almacen', activo: true, cargo: 'Almacén', creado: hace(30) },
     { id: 'u-miguel', nombre: 'Miguel', correo: 'produccion@misemago.com', rol: 'almacen', activo: true, cargo: 'Producción', creado: hace(30) },
+    { id: 'u-alfred', nombre: 'Alfred', correo: '', rol: 'almacen', activo: true, cargo: 'Encargado de etiquetas', etiquetas: 'editar', con_codigo: true, codigo: '482913', creado: hace(30) },
   ],
   proveedores: [],
   productos: [],
@@ -288,6 +289,27 @@ export function crearMuestra() {
     async entrar() {
       throw new Error('En la muestra entra con uno de los botones de abajo')
     },
+    async entrarCodigo(codigo) {
+      const p = db.perfiles.find((x) => x.codigo && x.codigo === codigo && x.activo && x.rol !== 'admin')
+      if (!p) throw new Error('Ese código no es. Revísalo y vuelve a probar.')
+      yo = p
+      return copia(yo)
+    },
+    async ponerCodigo(pid, codigo) {
+      if (!admin()) nunca()
+      if (!/^\d{6}$/.test(codigo)) throw new Error('El código son 6 números')
+      if (db.perfiles.some((x) => x.codigo === codigo && x.id !== pid)) throw new Error('Ese código ya lo tiene otra persona. Elige otro.')
+      Object.assign(db.perfiles.find((x) => x.id === pid), { codigo, con_codigo: true })
+      return { ok: true }
+    },
+    async quitarCodigo(pid) {
+      if (!admin()) nunca()
+      Object.assign(db.perfiles.find((x) => x.id === pid), { codigo: '', con_codigo: false })
+      return { ok: true }
+    },
+    sugerirCodigo: async () => String(Math.floor(100000 + Math.random() * 899999)),
+    // En la muestra no hay Centro de trabajo a dónde ir.
+    paseEtiquetas: async () => '',
     async salir() {
       yo = null
     },
@@ -306,8 +328,9 @@ export function crearMuestra() {
     },
     async crearPersona(p) {
       if (!admin()) nunca()
-      if (db.perfiles.some((x) => x.correo === p.correo)) throw new Error('Ya hay un usuario con ese correo')
-      const nueva = { id: id(), nombre: p.nombre, correo: p.correo, rol: ['dueno', 'compras', 'almacen'].includes(p.rol) ? p.rol : 'almacen', activo: true, cargo: p.cargo || '', creado: ahora() }
+      if (p.correo && db.perfiles.some((x) => x.correo === p.correo)) throw new Error('Ya hay un usuario con ese correo')
+      if (p.codigo && db.perfiles.some((x) => x.codigo === p.codigo)) throw new Error('Ese código ya lo tiene otra persona. Elige otro.')
+      const nueva = { id: id(), nombre: p.nombre, correo: p.correo || '', etiquetas: p.etiquetas || 'no', codigo: p.codigo || '', con_codigo: Boolean(p.codigo), rol: ['dueno', 'compras', 'almacen'].includes(p.rol) ? p.rol : 'almacen', activo: true, cargo: p.cargo || '', creado: ahora() }
       db.perfiles.push(nueva)
       anotar('insert', 'perfiles', nueva.id)
       return { ok: true, id: nueva.id }

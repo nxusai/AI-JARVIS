@@ -7,6 +7,7 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 /** Los errores de la base de datos, en palabras. */
 function claro(error) {
   const m = error?.message || String(error)
+  if (/Ese código|Demasiados intentos/.test(m)) return new Error(m)
   if (/Invalid login credentials/i.test(m)) return new Error('Correo o contraseña incorrectos')
   if (/row-level security|violates row-level|permission denied/i.test(m)) return new Error('No tienes permiso para hacer eso')
   if (/proveedores_nombre/i.test(m)) return new Error('Ya hay un proveedor con ese nombre')
@@ -23,7 +24,7 @@ const ok = ({ data, error }) => {
 const RECEPCION = '*, lineas:recepcion_lineas(*), archivos:recepcion_archivos(*)'
 const PEDIDO = '*, lineas:pedido_lineas(*)'
 
-export function crearSupabase({ url, anon }) {
+export function crearSupabase({ url, anon, crm }) {
   const sb = createClient(url, anon, { auth: { persistSession: true, autoRefreshToken: true } })
   const urls = new Map()
 
@@ -65,6 +66,12 @@ export function crearSupabase({ url, anon }) {
       ok(await sb.auth.signInWithPassword({ email: correo.trim().toLowerCase(), password: clave }))
       return this.sesion()
     },
+    /** Entrar solo con el código de 6 números. */
+    async entrarCodigo(codigo) {
+      const s = await funcion('codigo', { accion: 'entrar', codigo })
+      ok(await sb.auth.setSession({ access_token: s.access_token, refresh_token: s.refresh_token }))
+      return this.sesion()
+    },
     async salir() {
       await sb.auth.signOut()
     },
@@ -82,6 +89,23 @@ export function crearSupabase({ url, anon }) {
     guardarPersona: (p) => guardar('perfiles', p),
     crearPersona: (p) => funcion('usuarios', { accion: 'crear', ...p }),
     claveDe: (id, clave) => funcion('usuarios', { accion: 'clave', id, clave }),
+    ponerCodigo: (id, codigo) => funcion('codigo', { accion: 'poner', id, codigo }),
+    quitarCodigo: (id) => funcion('codigo', { accion: 'quitar', id }),
+    sugerirCodigo: async () => (await funcion('codigo', { accion: 'sugerir' })).codigo,
+
+    /** La dirección que abre las Etiquetas Zebra (del Centro de trabajo) ya con su sesión. */
+    async paseEtiquetas() {
+      const { data } = await sb.auth.getSession()
+      let res
+      try {
+        res = await fetch(`${crm}/.netlify/functions/pase-etiquetas`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${data?.session?.access_token ?? ''}` }, body: '{}' })
+      } catch {
+        throw new Error('Sin conexión con las etiquetas. Revisa tu internet e intenta otra vez.')
+      }
+      const out = await res.json().catch(() => ({}))
+      if (!out.ok) throw new Error(out.error || `Las etiquetas respondieron ${res.status}`)
+      return out.url
+    },
 
     proveedores: async () => ok(await tabla('proveedores').select('*').order('nombre')),
     guardarProveedor: (p) => guardar('proveedores', p),

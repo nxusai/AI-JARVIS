@@ -32,6 +32,8 @@ const h = (v) =>
 const LOGO = '/img/logo.png'
 const ICONO = '/img/icono.png'
 
+const ETQ = { no: '—', ver: 'Ver e imprimir', editar: 'Crear e imprimir' }
+const ETQ_LARGO = { no: 'No entra', ver: 'Ver e imprimir', editar: 'Crear, cambiar e imprimir' }
 const ROL = { admin: 'Administrador · NXUS', dueno: 'Dueño', compras: 'Compras', almacen: 'Almacén' }
 const FOTO = { packing: 'Packing slip', mercancia: 'Mercancía', dano: 'Dañado', otro: 'Otra' }
 const CALIDAD = { buena: 'Buena', regular: 'Regular', mala: 'Mala' }
@@ -46,6 +48,7 @@ const I = {
   problemas: 'M12 9v4m0 4h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
   historial: 'M8 2v4m8-4v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
   catalogo: 'M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 3.5h7m-3.5-3.5v7',
+  etiquetas: 'M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 6.5a1 1 0 1 0 0 2 1 1 0 0 0 0-2z',
   personas: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m7-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm13 10v-2a4 4 0 0 0-3-3.9m-3-12a4 4 0 0 1 0 7.8',
   bitacora: 'M9 5h11M9 12h11M9 19h11M4 5h.01M4 12h.01M4 19h.01',
   camara: 'M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
@@ -151,6 +154,8 @@ export function iniciar(D, { muestra = false } = {}) {
     }
   }
   const esAdmin = () => yo?.rol === 'admin'
+  // Las Etiquetas Zebra viven en el Centro de trabajo; desde aquí se entra directo a ellas.
+  const veEtiquetas = () => Boolean(yo) && ['ver', 'editar'].includes(yo.etiquetas)
   const compra = () => ['admin', 'dueno', 'compras'].includes(yo?.rol)
   const nombreDe = (pid) => personas.find((p) => p.id === pid)?.nombre ?? '—'
   const provDe = (x) => proveedores.find((p) => p.id === x.proveedor_id)?.nombre || x.proveedor_nombre || x.proveedor_texto || ''
@@ -214,6 +219,15 @@ export function iniciar(D, { muestra = false } = {}) {
 
   // ------------------------------------------------------------- entrada
 
+  const formCodigo = (error, correo) => `<form id="f-codigo" autocomplete="off">
+      <label class="codigo-etq" for="codigo">Tu código</label>
+      <input id="codigo" name="codigo" class="codigo" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="••••••" aria-label="Tu código de 6 números" required>
+      ${error ? `<p class="error">${h(error)}</p>` : ''}
+      <button class="btn primario grande">Entrar</button>
+      ${correo ? '<button type="button" class="enlace" id="con-correo">Entrar con correo y contraseña</button>' : ''}
+    </form>`
+  let conCorreo = false
+
   function pantallaEntrada(error = '') {
     app.innerHTML = `
       <div class="entrada">
@@ -226,20 +240,51 @@ export function iniciar(D, { muestra = false } = {}) {
                  <div class="como">${D.usuariosMuestra()
                    .map((u) => `<button class="btn" data-como="${h(u.id)}"><span class="avatar">${h(iniciales(u.nombre))}</span><span><b>${h(u.nombre)}</b><small>${h(ROL[u.rol])} · ${h(u.cargo)}</small></span></button>`)
                    .join('')}</div>`
-              : `<form id="f-entrar">
+              : conCorreo
+                ? `<form id="f-entrar">
                   <label>Correo<input name="correo" type="email" autocomplete="username" required></label>
                   <label>Contraseña<input name="clave" type="password" autocomplete="current-password" required></label>
                   ${error ? `<p class="error">${h(error)}</p>` : ''}
                   <button class="btn primario grande">Entrar</button>
                   <button type="button" class="enlace" id="olvide">¿Olvidaste tu contraseña?</button>
+                  <button type="button" class="enlace" id="con-codigo">← Entrar con mi código</button>
                 </form>`
+                : formCodigo(error, true)
           }
+          ${muestra ? `<p class="nota" style="margin-top:14px">O prueba entrar con código (el de Alfred en la muestra: <b>482913</b>):</p>${formCodigo(error, false)}` : ''}
           <p class="hecho">Hecho por NXUS AI · con Ana Sofi</p>
         </div>
       </div>`
     $$('[data-como]').forEach((b) => (b.onclick = async () => arrancar(await D.entrarComo(b.dataset.como))))
+    const fc = $('#f-codigo')
+    if (fc) {
+      const caja = $('#codigo', fc)
+      if (!muestra) caja.focus()
+      const entrar = async () => {
+        const codigo = caja.value.replace(/\D/g, '')
+        if (codigo.length !== 6) return
+        caja.disabled = true
+        try {
+          arrancar(await D.entrarCodigo(codigo))
+        } catch (err) {
+          pantallaEntrada(err.message)
+        }
+      }
+      // Al sexto número entra solo.
+      caja.oninput = () => {
+        caja.value = caja.value.replace(/\D/g, '').slice(0, 6)
+        if (caja.value.length === 6) entrar()
+      }
+      fc.onsubmit = (e) => {
+        e.preventDefault()
+        entrar()
+      }
+      const cc = $('#con-correo')
+      if (cc) cc.onclick = () => ((conCorreo = true), pantallaEntrada())
+    }
     const f = $('#f-entrar')
     if (f) {
+      $('#con-codigo').onclick = () => ((conCorreo = false), pantallaEntrada())
       f.onsubmit = async (e) => {
         e.preventDefault()
         const d = Object.fromEntries(new FormData(f))
@@ -285,6 +330,7 @@ export function iniciar(D, { muestra = false } = {}) {
           <div class="ana"><img src="${ICONO}" alt=""><div><b>Ana Sofi</b><span>${muestra ? 'Muestra' : 'Lista para ayudar'}</span></div><i class="punto"></i></div>
           <nav>
             ${SECCIONES.map(([id, t]) => `<a href="#${id}" data-ir="${id}">${icono(id)}<span>${t}</span></a>`).join('')}
+            ${veEtiquetas() ? `<a href="#etiquetas" data-ir="etiquetas">${icono('etiquetas')}<span>Etiquetas Zebra</span></a>` : ''}
             ${esAdmin() ? `<div class="sep">Solo administrador</div>${SECCIONES_ADMIN.map(([id, t]) => `<a href="#${id}" data-ir="${id}">${icono(id)}<span>${t}</span></a>`).join('')}` : ''}
           </nav>
           <div class="yo"><span class="avatar">${h(iniciales(yo.nombre))}</span><div><b>${h(yo.nombre)}</b><span>${h(ROL[yo.rol])}</span></div><button class="enlace" id="salir">Salir</button></div>
@@ -321,12 +367,12 @@ export function iniciar(D, { muestra = false } = {}) {
     if (!yo || !$('#vista')) return
     $('.nav')?.classList.remove('abierta')
     const [ruta, arg] = (location.hash.slice(1) || 'inicio').split('/')
-    const todas = [...SECCIONES, ...(esAdmin() ? SECCIONES_ADMIN : [])]
+    const todas = [...SECCIONES, ...(veEtiquetas() ? [['etiquetas', 'Etiquetas Zebra']] : []), ...(esAdmin() ? SECCIONES_ADMIN : [])]
     const sec = todas.find(([id]) => id === ruta) ? ruta : ruta === 'recepcion' ? 'recibir' : 'inicio'
     $$('[data-ir]').forEach((a) => a.classList.toggle('activa', a.dataset.ir === sec))
     const vista = $('#vista')
     vista.innerHTML = '<div class="cargando">Cargando…</div>'
-    const VISTAS = { inicio, recibir: vistaRecibir, pedidos: vistaPedidos, inventario: vistaInventario, problemas: vistaProblemas, historial: vistaHistorial, catalogo: vistaCatalogo, personas: vistaPersonas, bitacora: vistaBitacora }
+    const VISTAS = { inicio, recibir: vistaRecibir, pedidos: vistaPedidos, inventario: vistaInventario, problemas: vistaProblemas, historial: vistaHistorial, catalogo: vistaCatalogo, etiquetas: vistaEtiquetas, personas: vistaPersonas, bitacora: vistaBitacora }
     try {
       if (ruta === 'recibir' && arg === 'nueva') return await nuevaRecepcion()
       if (ruta === 'recepcion' && arg) await vistaRecepcion(vista, arg)
@@ -1448,6 +1494,22 @@ export function iniciar(D, { muestra = false } = {}) {
     pintar()
   }
 
+  // ----------------------------------------------------------- etiquetas
+
+  /** Abre las Etiquetas Zebra (crear, cambiar e imprimir) ya con la sesión de la persona. */
+  async function vistaEtiquetas(v) {
+    titulo('Etiquetas Zebra')
+    const tarjeta = (cuerpo) => (v.innerHTML = `<div class="tarjeta vidrio etq-puerta">${icono('etiquetas')}<h3>Etiquetas Zebra</h3>${cuerpo}</div>`)
+    if (muestra) return tarjeta('<p>En el sistema de verdad, aquí se abren las etiquetas: buscar, crear, cambiar y mandar a imprimir con el botón <b>Imprimir</b>, sin escribir otra contraseña.</p>')
+    tarjeta('<p class="cargando">Abriendo las etiquetas…</p>')
+    try {
+      location.href = await D.paseEtiquetas()
+    } catch (err) {
+      tarjeta(`<p class="error">${h(err.message)}</p><button class="btn primario" id="etq-otra">Intentar otra vez</button>`)
+      $('#etq-otra', v).onclick = () => vistaEtiquetas(v)
+    }
+  }
+
   // ------------------------------------------------------------ personas
 
   async function vistaPersonas(v) {
@@ -1455,33 +1517,40 @@ export function iniciar(D, { muestra = false } = {}) {
     personas = await D.personas()
     v.innerHTML = `
       <div class="acciones"><button class="btn primario" id="alta">${icono('mas')} Dar de alta</button></div>
-      <p class="nota">Solo tú (administrador) ves esto. Cada quien entra con su correo y contraseña.</p>
-      <div class="tabla-caja vidrio"><table class="tabla"><thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Cargo</th><th>Acceso</th><th></th></tr></thead><tbody>
-        ${personas.map((p) => `<tr class="${p.activo ? '' : 'tachado'}"><td><b>${h(p.nombre || '(sin nombre)')}</b></td><td>${h(p.correo)}</td><td>${ROL[p.rol]}</td><td>${h(p.cargo)}</td><td>${p.activo ? chip('Activo', 'r-completa') : chip('Apagado', 'corregido')}</td><td><button class="btn chico" data-ed="${p.id}">Editar</button></td></tr>`).join('')}
+      <p class="nota">Solo tú (administrador) ves esto. Cada quien entra solo con su <b>código de 6 números</b>. Tú, con correo y contraseña.</p>
+      <div class="tabla-caja vidrio"><table class="tabla"><thead><tr><th>Nombre</th><th>Entra con</th><th>Rol</th><th>Cargo</th><th>Etiquetas</th><th>Acceso</th><th></th></tr></thead><tbody>
+        ${personas.map((p) => `<tr class="${p.activo ? '' : 'tachado'}"><td><b>${h(p.nombre || '(sin nombre)')}</b></td><td>${p.con_codigo ? 'Código' : p.rol === 'admin' ? 'Correo' : '<b class="falta">Sin código</b>'}</td><td>${ROL[p.rol]}</td><td>${h(p.cargo)}</td><td>${ETQ[p.etiquetas ?? 'no']}</td><td>${p.activo ? chip('Activo', 'r-completa') : chip('Apagado', 'corregido')}</td><td><button class="btn chico" data-ed="${p.id}">Editar</button></td></tr>`).join('')}
       </tbody></table></div>
       <div class="tarjeta vidrio"><h3>Qué puede hacer cada quien</h3><ul class="permisos">
         <li><b>Almacén:</b> recibe mercancía, pide lo que falta, registra salidas y hace correcciones. Ve todo el inventario e historial.</li>
         <li><b>Compras:</b> lo mismo, y marca <b>Orden comprada</b>. Edita el catálogo.</li>
         <li><b>Dueño:</b> todo lo anterior. No borra.</li>
+        <li><b>Etiquetas Zebra:</b> aparte del rol. “Ver e imprimir” o “Crear, cambiar e imprimir”; quien lo tiene ve el botón <b>Etiquetas Zebra</b> en el menú.</li>
         <li><b>Administrador (tú):</b> todo, y es el único que borra, reabre recepciones cerradas, da de alta personas y ve la bitácora.</li>
       </ul></div>`
+    const etqs = (sel) => Object.entries(ETQ_LARGO).map(([k, t]) => `<option value="${k}" ${k === (sel ?? 'no') ? 'selected' : ''}>${t}</option>`).join('')
+    const campoCodigo = (id) => `<label>Código para entrar <small>(6 números)</small><span class="codigo-fila"><input name="codigo" id="${id}" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required><button type="button" class="btn chico" data-sugerir="${id}">Sugerir uno</button></span></label>`
+    const alSugerir = (c) => $$('[data-sugerir]', c).forEach((b) => (b.onclick = async () => ($('#' + b.dataset.sugerir, c).value = await D.sugerirCodigo().catch((err) => (aviso(err.message, 'mal'), '')))))
     const roles = (sel) => Object.entries(ROL).filter(([k]) => k !== 'admin').map(([k, t]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${t}</option>`).join('')
     $('#alta', v).onclick = () =>
       abrirModal(
         `<h2>Dar de alta</h2><form id="f-alta"><div class="campos">
-          <label>Nombre<input name="nombre" required></label><label>Correo<input name="correo" type="email" required></label>
-          <label>Rol<select name="rol">${roles('almacen')}</select></label><label>Cargo<input name="cargo" placeholder="ej. Almacén turno mañana"></label>
-          <label>Contraseña <small>(8 o más)</small><input name="clave" type="text" minlength="8" required autocomplete="off"></label></div>
+          <label>Nombre<input name="nombre" required></label><label>Cargo<input name="cargo" placeholder="ej. Encargado de etiquetas"></label>
+          <label>Rol<select name="rol">${roles('almacen')}</select></label><label>Etiquetas Zebra<select name="etiquetas">${etqs('no')}</select></label>
+          ${campoCodigo('alta-codigo')}</div>
+          <p class="nota">Dale su código a la persona: es lo único que escribe para entrar. No lo compartas por un grupo.</p>
           <div class="pie"><button type="button" class="btn" data-cerrar>Cancelar</button><button class="btn primario">Dar de alta</button></div></form>`,
-        (c) =>
-          ($('#f-alta', c).onsubmit = async (e) => {
+        (c) => {
+          alSugerir(c)
+          $('#f-alta', c).onsubmit = async (e) => {
             e.preventDefault()
             const d = Object.fromEntries(new FormData(e.target))
-            if (await intenta(() => D.crearPersona(d), `${d.nombre} ya puede entrar`)) {
+            if (await intenta(() => D.crearPersona(d), `${d.nombre} ya puede entrar con su código`)) {
               cerrarModal()
               vistaPersonas(v)
             }
-          }),
+          }
+        },
       )
     $$('[data-ed]', v).forEach(
       (b) =>
@@ -1491,20 +1560,36 @@ export function iniciar(D, { muestra = false } = {}) {
           abrirModal(
             `<h2>${h(p.nombre || p.correo)}</h2><form id="f-ed"><div class="campos">
               <label>Nombre<input name="nombre" value="${h(p.nombre)}" required></label><label>Cargo<input name="cargo" value="${h(p.cargo)}"></label>
-              ${yoMismo ? '' : `<label>Rol<select name="rol">${roles(p.rol)}</select></label>`}</div>
+              ${yoMismo ? '' : `<label>Rol<select name="rol">${roles(p.rol)}</select></label>`}
+              <label>Etiquetas Zebra<select name="etiquetas">${etqs(p.etiquetas)}</select></label></div>
               ${yoMismo ? '' : `<label class="check"><input type="checkbox" name="activo" ${p.activo ? 'checked' : ''}> Puede entrar</label>`}
               <div class="pie"><button type="button" class="btn" data-cerrar>Cancelar</button><button class="btn primario">Guardar</button></div></form>
-              ${yoMismo ? '' : `<form id="f-clave" class="separado"><label>Nueva contraseña<input name="clave" type="text" minlength="8" required autocomplete="off"></label><button class="btn">Cambiar contraseña</button></form>`}`,
+              ${p.rol === 'admin' ? '' : `<form id="f-codigo-p" class="separado">${campoCodigo('ed-codigo')}<button class="btn">${p.con_codigo ? 'Cambiar su código' : 'Ponerle código'}</button>${p.con_codigo ? '<button type="button" class="enlace" id="sin-codigo">Quitarle el código</button>' : ''}</form>`}
+              ${yoMismo || p.con_codigo ? '' : `<form id="f-clave" class="separado"><label>Nueva contraseña<input name="clave" type="text" minlength="8" required autocomplete="off"></label><button class="btn">Cambiar contraseña</button></form>`}`,
             (c) => {
               $('#f-ed', c).onsubmit = async (e) => {
                 e.preventDefault()
                 const f = e.target
-                const d = { id: p.id, nombre: f.nombre.value.trim(), cargo: f.cargo.value.trim(), ...(yoMismo ? {} : { rol: f.rol.value, activo: f.activo.checked }) }
+                const d = { id: p.id, nombre: f.nombre.value.trim(), cargo: f.cargo.value.trim(), etiquetas: f.etiquetas.value, ...(yoMismo ? {} : { rol: f.rol.value, activo: f.activo.checked }) }
                 if (await intenta(() => D.guardarPersona(d), 'Guardado')) {
               cerrarModal()
               vistaPersonas(v)
             }
               }
+              alSugerir(c)
+              $('#f-codigo-p', c)?.addEventListener('submit', async (e) => {
+                e.preventDefault()
+                if (await intenta(() => D.ponerCodigo(p.id, e.target.codigo.value.trim()), `Listo: ${p.nombre} ya entra con ese código`)) {
+                  cerrarModal()
+                  vistaPersonas(v)
+                }
+              })
+              $('#sin-codigo', c)?.addEventListener('click', async () => {
+                if (await intenta(() => D.quitarCodigo(p.id), `${p.nombre} ya no entra con código`)) {
+                  cerrarModal()
+                  vistaPersonas(v)
+                }
+              })
               $('#f-clave', c)?.addEventListener('submit', async (e) => {
                 e.preventDefault()
                 if (await intenta(() => D.claveDe(p.id, e.target.clave.value), 'Contraseña cambiada')) cerrarModal()
