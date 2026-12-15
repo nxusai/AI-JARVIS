@@ -47,6 +47,11 @@ function haceCuanto(iso) {
 /** Trae las etiquetas (y repinta si cambió algo). */
 export async function cargar(callado = false) {
   try {
+    // El administrador trae, una vez por visita, las empresas guardadas que falten (las nuevas que pidió la oficina).
+    if (c.esAdmin?.() && !E.traidas) {
+      E.traidas = true
+      await c.D().cargarEtiquetas?.().catch(() => null)
+    }
     const [filas, cerebro] = await Promise.all([c.D().etiquetas(), puedoImprimir() ? c.D().cerebroEtiquetas?.().catch(() => null) : null])
     const listaAntes = impresoraLista()
     E.cerebro = cerebro ?? null

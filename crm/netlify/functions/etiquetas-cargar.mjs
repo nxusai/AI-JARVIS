@@ -6,6 +6,7 @@
 // reemplazan a estas, y las que se hayan cambiado aquí bajan para allá.
 import { json, quien, sb } from '../lib/sb.mjs'
 import copia from '../lib/etiquetas-copia.mjs'
+import nuevas from '../lib/etiquetas-nuevas.mjs'
 
 export default async (req) => {
   if (req.method !== 'POST') return json({ ok: false, error: 'POST' }, 405)
@@ -14,15 +15,15 @@ export default async (req) => {
   if (yo.perfil.rol !== 'admin') return json({ ok: false, error: 'Solo el administrador' }, 403)
   try {
     const ya = new Set((await sb('/rest/v1/etiquetas_sets?select=id&limit=1000', { servicio: true })).map((r) => r.id))
-    const faltan = copia.filter((s) => !ya.has(s.id))
+    const faltan = [...copia.map((s) => ({ s, origen: 'cerebro' })), ...nuevas.map((s) => ({ s, origen: 'crm' }))].filter((x) => !ya.has(x.s.id))
     if (faltan.length)
       await sb('/rest/v1/etiquetas_sets', {
         servicio: true,
         method: 'POST',
         prefer: 'return=minimal',
-        body: faltan.map((s) => ({ id: s.id, nombre: s.nombre, tipo: s.tipo, datos: s, quien: 'Copia guardada', que: 'cargada mientras el Mac mini está apagado', origen: 'cerebro' })),
+        body: faltan.map(({ s, origen }) => ({ id: s.id, nombre: s.nombre, tipo: s.tipo, datos: s, quien: origen === 'crm' ? 'La oficina' : 'Copia guardada', que: origen === 'crm' ? `creó la empresa ${s.nombre}` : 'cargada mientras el Mac mini está apagado', origen })),
       })
-    return json({ ok: true, cargadas: faltan.length, productos: faltan.reduce((a, s) => a + s.productos.length, 0), ya: ya.size })
+    return json({ ok: true, cargadas: faltan.length, productos: faltan.reduce((a, x) => a + x.s.productos.length, 0), ya: ya.size })
   } catch (err) {
     return json({ ok: false, error: err.message }, err.status || 500)
   }
