@@ -97,9 +97,10 @@ function filtrados() {
         const hay = sinAcentos(`${s.nombre} ${p.code} ${p.brand ?? ''} ${p.name1} ${p.name2 ?? ''} ${p.english ?? ''} ${p.pack ?? ''} ${p.upc ?? ''} ${(p.lineas ?? []).join(' ')}`)
         return palabras.every((w) => hay.includes(w))
       })
-      return { ...s, productos }
+      return { ...s, productos, empresaCoincide }
     })
-    .filter((s) => s.productos.length || (!palabras.length && !E.tipo))
+    // Una empresa todavía sin etiquetas también sale: al verlas todas o al buscarla por su nombre.
+    .filter((s) => s.productos.length || !palabras.length || s.empresaCoincide)
 }
 
 export function vista() {
