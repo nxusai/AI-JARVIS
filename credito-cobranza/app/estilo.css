@@ -748,3 +748,39 @@ img, video, canvas { max-width: 100%; }
 .tnode.n2 { background: rgba(255,255,255,.035); } .tnode.n3 { background: rgba(255,255,255,.03); }
 .tnode > .tn { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 9px 12px; }
 @media (max-width: 720px) { .tnode .tnode, .tnode > .tn, .tnode > .muted { margin-left: 10px; } }
+
+/* Rango de fechas: el mismo control en todo el sistema */
+.rango { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.rango input.ctl { width: 150px; }
+@media (max-width: 720px) { .rango { width: 100%; } .rango .seg { width: 100%; } .rango .seg button { flex: 1 1 0; padding: 7px 6px; } .rango .field { flex: 1 1 0; } .rango input.ctl { width: 100%; } }
+/* Tesorería: cinco tarjetas (Nexus Capital MX, Tesorería, gerentes, asesores y el total) */
+@media (min-width: 1181px) { .kpis.k5 { grid-template-columns: repeat(5, minmax(0,1fr)); } .kpis.k5 .kpi .val { font-size: 23px; } }
+@media (max-width: 1180px) { .kpis.k5 .ktot { grid-column: 1 / -1; } }
+.kpi.ktot { box-shadow: inset 0 0 0 1.5px rgba(46,230,207,.45), 0 10px 30px -18px rgba(46,230,207,.6); }
+.cajag { text-align: right; display: grid; gap: 1px; } .cajag small { font-size: 11px; color: var(--ink-3); } .cajag b { font-family: var(--font-d); font-size: 17px; font-variant-numeric: tabular-nums; }
+/* Registrar movimiento de caja: Ingreso / Egreso y sus opciones */
+.mvseg { display: flex; width: 100%; } .mvseg button { flex: 1 1 0; padding: 10px 8px; }
+button.rowitem.opt { width: 100%; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; align-items: center; }
+button.rowitem.opt:hover { background: rgba(255,255,255,.08); } button.rowitem.opt .m { color: var(--teal); font-size: 20px; }
+/* Flujo de cinco pasos en un solo renglón (Nexus Capital MX → Tesorería → Gerentes → Asesores → Clientes) */
+@media (min-width: 1181px) { .flow.f5 { flex-wrap: nowrap; gap: 6px; } .flow.f5 .node { min-width: 0; flex: 1 1 0; padding: 12px 8px; } .flow.f5 .node .nv { font-size: 16px; } .flow.f5 .arr2 { flex: 0 1 auto; max-width: 104px; font-size: 10.5px; } }
+/* Ámbito en escalafón (región → zonas → gerencias → rutas) */
+.field.amb > button.ctl { appearance: none; -webkit-appearance: none; height: 42px; padding: 0 36px 0 13px; border-radius: 13px; border: 0; color: var(--ink); font: inherit; font-weight: 600; font-size: 14px; text-align: left; cursor: pointer; min-width: 220px; max-width: 300px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: rgba(12,16,28,.62); box-shadow: inset 0 1px 0 rgba(255,255,255,.12), inset 0 0 0 1px rgba(255,255,255,.09); }
+.page-head:has(.amb.open), .top:has(.amb.open) { position: relative; z-index: 60; }
+.ambpanel { position: absolute; left: 0; top: calc(100% + 6px); width: min(380px, 92vw); z-index: 70; border-radius: 16px; background: rgb(14,19,33); box-shadow: 0 0 0 1px rgba(255,255,255,.12), 0 24px 60px -18px rgba(0,0,0,.85); overflow: hidden; }
+.ambpanel[hidden] { display: none; }
+.amb.der .ambpanel { left: auto; right: 0; }
+.ambl { max-height: min(56vh, 460px); overflow: auto; padding: 6px; display: grid; gap: 2px; }
+.amb-it { display: flex; gap: 8px; align-items: flex-start; width: 100%; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; padding: 8px 10px; border-radius: 10px; cursor: pointer; }
+.amb-it:hover { background: rgba(255,255,255,.06); } .amb-it.on { background: rgba(46,230,207,.14); box-shadow: inset 0 0 0 1px rgba(46,230,207,.4); }
+.amb-it .fle { width: 14px; flex: none; color: var(--teal); font-size: 13px; line-height: 20px; } .amb-it .tx { display: grid; gap: 1px; min-width: 0; }
+.amb-it b { font-size: 13.5px; font-weight: 600; } .amb-it small { font-size: 11.5px; color: var(--ink-3); }
+.ambpie { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 12px; border-top: 1px solid rgba(255,255,255,.08); } .ambpie span { font-size: 11.5px; color: var(--ink-3); }
+@media (max-width: 820px) { .toolbar .field.amb { flex: 1 1 100%; } .field.amb > button.ctl { width: 100%; max-width: none; } .ambpanel, .amb.der .ambpanel { left: 0; right: auto; width: 100%; } }
+.note-card.alerta { background: rgba(255,107,107,.12); box-shadow: inset 0 0 0 1.5px rgba(255,107,107,.55); margin-bottom: 8px; }
+/* Proyecciones: una fila por ruta con sus tres metas */
+.pgrid { display: grid; grid-template-columns: minmax(0,1.5fr) repeat(3, minmax(0,1fr)); gap: 8px 10px; align-items: center; margin: 10px 0; max-height: 56vh; overflow: auto; padding: 2px; }
+.pgrid .ph0 { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: var(--ink-3); }
+.pgrid .pr { display: grid; min-width: 0; } .pgrid .pr b { font-size: 13.5px; } .pgrid .pr small { font-size: 11.5px; color: var(--ink-3); }
+.pgrid input.ctl { width: 100%; min-width: 0; }
+@media (max-width: 560px) { .pgrid { grid-template-columns: repeat(3, minmax(0,1fr)); } .pgrid .ph0:first-child { display: none; } .pgrid .pr { grid-column: 1 / -1; margin-top: 6px; } }
