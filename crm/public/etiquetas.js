@@ -47,10 +47,12 @@ function haceCuanto(iso) {
 /** Trae las etiquetas (y repinta si cambió algo). */
 export async function cargar(callado = false) {
   try {
-    // El administrador trae, una vez por visita, las empresas guardadas que falten (las nuevas que pidió la oficina).
-    if (c.esAdmin?.() && !E.traidas) {
+    // Quien ve las etiquetas trae, una vez por visita, las empresas guardadas que falten (las nuevas que pidió la oficina).
+    if (!E.traidas && puedoImprimir()) {
       E.traidas = true
-      await c.D().cargarEtiquetas?.().catch(() => null)
+      await c.D().cargarEtiquetas?.().catch((err) => {
+        E.avisoCarga = `No pude agregar las empresas nuevas: ${err.message || err}`
+      })
     }
     const [filas, cerebro] = await Promise.all([c.D().etiquetas(), puedoImprimir() ? c.D().cerebroEtiquetas?.().catch(() => null) : null])
     const listaAntes = impresoraLista()
@@ -125,6 +127,7 @@ export function vista() {
         ${puedoImprimir() ? `<span class="etq-impresora si">🖨️ Toca una etiqueta para imprimirla desde esta computadora (la que tiene la Zebra)</span>` : ''}</div>
       <div class="fiesta-botones">${botones}</div>
     </div>
+    ${E.avisoCarga ? `<p class="error">${h(E.avisoCarga)}</p>` : ''}
     ${E.error ? `<div class="vacio-msg">${/etiquetas_sets|relation|does not exist|Could not find/i.test(E.error) ? 'Falta correr el bloque nuevo de la base de datos (Etiquetas) en Supabase.' : h(E.error)}</div>` : ''}
     ${
       !E.sets.length && !E.error

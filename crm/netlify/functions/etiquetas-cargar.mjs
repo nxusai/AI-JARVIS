@@ -12,10 +12,14 @@ export default async (req) => {
   if (req.method !== 'POST') return json({ ok: false, error: 'POST' }, 405)
   const yo = await quien(req)
   if (!yo) return json({ ok: false, error: 'Tu sesión se cerró. Vuelve a entrar.' }, 401)
-  if (yo.perfil.rol !== 'admin') return json({ ok: false, error: 'Solo el administrador' }, 403)
+  // La copia completa la trae solo el administrador. Las empresas nuevas que pidió la oficina
+  // (datos fijos, de este archivo) entran con cualquiera que vea las etiquetas.
+  const admin = yo.perfil.rol === 'admin'
+  const accesos = yo.perfil.accesos ?? []
+  if (!admin && !(yo.perfil.rol !== 'vendedora' && (accesos.includes('etiquetas') || accesos.includes('etiquetas_editar')))) return json({ ok: false, error: 'No tienes las etiquetas' }, 403)
   try {
     const ya = new Set((await sb('/rest/v1/etiquetas_sets?select=id&limit=1000', { servicio: true })).map((r) => r.id))
-    const faltan = [...copia.map((s) => ({ s, origen: 'cerebro' })), ...nuevas.map((s) => ({ s, origen: 'crm' }))].filter((x) => !ya.has(x.s.id))
+    const faltan = [...(admin ? copia : []).map((s) => ({ s, origen: 'cerebro' })), ...nuevas.map((s) => ({ s, origen: 'crm' }))].filter((x) => !ya.has(x.s.id))
     if (faltan.length)
       await sb('/rest/v1/etiquetas_sets', {
         servicio: true,
