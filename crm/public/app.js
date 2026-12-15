@@ -74,6 +74,7 @@ import * as Mapa from './mapa.js'
 import * as Mesas from './mesas.js'
 import * as Pro from './pro.js'
 import * as Etiquetas from './etiquetas.js'
+import * as InvPersonas from './inventario-personas.js'
 
 let D // los datos
 let MUESTRA = false
@@ -2713,6 +2714,7 @@ function vistaUsuarios() {
           : '<p class="ayuda">Todavía no entra ninguna.</p>'
       }
     </div>
+    ${InvPersonas.seccion()}
     ${eliminados ? `<p class="ayuda">${eliminados} usuario${eliminados === 1 ? '' : 's'} eliminado${eliminados === 1 ? '' : 's'} con historial: ya no pueden entrar, pero sus tareas y archivos siguen diciendo de quién son.</p>` : ''}
     <div class="seccion" style="margin-top:16px">
       <h3>Empresas</h3>
@@ -3765,6 +3767,7 @@ export async function iniciar(datos, { muestra = false, verComo = false } = {}) 
     // El encargado de etiquetas llena e imprime; las empresas nuevas las crea la oficina.
     soloEtiquetas: () => esEtiquetero(),
   })
+  InvPersonas.montar(herramientas)
   Vender.montar(herramientas)
   Mapa.montar(herramientas)
   Mesas.montar(herramientas)

@@ -1169,6 +1169,24 @@ export function crearMuestra() {
       db.etiquetas ??= copia(globalThis.__etiquetasMuestra ?? ETIQUETAS_EJEMPLO).map((d, i) => ({ id: d.id, nombre: d.nombre, tipo: d.tipo, datos: d, version: 1, actualizado: new Date(Date.now() - (i + 1) * 3600e3 * 7).toISOString(), quien: 'Ana Sofi', origen: 'cerebro', borrado: false }))
       return copia(db.etiquetas)
     },
+    async inventarioPersonas(d) {
+      await espera(200)
+      if (!admin()) no('Solo el administrador')
+      db.inv ??= [
+        { id: 'i-admin', nombre: 'Eduardo Ramos', cargo: 'Administrador', rol: 'admin', activo: true, etiquetas: 'no', con_codigo: false },
+        { id: 'i-senen', nombre: 'Senén', cargo: 'Dueño', rol: 'dueno', activo: true, etiquetas: 'ver', con_codigo: true },
+        { id: 'i-karla', nombre: 'Karla', cargo: 'Secretaria · compras', rol: 'compras', activo: true, etiquetas: 'no', con_codigo: false },
+        { id: 'i-alfred', nombre: 'Alfred', cargo: 'Encargado de etiquetas', rol: 'almacen', activo: true, etiquetas: 'editar', con_codigo: true },
+      ]
+      const p = db.inv.find((x) => x.id === d.id)
+      if (d.accion === 'lista') return { ok: true, personas: copia(db.inv) }
+      if (d.accion === 'sugerir') return { ok: true, codigo: String(Math.floor(200000 + Math.random() * 700000)) }
+      if (d.accion === 'crear') db.inv.push({ id: uid(), nombre: d.nombre, cargo: d.cargo, rol: d.rol, activo: true, etiquetas: d.etiquetas, con_codigo: true })
+      if (d.accion === 'guardar') Object.assign(p, { nombre: d.nombre, cargo: d.cargo, rol: d.rol, etiquetas: d.etiquetas, activo: d.activo })
+      if (d.accion === 'codigo') p.con_codigo = true
+      if (d.accion === 'quitar-codigo') p.con_codigo = false
+      return { ok: true }
+    },
     async cargarEtiquetas() {
       return { ok: true, cargadas: 0, productos: 0 }
     },

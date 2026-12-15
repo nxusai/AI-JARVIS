@@ -583,6 +583,10 @@ export function crearSupabase({ url, anon }, { verComo = null } = {}) {
       if (!filas.length) throw new Error('Alguien más cambió esta empresa hace un momento. Toca ↻ Actualizar y vuelve a intentarlo.')
       return filas[0]
     },
+    // Las personas del Inventario Mi Semago (solo admin): lista, alta, código, permisos.
+    async inventarioPersonas(cuerpo) {
+      return funcion('inventario-personas', cuerpo)
+    },
     // Trae la copia guardada de las etiquetas (solo admin; solo las empresas que falten).
     async cargarEtiquetas() {
       return funcion('etiquetas-cargar', {})
