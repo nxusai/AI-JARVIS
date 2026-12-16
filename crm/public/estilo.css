@@ -1705,3 +1705,7 @@ kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; 
 .etq-primera { border: 2px dashed rgba(28, 25, 23, .35); }
 .etq-primera b { color: #0a6cff; }
 .etq-primera .etq-dibujo { opacity: .75; }
+.etq-zebra { margin-top: 6px; }
+.etq-zebra-botones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.etq-zebra p { margin: 8px 0 0; max-width: 720px; }
+#ei-windows { width: 100%; margin-top: 8px; }

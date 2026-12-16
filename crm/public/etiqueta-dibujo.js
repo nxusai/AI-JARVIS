@@ -15,17 +15,20 @@ function gs1(gtin14, sell, lot) {
   const digits = '01' + gtin14 + '16' + sell + '10'
   const vals = [105, 102]
   for (let i = 0; i < digits.length; i += 2) vals.push(+digits.substr(i, 2))
+  let zpl = '>;>8' + digits
   if (/^\d+$/.test(lot) && lot.length % 2 === 0) {
     for (let i = 0; i < lot.length; i += 2) vals.push(+lot.substr(i, 2))
+    zpl += lot
   } else {
     vals.push(100)
     for (const ch of lot) vals.push(ch.charCodeAt(0) - 32)
+    zpl += '>6' + lot
   }
   let sum = vals[0]
   for (let i = 1; i < vals.length; i++) sum += i * vals[i]
   vals.push(sum % 103)
   const widths = (vals.map((v) => PAT[v]).join('') + '2331112').split('').map(Number)
-  return { widths }
+  return { widths, zpl }
 }
 
 // ── fechas y lote ──
@@ -263,6 +266,59 @@ export function svgEtiqueta(c, p, { fecha, opciones, campos } = {}) {
   const choice = c.tipo === 'traza' ? null : (c.logos || {})[o.logo]
   if (choice?.png) choice.at.forEach((a, i) => choice.png[i] && out.push(`<image x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}" href="${choice.png[i]}"/>`))
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 812 812" shape-rendering="crispEdges" font-family="Arial, Helvetica, sans-serif" font-weight="bold" dominant-baseline="text-before-edge"><rect width="812" height="812" fill="#fff"/><g fill="#000">${out.join('')}</g></svg>`
+}
+
+const camposDe = (p, fecha, campos) => (campos?.lot && /^\d{4}-\d{2}-\d{2}$/.test(campos.sell || '') ? { lot: campos.lot, sell6: yymmdd(campos.sell), sellMDY: mdy(campos.sell), sell: campos.sell } : camposPara(p, fecha))
+const limpioZpl = (s) => String(s ?? '').replace(/[\^~]/g, ' ')
+const gfaHechos = new Map()
+/** El gráfico del logo para la Zebra: el guardado, o hecho aquí del PNG (la copia guardada no lo trae). */
+async function gfaDe(choice, i) {
+  const listo = choice.gfa?.[203]?.[i] ?? choice.gfa?.['203']?.[i]
+  if (listo?.hex) return listo
+  const src = choice.png?.[i]
+  if (!src) return null
+  if (!gfaHechos.has(src)) {
+    const im = new Image()
+    im.src = src
+    await im.decode()
+    gfaHechos.set(src, gfa(im, choice.at[i].w, choice.at[i].h))
+  }
+  return gfaHechos.get(src)
+}
+
+/**
+ * La etiqueta en el idioma de la Zebra (ZPL, 203 dpi, 4×4): lo mismo que manda
+ * el programa de la Zebra de la oficina. Sale nítida y con el tamaño exacto.
+ */
+export async function zplEtiqueta(c, p, { fecha, opciones, campos, copias = 1 } = {}) {
+  if (!sePuedeDibujar(c, p)) return null
+  const f = camposDe(p, fecha, campos)
+  const o = opciones ?? opcionesDe(c)
+  const L = layout(c, p, f, o)
+  const out = ['^XA', '^CI28', '^PW812', '^LL812', '^LH0,0']
+  if (L.bc) {
+    const bw = L.bc.widths.reduce((a, b) => a + b, 0) * 3
+    out.push(`^FO${Math.round((812 - bw) / 2)},24^BY3,3,170^BCN,170,N,N,N,N^FD${L.bc.zpl}^FS`)
+  }
+  for (const it of L.items) {
+    if (it.t === 'fill') out.push(`^FO${it.x},${it.y}^GB${it.w},${it.h},${it.h}^FS`)
+    else if (it.t === 'box') out.push(`^FO${it.x},${it.y}^GB${it.w},${it.h},${Math.max(1, it.th)}^FS`)
+    else
+      for (const row of rowsOf(it)) {
+        // La letra 0 de la Zebra es más angosta que Arial: misma altura, y un ancho que la deja dentro de su caja.
+        const hh = Math.round((row.size / 0.86) * 0.92)
+        const ww = Math.max(10, Math.min(hh, Math.floor(it.w / (0.62 * Math.max(1, row.s.length)))))
+        out.push(`^FO${Math.round(it.x)},${Math.round(row.y)}^A0N,${hh},${ww}^FB${Math.round(it.w)},1,0,${it.align || 'C'},0${it.rev ? '^FR' : ''}^FD${limpioZpl(row.s)}^FS`)
+      }
+  }
+  const choice = c.tipo === 'traza' ? null : (c.logos || {})[o.logo]
+  if (choice?.at)
+    for (let i = 0; i < choice.at.length; i++) {
+      const g = await gfaDe(choice, i).catch(() => null)
+      if (g) out.push(`^FO${choice.at[i].x},${choice.at[i].y}^GFA,${g.total},${g.total},${g.bpr},${g.hex}^FS`)
+    }
+  out.push(`^PQ${Math.max(1, Math.round(copias))}`, '^XZ')
+  return out.join('\n')
 }
 
 // ── revisar antes de guardar (las mismas reglas que Ana Sofi: cleanProduct / cleanTraza) ──

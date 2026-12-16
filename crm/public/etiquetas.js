@@ -11,10 +11,11 @@
 //
 // La usa la página principal (app.js) y la página del grupo (/etiquetas/).
 
-import { camposPara, hacerLogo, hoyEste, idDeNombre, limpiarProducto, opcionesDe, opcionLogo, ordenar, repetidos, sePuedeDibujar, siguienteCodigo, svgEtiqueta } from './etiqueta-dibujo.js'
+import { camposPara, hacerLogo, hoyEste, idDeNombre, limpiarProducto, opcionesDe, opcionLogo, ordenar, repetidos, sePuedeDibujar, siguienteCodigo, svgEtiqueta, zplEtiqueta } from './etiqueta-dibujo.js'
+import * as Zebra from './zebra.js'
 
 let c // herramientas de quien la usa
-const E = { sets: [], cargado: false, error: '', busca: '', tipo: '', fecha: '', reloj: null, ultima: 0, cerebro: null }
+const E = { sets: [], cargado: false, error: '', busca: '', tipo: '', fecha: '', reloj: null, ultima: 0, cerebro: null, zebra: { estado: '', texto: '' } }
 
 export function montar(herramientas) {
   c = herramientas
@@ -105,6 +106,57 @@ function filtrados() {
     .filter((s) => s.productos.length || !palabras.length || s.empresaCoincide)
 }
 
+// ── la Zebra de esta computadora (programa Zebra Browser Print) ──
+const RECUERDA_ZEBRA = 'etq-zebra'
+const recuerdo = (v) => {
+  try {
+    if (v === undefined) return localStorage.getItem(RECUERDA_ZEBRA) === '1'
+    if (v) localStorage.setItem(RECUERDA_ZEBRA, '1')
+    else localStorage.removeItem(RECUERDA_ZEBRA)
+  } catch {
+    /* sin memoria en este navegador: se conecta a mano */
+  }
+  return false
+}
+function barraZebra() {
+  const z = Zebra.conectada()
+  const e = E.zebra
+  const pastilla = z
+    ? `<span class="etq-impresora si">🟢 Zebra conectada: ${h(z.modelo || z.nombre)} · toca una etiqueta y sale directo</span>`
+    : e.estado === 'buscando'
+      ? '<span class="etq-impresora">Buscando la Zebra…</span>'
+      : e.estado === 'falta'
+        ? '<span class="etq-impresora no">🔴 Zebra sin conectar</span>'
+        : '<span class="etq-impresora si">🖨️ Toca una etiqueta para imprimirla desde esta computadora (la que tiene la Zebra)</span>'
+  return `<div class="etq-zebra">${pastilla}
+    <div class="etq-zebra-botones">
+      <button class="btn chico" data-etq="zebra-conectar" data-ocupado="Buscando…">🔌 ${z ? 'Volver a conectar' : 'Conectar Zebra'}</button>
+      ${z ? '<button class="btn chico" data-etq="zebra-prueba" data-ocupado="Mandando…">🧪 Imprimir prueba</button><button class="btn chico" data-etq="zebra-calibrar" data-ocupado="Calibrando…">📏 Calibrar</button>' : ''}
+    </div>
+    ${e.texto ? `<p class="${e.estado === 'falta' ? 'error' : 'ayuda etq-ok'}">${h(e.texto)}${e.estado === 'falta' && e.falta === 'programa' ? ` <a href="${Zebra.DESCARGA}" target="_blank" rel="noopener">Descargar Zebra Browser Print ↗</a>. Mientras tanto se puede imprimir con la ventana de Windows.` : ''}</p>` : ''}
+  </div>`
+}
+async function conectarZebra(callado = false) {
+  E.zebra = { estado: 'buscando', texto: '' }
+  if (!callado) repintar()
+  const r = await Zebra.conectar()
+  if (r.ok) {
+    recuerdo(true)
+    await Zebra.modelo()
+    E.zebra = { estado: 'ok', texto: callado ? '' : 'Lista. Toca “Imprimir prueba” para ver que salga bien.' }
+  } else E.zebra = callado ? { estado: '', texto: '' } : { estado: 'falta', falta: r.falta, texto: r.texto }
+  repintar()
+  return r
+}
+async function botonZebra(cual) {
+  if (cual === 'zebra-conectar') return conectarZebra()
+  const r = cual === 'zebra-prueba' ? await Zebra.prueba() : await Zebra.calibrar()
+  E.zebra = r.ok
+    ? { estado: 'ok', texto: cual === 'zebra-prueba' ? 'Mandé la etiqueta de prueba: si el marco sale completo y centrado, está bien. Si sale corrida, toca Calibrar.' : 'Calibrando: la Zebra saca una o dos etiquetas en blanco y se ajusta sola. Luego toca Imprimir prueba.' }
+    : { estado: 'falta', falta: r.falta, texto: r.texto }
+  repintar()
+}
+
 export function vista() {
   if (!E.cargado) {
     cargar()
@@ -112,6 +164,10 @@ export function vista() {
     return '<div id="etq"><div class="cargando">Cargando las etiquetas…</div></div>'
   }
   vigilar()
+  if (!E.zebraIntento && puedoImprimir() && recuerdo()) {
+    E.zebraIntento = true
+    conectarZebra(true)
+  }
   const lista = filtrados()
   const n = lista.reduce((a, s) => a + s.productos.length, 0)
   const botones = [
@@ -124,7 +180,7 @@ export function vista() {
   return `<div id="etq">
     <div class="fiesta-cabeza etq-cabeza">
       <div><h2>🏷️ Etiquetas Zebra</h2><p class="ayuda">${E.sets.length} empresas · ${total()} etiquetas, como salen en la impresora (4×4).<span class="solo-ancho"> Se actualiza sola cuando Ana Sofi o alguien agrega o cambia una.</span>${E.ultima ? ` Revisado ${haceCuanto(new Date(E.ultima).toISOString())}.` : ''}</p>
-        ${puedoImprimir() ? `<span class="etq-impresora si">🖨️ Toca una etiqueta para imprimirla desde esta computadora (la que tiene la Zebra)</span>` : ''}</div>
+        ${puedoImprimir() ? barraZebra() : ''}</div>
       <div class="fiesta-botones">${botones}</div>
     </div>
     ${E.avisoCarga ? `<p class="error">${h(E.avisoCarga)}</p>` : ''}
@@ -248,9 +304,10 @@ function formImprimir(s, p) {
       ${logos.length > 1 ? `<label>Logo<select id="ei-logo">${logos.map(([k, n]) => `<option value="${h(k)}" ${k === elegido ? 'selected' : ''}>${h(n)}</option>`).join('')}</select></label>` : ''}
     </div>
     <button class="btn principal grande" data-ocupado="Preparando…">🖨️ Imprimir</button>
+    <button class="btn chico" id="ei-windows" data-ocupado="Preparando…">Imprimir con la ventana de Windows</button>
     ${lista ? '<button class="btn chico" id="ei-oficina" data-ocupado="Mandando…">Mandarla a la Zebra de la oficina (si no estás en esa computadora)</button>' : ''}
     <p class="ayuda">El lote y el sell by salen solos de la fecha de producción (${h(String(p.days))} días de vida). Si hoy son otros, cámbialos aquí: el código de barras se hace con lo que pongas.</p>
-    <p class="ayuda" id="ei-estado">Se abre la ventana de imprimir de esta computadora: elige la <b>Zebra</b> (la primera vez) y toca Imprimir. Sale una etiqueta 4×4 por cada una que pidas.</p>
+    <p class="ayuda" id="ei-estado">${Zebra.conectada() ? 'Sale directo en la <b>Zebra</b>, sin ventanas.' : 'Si la Zebra está conectada (botón <b>Conectar Zebra</b> arriba) sale directo. Si no, se abre la ventana de imprimir de esta computadora: elige la <b>Zebra</b> y toca Imprimir.'} Sale una etiqueta 4×4 por cada una que pidas.</p>
   </form>`
 }
 
@@ -262,7 +319,7 @@ const MAX_AQUI = 300
  * hoja de 4×4 pulgadas por etiqueta (igual que el programa de la Zebra cuando
  * imprime "con Windows"). No necesita al Mac mini de la oficina.
  */
-export function imprimirAqui({ set_id, code, cantidad, fecha, logo = '', lote = '', sell = '' }) {
+export function imprimirAqui({ set_id, code, cantidad, fecha, logo = '', lote = '', sell = '' }, directo = false) {
   if (!puedoImprimir()) return { ok: false, texto: 'Esta persona no puede imprimir etiquetas desde el Centro de trabajo.' }
   const s = setDe(set_id)
   const p = s?.datos.productos.find((x) => x.code === code)
@@ -274,8 +331,11 @@ export function imprimirAqui({ set_id, code, cantidad, fecha, logo = '', lote = 
   const lot = String(lote).trim().toUpperCase()
   if (lot && !/^[\x20-\x7E]{1,20}$/.test(lot)) return { ok: false, texto: 'El lote solo lleva letras sin acento, números y guiones (hasta 20).' }
   if (sell && !/^\d{4}-\d{2}-\d{2}$/.test(sell)) return { ok: false, texto: 'La fecha de sell by no se ve bien.' }
-  const svg = svgEtiqueta(s.datos, p, { fecha: f, opciones: s.tipo === 'gs1' && logo ? { ...opciones, logo } : opciones, campos: lot && sell ? { lot, sell } : undefined })
+  const como = { fecha: f, opciones: s.tipo === 'gs1' && logo ? { ...opciones, logo } : opciones, campos: lot && sell ? { lot, sell } : undefined }
+  const svg = svgEtiqueta(s.datos, p, como)
   if (!svg) return { ok: false, texto: 'A esta etiqueta le falta su UPC de 12 números: complétalo en ✏️ Cambiar y vuelve a intentar.' }
+  const nombre = `${n} × ${[p.brand, p.name1].filter(Boolean).join(' ')} (${s.nombre})`
+  if (directo) return { ok: true, zpl: () => zplEtiqueta(s.datos, p, { ...como, copias: n }), nombre }
   document.getElementById('etq-hojas')?.remove()
   const area = document.createElement('div')
   area.id = 'etq-hojas'
@@ -323,6 +383,24 @@ export async function imprimir({ set_id, code, cantidad, fecha, logo = '' }, por
   return { ok: false, texto: `Mandé ${nombre}, pero el Mac mini todavía no lo toma. Si en un minuto no sale, avísale a Ana Sofi.` }
 }
 
+/**
+ * Directo a la Zebra con su programa (sin ventana). Si esta computadora no
+ * tiene el programa, cae a la ventana de imprimir de Windows, como antes.
+ */
+async function imprimirDirecto(pedido) {
+  const listo = imprimirAqui(pedido, true)
+  if (!listo.ok) return listo
+  if (!Zebra.conectada() && !recuerdo()) return imprimirAqui(pedido)
+  const r = await Zebra.mandar(await listo.zpl())
+  if (r.ok) {
+    recuerdo(true)
+    if (E.zebra.estado !== 'ok') E.zebra = { estado: 'ok', texto: '' }
+    return { ok: true, texto: `Listo: ${listo.nombre} va directo a la Zebra.` }
+  }
+  if (r.falta === 'programa') return imprimirAqui(pedido)
+  return { ok: false, texto: `${r.texto} O usa “Imprimir con la ventana de Windows”.` }
+}
+
 async function alImprimir(e) {
   const f = e.target.closest('#etq-imprimir')
   if (!f) return
@@ -332,7 +410,7 @@ async function alImprimir(e) {
   await c.ocupado(boton, async () => {
     try {
       const pedido = { set_id: f.dataset.set, code: f.dataset.code, cantidad: Number(document.getElementById('ei-cantidad').value), fecha: document.getElementById('ei-fecha').value, logo: document.getElementById('ei-logo')?.value ?? '', lote: document.getElementById('ei-lote')?.value ?? '', sell: document.getElementById('ei-sell')?.value ?? '' }
-      const r = e.submitter?.id === 'ei-oficina' ? await imprimir(pedido) : imprimirAqui(pedido)
+      const r = e.submitter?.id === 'ei-oficina' ? await imprimir(pedido) : e.submitter?.id === 'ei-windows' ? imprimirAqui(pedido) : await imprimirDirecto(pedido)
       if (estado) {
         estado.textContent = r.texto
         estado.className = r.ok ? 'ayuda etq-ok' : 'error'
@@ -769,6 +847,7 @@ async function alClic(e) {
     if (d.etqEditar) return formProducto(d.etqEditar, d.etqCode)
     if (d.etqQuitar) return quitar(d.etqQuitar, d.etqCode)
     if (d.etq === 'recargar') return c.ocupado(b, () => cargar())
+    if (d.etq?.startsWith('zebra-')) return c.ocupado(b, () => botonZebra(d.etq))
     if (d.etq === 'nueva-empresa') return formEmpresa()
     if (d.etq === 'cargar-copia')
       return c.ocupado(b, async () => {
