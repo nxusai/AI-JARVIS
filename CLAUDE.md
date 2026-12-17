@@ -52,6 +52,7 @@ Para revisar el cerebro: `cd ~/Desktop/nexy && node scripts/cerebro.mjs estado` 
 - `docs/etiquetas-en-el-crm.md`: las etiquetas Zebra (dónde viven, cómo se guardan) y el plan para verlas todas juntas en el Centro de trabajo.
 - `docs/crm-para-ads-mi-semago.md`: todo lo del CRM que toca los anuncios de Mi Semago (lead → ManyChat → CRM → Ana Sofi, "De qué anuncio", dónde está cada pieza del área de leads).
 - `docs/estado-ads-nxus.md`: anuncios de NXUS. Antes de proponer anuncios leer también `docs/aprendizajes-anuncios.md`, `docs/estrategia-ads-nxus-v3.md` y `docs/lecciones-anuncios-mensajes.md`, e investigar si Meta cambió reglas o algoritmo.
+- `docs/estado-ads-abuelito.md`, `docs/aprendizajes-anuncios-abuelito.md` y `docs/receta-el-abuelito.md`: creaciones y anuncios de El Abuelito (marca, influencers, cómo hacemos anuncios y su memoria). Leerlos completos antes de crear o anunciar algo de El Abuelito, y anotar en la memoria, con fecha y fuente, todo lo nuevo.
 - `docs/aprendizajes-anuncios-aurelius.md`: memoria de los anuncios de Aurelius (restaurante). Leerla completa antes de proponer o montar cualquier anuncio de Aurelius, y anotar ahí, con fecha y fuente, todo lo nuevo que se aprenda.
 - `docs/estado-contenido-nxus.md`: contenido orgánico de NXUS (videos, imágenes, mandarlos por Telegram).
 - `docs/receta-edicion.md` y `docs/habilidad-editor-video.md`: edición de video.
