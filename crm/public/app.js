@@ -724,7 +724,7 @@ const ACCESOS = [
   { k: 'webs', marca: 'mi-semago', ico: '🌐', titulo: 'Website Mi Semago', enlace: 'web_semago' },
   { k: 'contenido', o: 'vendedoras', marca: '', ico: '📣', titulo: 'Contenido para vender', sub: 'El material de las vendedoras y quién lo usa', vista: 'contenido' },
 ]
-const NOMBRE_ACCESO = { etiquetas_editar: 'Etiquetas Zebra: agregar y cambiar', mesas: 'Fiesta: acomodar las mesas (mover gente, nombrar mesas)', fiesta_editar: 'Fiesta: corregir invitados (nombre, teléfono y empresa)', fiesta_agregar: 'Fiesta: agregar invitados y empresas', abuelito_go: 'Abuelito GO', inv_abuelito: 'Inventario El Abuelito', inv_semago: 'Inventario Mi Semago', etiquetas: 'Etiquetas Zebra (ver)', mapa: 'Mapa', webs: 'Websites', contenido: 'Contenido para vender (subir y ver)', vendedoras: 'Vendedoras: ranking e historial' }
+const NOMBRE_ACCESO = { etiquetas_editar: 'Etiquetas Zebra: agregar y cambiar', upc_admin: 'UPCs Generator: poner la numeración, corregir y anular UPC', mesas: 'Fiesta: acomodar las mesas (mover gente, nombrar mesas)', fiesta_editar: 'Fiesta: corregir invitados (nombre, teléfono y empresa)', fiesta_agregar: 'Fiesta: agregar invitados y empresas', abuelito_go: 'Abuelito GO', inv_abuelito: 'Inventario El Abuelito', inv_semago: 'Inventario Mi Semago', etiquetas: 'Etiquetas Zebra (ver)', mapa: 'Mapa', webs: 'Websites', contenido: 'Contenido para vender (subir y ver)', vendedoras: 'Vendedoras: ranking e historial' }
 const NOMBRE_ENLACE = { abuelito_go: 'Abuelito GO', inv_semago: 'Inventario Mi Semago', etiquetas: 'Etiquetas Zebra (link de la carpeta o del programa)', web_semago: 'Website Mi Semago', web_abuelito: 'Website El Abuelito' }
 const hostDe = (u) => {
   try {
@@ -3763,6 +3763,8 @@ export async function iniciar(datos, { muestra = false, verComo = false } = {}) 
     // Imprimir: quien ve las etiquetas (no al "ver como" otra persona).
     puedoImprimir: () => !VER_COMO && !S.verComoMuestra && veoEtiquetas(),
     veoEtiquetas,
+    // Corregir o anular un UPC y poner la numeración: el administrador y quien tenga ese acceso (Senen). Nunca el encargado de etiquetas.
+    administraUpc: () => !VER_COMO && !S.verComoMuestra && (esAdmin() || (tengo('upc_admin') && !esEtiquetero())),
     linkPrograma: () => S.enlaces?.etiquetas || '',
     // El encargado de etiquetas llena e imprime; las empresas nuevas las crea la oficina.
     soloEtiquetas: () => esEtiquetero(),

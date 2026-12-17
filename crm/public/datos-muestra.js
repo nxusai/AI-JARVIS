@@ -63,7 +63,7 @@ const VENDEDORAS = [
 ]
 // Accesos de ejemplo (Usuarios → Accesos).
 const ACCESOS = {
-  'u-senen': ['abuelito_go', 'inv_abuelito', 'inv_semago', 'etiquetas', 'mapa', 'webs', 'contenido', 'vendedoras', 'mesas', 'fiesta_editar', 'fiesta_agregar', 'etiquetas_editar'],
+  'u-senen': ['abuelito_go', 'inv_abuelito', 'inv_semago', 'etiquetas', 'mapa', 'webs', 'contenido', 'vendedoras', 'mesas', 'fiesta_editar', 'fiesta_agregar', 'etiquetas_editar', 'upc_admin'],
   'u-marisol': ['mesas', 'fiesta_editar', 'etiquetas'],
   'u-gerardo': ['abuelito_go', 'mapa', 'webs'],
   'u-equipo1': ['contenido', 'mapa'],
@@ -1186,6 +1186,51 @@ export function crearMuestra() {
       if (d.accion === 'codigo') p.con_codigo = true
       if (d.accion === 'quitar-codigo') p.con_codigo = false
       return { ok: true }
+    },
+    // 🔢 UPCs Generator (muestra): lo mismo que hace la base de verdad.
+    async upcs() {
+      if (!perfil() || !(admin() || tengo('etiquetas') || tengo('etiquetas_editar'))) return { upcs: [], empresas: [] }
+      await this.etiquetas()
+      db.upcs ??= []
+      db.upcEmpresas ??= [{ set_id: 'mi-semago', prefijo: '000000', siguiente: 103, paso: 1, interno: false }]
+      for (const s of db.etiquetas) if (s.tipo === 'gs1' && !s.borrado) for (const p of s.datos.productos) if (/^\d{12}$/.test(p.upc || '') && !db.upcs.some((u) => u.upc === p.upc)) db.upcs.push({ upc: p.upc, set_id: s.id, nombre: [p.brand, p.name1, p.name2, p.pack].filter(Boolean).join(' ').toUpperCase(), code: p.code, origen: 'etiqueta', anulado: false, quien: s.quien || 'Etiquetas', creado: s.actualizado, cambiado: null, cambio_quien: '' })
+      return copia({ upcs: [...db.upcs].sort((a, b) => a.upc.localeCompare(b.upc)), empresas: db.upcEmpresas })
+    },
+    async generarUpc(set_id, nombre, code = '') {
+      await espera(250)
+      if (!(admin() || tengo('etiquetas_editar'))) no('No tienes permiso para generar UPC')
+      const n = String(nombre || '').replace(/\s+/g, ' ').trim().toUpperCase()
+      if (n.length < 2) no('Escribe primero el nombre del producto')
+      await this.upcs()
+      const e = db.upcEmpresas.find((x) => x.set_id === set_id)
+      if (!e) no('Esta empresa todavía no tiene su numeración de UPC. Pídele a la oficina que la ponga en UPCs Generator.')
+      const enUso = new Set(db.etiquetas.flatMap((s) => (s.borrado ? [] : s.datos.productos.map((p) => p.upc))))
+      const libre = db.upcs.find((u) => u.set_id === set_id && u.origen === 'generado' && !u.anulado && u.nombre === n && !enUso.has(u.upc))
+      if (libre) return copia(libre)
+      const digito = (d) => String((10 - ([...d].reduce((a, ch, i) => a + Number(ch) * (i % 2 ? 1 : 3), 0) % 10)) % 10)
+      let upc
+      do {
+        const cuerpo = e.prefijo + String(e.siguiente).padStart(11 - e.prefijo.length, '0')
+        if (cuerpo.length > 11) no('Se acabaron los números de ese prefijo. Avísale a la oficina.')
+        upc = cuerpo + digito(cuerpo)
+        e.siguiente += e.paso
+      } while (db.upcs.some((u) => u.upc === upc))
+      const fila = { upc, set_id, nombre: n, code: String(code || '').toUpperCase(), origen: 'generado', anulado: false, quien: perfil().nombre, creado: ahora(), cambiado: null, cambio_quien: '' }
+      db.upcs.push(fila)
+      return copia(fila)
+    },
+    async guardarUpcEmpresa(set_id, { prefijo, siguiente, paso, interno }) {
+      await espera(200)
+      if (!(admin() || tengo('upc_admin'))) no('No tienes permiso para hacer eso')
+      await this.upcs()
+      const e = db.upcEmpresas.find((x) => x.set_id === set_id)
+      if (e) Object.assign(e, { prefijo, siguiente, paso, interno: Boolean(interno) })
+      else db.upcEmpresas.push({ set_id, prefijo, siguiente, paso, interno: Boolean(interno) })
+    },
+    async cambiarUpc(upc, cambios) {
+      await espera(200)
+      if (!(admin() || tengo('upc_admin'))) no('No tienes permiso para cambiar un UPC')
+      Object.assign(db.upcs.find((u) => u.upc === upc), cambios, { cambiado: ahora(), cambio_quien: perfil().nombre })
     },
     async cargarEtiquetas() {
       return { ok: true, cargadas: 0, productos: 0 }

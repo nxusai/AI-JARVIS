@@ -13,9 +13,10 @@
 
 import { camposPara, hacerLogo, hoyEste, idDeNombre, limpiarProducto, opcionesDe, opcionLogo, ordenar, repetidos, sePuedeDibujar, siguienteCodigo, svgEtiqueta, zplEtiqueta } from './etiqueta-dibujo.js'
 import * as Zebra from './zebra.js'
+import * as Upcs from './upcs.js'
 
 let c // herramientas de quien la usa
-const E = { sets: [], cargado: false, error: '', busca: '', tipo: '', fecha: '', reloj: null, ultima: 0, cerebro: null, zebra: { estado: '', texto: '' } }
+const E = { sets: [], cargado: false, error: '', busca: '', tipo: '', fecha: '', reloj: null, ultima: 0, cerebro: null, zebra: { estado: '', texto: '' }, modo: '' }
 
 export function montar(herramientas) {
   c = herramientas
@@ -23,10 +24,13 @@ export function montar(herramientas) {
   document.addEventListener('input', alEscribir)
   document.addEventListener('change', alCambiar)
   document.addEventListener('submit', alImprimir)
+  if (c.D) Upcs.montar(c, repintar)
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && enPantalla() && cargar(true))
 }
 
 const h = (s) => c.h(s)
+// La página del grupo (solo ver, sin cuenta) no trae los UPC.
+const hayUpcs = () => Boolean(c.D && c.veoEtiquetas?.() && c.administraUpc)
 const enPantalla = () => Boolean(document.getElementById('etq'))
 const puedoEditar = () => Boolean(c.puedoEditar?.())
 const puedoImprimir = () => Boolean(c.puedoImprimir?.())
@@ -190,8 +194,11 @@ export function vista() {
         ? `<div class="vacio-msg"><b>Todavía no hay etiquetas aquí</b>${c.esAdmin?.() ? 'Toca “📥 Cargar las etiquetas guardadas” para traer las 30 empresas, o “+ Nueva empresa” para empezar una.' : 'La oficina las está cargando. Vuelve en un momento y toca ↻ Actualizar.'}</div>`
         : ''
     }
+    ${hayUpcs() && E.sets.length ? `<div class="segmento etq-modos"><button class="${E.modo === '' ? 'on' : ''}" data-etq-modo="">🏷️ Etiquetas</button><button class="${E.modo === 'upcs' ? 'on' : ''}" data-etq-modo="upcs">🔢 UPCs Generator</button></div>` : ''}
     ${
-      E.sets.length
+      E.modo === 'upcs' && hayUpcs() && E.sets.length
+        ? Upcs.vista(E.sets)
+        : E.sets.length
         ? `<div class="etq-barra">
       <input type="search" class="crece" data-etq-busca value="${h(E.busca)}" placeholder="Buscar: producto, código, UPC o empresa" aria-label="Buscar etiqueta">
       <div class="segmento">${[['', 'Todas'], ['gs1', 'Código de barras'], ['traza', 'Trazabilidad']].map(([k, t]) => `<button class="${E.tipo === k ? 'on' : ''}" data-etq-tipo="${k}">${t}</button>`).join('')}</div>
@@ -503,7 +510,8 @@ function formProducto(id, code = null) {
                <div class="dos">
                  ${campo('upc', 'UPC (12 dígitos, o 11 y el último sale solo)', p.upc, 'required inputmode="numeric" maxlength="14" placeholder="815944009916"')}
                  ${campo('days', 'Días de vida (sell by)', p.days, 'type="number" min="1" max="365" required inputmode="numeric"')}
-               </div>`
+               </div>
+               ${hayUpcs() && !viejo?.upc ? '<div class="upc-generar"><button type="button" class="btn chico" id="ep-generar" data-ocupado="Generando…">🔢 Generar UPC</button><span class="ayuda" id="ep-generar-nota">Si el producto todavía no tiene UPC, genera el que sigue de esta empresa: queda guardado en UPCs Generator.</span></div>' : ''}`
         }
         ${campo('code', 'Código (ITEM)', p.code, `required maxlength="20" autocapitalize="characters" ${viejo ? 'readonly title="El código no se cambia: si es otro producto, agrégalo nuevo"' : ''}`)}
         <p class="error" id="ep-error" hidden></p>
@@ -542,6 +550,26 @@ function formProducto(id, code = null) {
     return rep ? null : r.producto
   }
   vistaPrevia()
+  document.getElementById('ep-generar')?.addEventListener('click', async (e) => {
+    const v = leer()
+    const nota = document.getElementById('ep-generar-nota')
+    const decir = (t, mal = false) => {
+      nota.textContent = t
+      nota.className = mal ? 'error' : 'ayuda etq-ok'
+    }
+    if (String(v.name1 || '').trim().length < 2) return decir('Escribe primero el nombre del producto: el UPC queda guardado con ese nombre.', true)
+    if (/^\d{11,12}$/.test(String(v.upc || '').trim()) && !confirm('Ya hay un UPC escrito. ¿Cambiarlo por uno generado?')) return
+    await c.ocupado(e.currentTarget, async () => {
+      try {
+        const upc = await Upcs.generar(s.id, [v.brand, v.name1, v.name2, v.pack].filter(Boolean).join(' '), v.code)
+        document.getElementById('ep-upc').value = upc
+        decir(`Generado y guardado para ${s.nombre}: ${Upcs.bonito(upc)}`)
+        vistaPrevia()
+      } catch (err) {
+        decir(err.message || String(err), true)
+      }
+    })
+  })
   document.getElementById('etq-form').addEventListener('input', vistaPrevia)
   document.getElementById('etq-form').addEventListener('submit', async (e) => {
     e.preventDefault()
@@ -828,7 +856,7 @@ async function linkGrupo() {
 // -- eventos ------------------------------------------------------------------------
 
 async function alClic(e) {
-  const b = e.target.closest('[data-etq], [data-etq-tipo], [data-etq-ver], [data-etq-logo], [data-etq-agregar], [data-etq-editar], [data-etq-quitar], [data-etq-ir]')
+  const b = e.target.closest('[data-etq], [data-etq-modo], [data-etq-tipo], [data-etq-ver], [data-etq-logo], [data-etq-agregar], [data-etq-editar], [data-etq-quitar], [data-etq-ir]')
   if (!b || !c) return
   const d = b.dataset
   try {
@@ -836,6 +864,10 @@ async function alClic(e) {
       e.preventDefault()
       document.getElementById(`etq-${d.etqIr}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
       return
+    }
+    if (d.etqModo !== undefined) {
+      E.modo = d.etqModo
+      return repintar()
     }
     if (d.etqTipo !== undefined) {
       E.tipo = d.etqTipo

@@ -1709,3 +1709,19 @@ kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; 
 .etq-zebra-botones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .etq-zebra p { margin: 8px 0 0; max-width: 720px; }
 #ei-windows { width: 100%; margin-top: 8px; }
+/* 🔢 UPCs Generator */
+.etq-modos { margin: 4px 0 14px; }
+.upc-generar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: -4px 0 12px; }
+.upc-generar .ayuda, .upc-generar .error { margin: 0; flex: 1 1 220px; }
+.upc-empresa { margin: 0 0 26px; }
+.upc-empresa > header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px; margin-bottom: 10px; }
+.upc-empresa h3 { margin: 0 0 4px; }
+.upc-tabla { overflow-x: auto; }
+.upc-numero { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.upc-numero b { font-size: 15.5px; letter-spacing: .02em; }
+.btn-liga { border: 0; background: none; color: var(--suave); font: 500 12px var(--display); text-decoration: underline; cursor: pointer; margin-left: 8px; padding: 0; }
+.chip.upc-uso { background: #e7f7ec; color: #1f6b3a; }
+.chip.upc-libre { background: #fff4d6; color: #7a5200; }
+.chip.upc-anulado { background: #fdecec; color: #9b1c1c; }
+.upc-fila-anulada td:nth-child(-n+3) { text-decoration: line-through; opacity: .6; }
+.upc-sin { display: flex; flex-wrap: wrap; gap: 8px; }

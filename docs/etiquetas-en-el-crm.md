@@ -129,3 +129,13 @@ Eduardo pidió que se pueda imprimir ya, con el Mac mini apagado.
 - **📥 Cargar las etiquetas guardadas** (solo admin; función `etiquetas-cargar`): mete las empresas de la copia del repo (`crm/netlify/lib/etiquetas-copia.mjs`, 30 empresas, 214 productos) que falten en `etiquetas_sets`, con `origen = 'cerebro'`. Nunca pisa una que ya esté.
 - **Cuando el Mac mini vuelva:** sus etiquetas reemplazan a las de la copia que nadie tocó; las empresas cambiadas en la página bajan al cerebro y reemplazan a las suyas (lo anterior queda en su historial): revisar el historial de las empresas tocadas.
 - El encargado de etiquetas (rol `etiquetero`) no ve "+ Nueva empresa": las empresas las crea la oficina.
+
+## UPCs Generator (17 dic 2026)
+
+- Dentro de Etiquetas Zebra hay una segunda pestaña, **🔢 UPCs Generator**: todos los UPC por empresa, con su nombre, quién lo creó y si ya está en una etiqueta.
+- En el formulario de una etiqueta de código de barras hay un botón **🔢 Generar UPC**: da el siguiente de la numeración de esa empresa y lo deja guardado.
+- Cada empresa tiene su numeración (`upc_empresas`: prefijo GS1, siguiente número, paso). Diamond Rock (815944, de 2 en 2) y Mi Semago (890237, de 1 en 1) salen de los UPC que ya tenían; **falta confirmar con el certificado de GS1 cuántos dígitos tiene de verdad cada prefijo**.
+- Un UPC nunca se borra ni se repite: se anula. Cambiar el nombre, anular o poner la numeración: el administrador y quien tenga el acceso `upc_admin` (Senen). El encargado de etiquetas solo genera.
+- Los UPC escritos a mano en una etiqueta entran solos al registro.
+- Base: `crm/supabase/bloque-2026-12-17-upcs.sql`. Página: `crm/public/upcs.js`.
+- La impresión directa a la Zebra (Zebra Browser Print) vive en `crm/public/zebra.js`.
