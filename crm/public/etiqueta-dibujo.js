@@ -73,7 +73,7 @@ export function opcionesDe(c) {
 
 // ── la acomodada ──
 function layout(c, p, f, o) {
-  const L = c.tipo === 'traza' ? layoutTraza(p, f) : layoutGs1(p, f, o)
+  const L = c.tipo === 'traza' ? layoutTraza(p, f) : layoutGs1(c, p, f, o)
   const D = c.diseno || {}
   const tam = D.tam || {}
   const txt = D.textos || {}
@@ -81,37 +81,114 @@ function layout(c, p, f, o) {
   L.items = L.items
     .filter((it) => !it.k || ver[it.k] !== false)
     .map((it) => {
-      if (it.t !== 'text') return it
+      if (it.t !== 'text' || it.auto) return it
       const m = Math.min(1.15, Math.max(0.8, Number(tam[it.k]) || 1))
       const s = it.k && typeof txt[it.k] === 'string' && txt[it.k].trim() && ['keep', 'lote_titulo', 'sell_titulo'].includes(it.k) ? txt[it.k].trim() : it.s
       return { ...it, h: Math.round(it.h * m), s }
     })
   return L
 }
-function layoutGs1(p, f, o) {
+// ── el nombre lo más grande que quepa, y la dirección junto al logo ──
+let medidor = null
+function anchoDe(s, size) {
+  medidor ??= document.createElement('canvas').getContext('2d')
+  medidor.font = `bold ${size}px Arial, Helvetica, sans-serif`
+  return medidor.measureText(s).width
+}
+/** El nombre en 1 o 2 renglones, el que deje la letra más grande dentro de su espacio. */
+function nombreGrande(name, x, y, w, H) {
+  const words = String(name || '').trim().split(/\s+/).filter(Boolean)
+  if (!words.length) return []
+  const formas = [[words.join(' ')]]
+  for (let i = 1; i < words.length; i++) formas.push([words.slice(0, i).join(' '), words.slice(i).join(' ')])
+  let mejor = null
+  for (const rows of formas) {
+    const alto = rows.length === 1 ? H : (H - 4) / 2
+    const unidad = Math.max(...rows.map((r) => anchoDe(r, 100))) / 100
+    const size = Math.min(alto * 0.86, 104, (w - 4) / unidad)
+    // Si empatan en tamaño, gana el acomodo más parejo.
+    if (!mejor || size > mejor.size + 0.5 || (size > mejor.size - 0.5 && rows.length === mejor.rows.length && unidad < mejor.unidad)) mejor = { rows, size, unidad }
+  }
+  const h = Math.max(12, Math.floor(mejor.size / 0.86))
+  const total = mejor.rows.length * h + (mejor.rows.length - 1) * 4
+  const y0 = Math.round(y + (H - total) / 2)
+  return mejor.rows.map((r, i) => ({ t: 'text', x, y: y0 + i * (h + 4), w, h, s: r, k: 'nombre', auto: true }))
+}
+/** Unas líneas de texto dentro de una caja de abajo, con la letra más grande que quepa. */
+function bloque(lineas, caja, k) {
+  const y = LOGO_ARRIBA
+  const H = LOGO_ALTO
+  for (let h = 46; h >= 16; h -= 2) {
+    const size = Math.round(h * 0.86)
+    const rows = []
+    for (const l of lineas) {
+      let cur = ''
+      for (const wd of String(l).split(/\s+/)) {
+        const t = (cur + ' ' + wd).trim()
+        if (anchoDe(t, size) <= caja.w || !cur) cur = t
+        else {
+          rows.push(cur)
+          cur = wd
+        }
+      }
+      if (cur) rows.push(cur)
+    }
+    const total = rows.length * h + (rows.length - 1) * 4
+    if (total <= H || h === 16) {
+      const y0 = Math.round(y + Math.max(0, (H - total) / 2))
+      return rows.map((r, i) => ({ t: 'text', x: caja.x, y: y0 + i * (h + 4), w: caja.w, h, s: r, k, auto: true }))
+    }
+  }
+  return []
+}
+const TEL = /\(?\d{3}\)?[\s.-]?\d{3}[\s.-]\d{4}/
+/**
+ * Las etiquetas hechas antes de que la dirección tuviera su lugar: la escribían en
+ * los renglones del nombre (y el nombre en "Marca"). Se acomodan solas: el nombre
+ * a su lugar y la dirección y el teléfono junto al logo.
+ */
+export function arreglado(p) {
+  if (!p || p.lineas || (p.dir ?? []).some(Boolean)) return p
+  const n = [p.name1, p.name2].filter(Boolean)
+  if (p.brand && TEL.test(n.join(' '))) return { ...p, name1: p.brand, name2: '', brand: '', dir: n, dir_lado: p.dir_lado || 'derecha' }
+  if (p.name1 && p.name2 && TEL.test(p.name2) && !TEL.test(p.name1)) return { ...p, name2: '', dir: [p.name2], dir_lado: p.dir_lado || 'derecha' }
+  return p
+}
+const direccionDe = (p) => (Array.isArray(p.dir) ? p.dir : []).map((x) => String(x ?? '').trim()).filter(Boolean)
+
+function layoutGs1(c, p0, f, o) {
+  const p = arreglado(p0)
   const upc = p.upc
   const gtin = '00' + upc
   const name = [p.name1, p.name2].filter(Boolean).join(' ')
-  const one = name.length <= 22
-  const bottom = o.logo !== 'none'
+  const dir = direccionDe(p)
+  const bottom = o.logo !== 'none' || dir.length > 0
   const upcText = `UPC ${upc[0]} ${upc.slice(1, 6)} ${upc.slice(6, 11)} ${upc[11]}`
   const hri = `(01) ${gtin}  (16) ${f.sell6}  (10) ${f.lot}`
+  // En medio: marca (si hay), el nombre con todo el espacio que quede, y el inglés (si lo pusieron).
+  const medio = (x, w, y0, y1, hMarca, hIngles) => {
+    const items = []
+    let a = y0
+    let b = y1
+    if (p.brand) {
+      items.push({ t: 'text', x, y: a, w, h: hMarca, s: p.brand, k: 'marca' })
+      a += hMarca + 6
+    }
+    if (String(p.english || '').trim()) {
+      b -= hIngles + 2
+      items.push({ t: 'text', x, y: b, w, h: hIngles, s: p.english, k: 'ingles' })
+      b -= 4
+    }
+    items.push(...nombreGrande(name, x, a, w, b - a))
+    return items
+  }
   if (!bottom)
     return {
       bc: gs1(gtin, f.sell6, f.lot),
       items: [
         { t: 'text', x: 16, y: 200, w: 780, h: 36, s: hri, k: 'codigo_texto' },
         { t: 'fill', x: 20, y: 244, w: 772, h: 5 },
-        ...(p.brand
-          ? [
-              { t: 'text', x: 16, y: 256, w: 780, h: 60, s: p.brand, k: 'marca' },
-              ...(one ? [{ t: 'text', x: 16, y: 328, w: 780, h: 50, s: name, k: 'nombre' }] : [{ t: 'text', x: 16, y: 322, w: 780, h: 38, s: name, lines: 2, k: 'nombre' }]),
-              { t: 'text', x: 16, y: one ? 396 : 408, w: 780, h: one ? 40 : 34, s: p.english, k: 'ingles' },
-            ]
-          : [
-              { t: 'text', x: 16, y: one ? 270 : 254, w: 780, h: one ? 66 : 58, s: name, lines: one ? 1 : 2, k: 'nombre' },
-              { t: 'text', x: 16, y: 396, w: 780, h: 40, s: p.english, k: 'ingles' },
-            ]),
+        ...medio(16, 780, 256, 444, 50, 38),
         { t: 'fill', x: 20, y: 450, w: 772, h: 62 },
         { t: 'text', x: 20, y: 459, w: 772, h: 44, s: p.pack, rev: true, k: 'presentacion' },
         { t: 'box', x: 20, y: 522, w: 380, h: 124, th: 4 },
@@ -126,21 +203,49 @@ function layoutGs1(p, f, o) {
         { t: 'text', x: 20, y: 712, w: 772, h: 42, s: 'KEEP REFRIGERATED', rev: true, k: 'keep' },
       ],
     }
+  // Abajo: sin dirección, el logo (o el texto) como siempre. Con dirección, ella en
+  // el lado que escogieron y el logo en el otro.
+  const abajo = []
+  let logos
+  const choice = (c.logos || {})[o.logo]
+  const texto = o.logo === 'texto' ? o.b.filter(Boolean) : []
+  if (!dir.length) {
+    if (o.logo === 'texto')
+      abajo.push(
+        ...[
+          { t: 'text', x: 20, y: 666, w: 772, h: 38, s: o.b[0] },
+          { t: 'text', x: 20, y: 716, w: 772, h: 30, s: o.b[1] },
+          { t: 'text', x: 20, y: 758, w: 772, h: 30, s: o.b[2] },
+        ].filter((x) => x.s),
+      )
+  } else {
+    const lado = p.dir_lado === 'izquierda' ? 'izquierda' : 'derecha'
+    const otro = lado === 'izquierda' ? 'derecha' : 'izquierda'
+    if (choice?.at?.length) {
+      abajo.push(...bloque(dir, CAJAS[lado], 'direccion'))
+      const caja = CAJAS[otro]
+      if (choice.at.length === 1) {
+        const a = choice.at[0]
+        const k = Math.min(1, caja.w / a.w, LOGO_ALTO / a.h)
+        const w = Math.max(1, Math.round(a.w * k))
+        const hh = Math.max(1, Math.round(a.h * k))
+        logos = [{ i: 0, at: { x: caja.x + Math.round((caja.w - w) / 2), y: LOGO_ARRIBA + Math.round((LOGO_ALTO - hh) / 2), w, h: hh } }]
+      } else {
+        // Logo de dos piezas: se queda la del lado contrario a la dirección.
+        const i = choice.at.findIndex((a) => (a.x + a.w / 2 < 406) === (otro === 'izquierda'))
+        logos = i < 0 ? [] : [{ i, at: choice.at[i] }]
+      }
+    } else if (texto.length) {
+      abajo.push(...bloque(dir, CAJAS[lado], 'direccion'), ...bloque(texto, CAJAS[otro]))
+    } else abajo.push(...bloque(dir, CAJAS.centro, 'direccion'))
+  }
   return {
     bc: gs1(gtin, f.sell6, f.lot),
+    logos,
     items: [
       { t: 'text', x: 16, y: 200, w: 780, h: 32, s: hri, k: 'codigo_texto' },
       { t: 'fill', x: 20, y: 240, w: 772, h: 4 },
-      ...(p.brand
-        ? [
-            { t: 'text', x: 20, y: 250, w: 772, h: 50, s: p.brand, k: 'marca' },
-            { t: 'text', x: 20, y: 304, w: 772, h: 34, s: name, lines: 2, k: 'nombre' },
-            { t: 'text', x: 20, y: 378, w: 772, h: 26, s: p.english, k: 'ingles' },
-          ]
-        : [
-            { t: 'text', x: 20, y: one ? 278 : 254, w: 772, h: 54, s: name, lines: one ? 1 : 2, k: 'nombre' },
-            { t: 'text', x: 20, y: 370, w: 772, h: 32, s: p.english, k: 'ingles' },
-          ]),
+      ...medio(20, 772, 250, 406, 40, 28),
       { t: 'fill', x: 20, y: 410, w: 772, h: 52 },
       { t: 'text', x: 20, y: 417, w: 772, h: 38, s: p.pack, rev: true, k: 'presentacion' },
       { t: 'box', x: 20, y: 470, w: 380, h: 94, th: 3 },
@@ -153,13 +258,7 @@ function layoutGs1(p, f, o) {
       { t: 'text', x: 360, y: 572, w: 432, h: 30, s: upcText, align: 'R', k: 'upc' },
       { t: 'fill', x: 20, y: 610, w: 772, h: 44, k: 'keep' },
       { t: 'text', x: 20, y: 616, w: 772, h: 32, s: 'KEEP REFRIGERATED', rev: true, k: 'keep' },
-      ...(o.logo === 'texto'
-        ? [
-            { t: 'text', x: 20, y: 666, w: 772, h: 38, s: o.b[0] },
-            { t: 'text', x: 20, y: 716, w: 772, h: 30, s: o.b[1] },
-            { t: 'text', x: 20, y: 758, w: 772, h: 30, s: o.b[2] },
-          ].filter((x) => x.s)
-        : []),
+      ...abajo,
     ],
   }
 }
@@ -203,7 +302,6 @@ function layoutTraza(p, f) {
   return { bc: null, items }
 }
 
-let medidor = null
 function rowsOf(it) {
   medidor ??= document.createElement('canvas').getContext('2d')
   const size = Math.round(it.h * 0.86)
@@ -264,7 +362,7 @@ export function svgEtiqueta(c, p, { fecha, opciones, campos } = {}) {
     else for (const r of rowsOf(it)) out.push(`<text x="${r.x.toFixed(1)}" y="${r.y.toFixed(1)}" font-size="${r.size}" textLength="${r.w.toFixed(1)}" lengthAdjust="spacingAndGlyphs"${it.rev ? ' fill="#fff"' : ''}>${esc(r.s)}</text>`)
   }
   const choice = c.tipo === 'traza' ? null : (c.logos || {})[o.logo]
-  if (choice?.png) choice.at.forEach((a, i) => choice.png[i] && out.push(`<image x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}" href="${choice.png[i]}"/>`))
+  if (choice?.png) for (const { i, at: a } of L.logos ?? choice.at.map((at, i) => ({ i, at }))) if (choice.png[i]) out.push(`<image x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}" href="${choice.png[i]}"/>`)
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 812 812" shape-rendering="crispEdges" font-family="Arial, Helvetica, sans-serif" font-weight="bold" dominant-baseline="text-before-edge"><rect width="812" height="812" fill="#fff"/><g fill="#000">${out.join('')}</g></svg>`
 }
 
@@ -272,17 +370,17 @@ const camposDe = (p, fecha, campos) => (campos?.lot && /^\d{4}-\d{2}-\d{2}$/.tes
 const limpioZpl = (s) => String(s ?? '').replace(/[\^~]/g, ' ')
 const gfaHechos = new Map()
 /** El gráfico del logo para la Zebra: el guardado, o hecho aquí del PNG (la copia guardada no lo trae). */
-async function gfaDe(choice, i, dpi) {
+async function gfaDe(choice, i, dpi, at = choice.at[i]) {
   const listo = choice.gfa?.[dpi]?.[i] ?? choice.gfa?.[String(dpi)]?.[i]
-  if (listo?.hex) return listo
+  if (listo?.hex && at.w === choice.at[i].w && at.h === choice.at[i].h) return listo
   const src = choice.png?.[i]
   if (!src) return null
-  const k = `${dpi}:${src}`
+  const k = `${dpi}:${at.w}x${at.h}:${src}`
   if (!gfaHechos.has(k)) {
     const im = new Image()
     im.src = src
     await im.decode()
-    gfaHechos.set(k, gfa(im, Math.round((choice.at[i].w * dpi) / 203), Math.round((choice.at[i].h * dpi) / 203)))
+    gfaHechos.set(k, gfa(im, Math.round((at.w * dpi) / 203), Math.round((at.h * dpi) / 203)))
   }
   return gfaHechos.get(k)
 }
@@ -319,9 +417,9 @@ export async function zplEtiqueta(c, p, { fecha, opciones, campos, copias = 1, d
   }
   const choice = c.tipo === 'traza' ? null : (c.logos || {})[o.logo]
   if (choice?.at)
-    for (let i = 0; i < choice.at.length; i++) {
-      const g = await gfaDe(choice, i, d).catch(() => null)
-      if (g) out.push(`^FO${r(choice.at[i].x)},${r(choice.at[i].y)}^GFA,${g.total},${g.total},${g.bpr},${g.hex}^FS`)
+    for (const { i, at } of L.logos ?? choice.at.map((at, i) => ({ i, at }))) {
+      const g = await gfaDe(choice, i, d, at).catch(() => null)
+      if (g) out.push(`^FO${r(at.x)},${r(at.y)}^GFA,${g.total},${g.total},${g.bpr},${g.hex}^FS`)
     }
   out.push(`^PQ${Math.max(1, Math.round(copias))}`, '^XZ')
   return out.join('\n')
@@ -365,6 +463,12 @@ export function limpiarProducto(p, tipo) {
   const name1 = t(p.name1, 60).toUpperCase()
   if (!name1) return { error: 'Falta el nombre del producto.' }
   const out = { code, brand: t(p.brand, 60).toUpperCase(), name1, name2: t(p.name2, 60).toUpperCase(), english: t(p.english, 60), pack: t(p.pack, 60).toUpperCase(), upc: upcOk, days }
+  // Dirección y teléfono (opcionales): van abajo, junto al logo, del lado que escojan.
+  const dir = (Array.isArray(p.dir) ? p.dir : []).map((l) => t(l, 50).toUpperCase()).filter(Boolean).slice(0, 3)
+  if (dir.length) {
+    out.dir = dir
+    out.dir_lado = p.dir_lado === 'izquierda' ? 'izquierda' : 'derecha'
+  }
   return { producto: out }
 }
 

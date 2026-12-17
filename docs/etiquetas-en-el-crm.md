@@ -139,3 +139,13 @@ Eduardo pidió que se pueda imprimir ya, con el Mac mini apagado.
 - Los UPC escritos a mano en una etiqueta entran solos al registro.
 - Base: `crm/supabase/bloque-2026-12-17-upcs.sql`. Página: `crm/public/upcs.js`.
 - La impresión directa a la Zebra (Zebra Browser Print) vive en `crm/public/zebra.js`.
+
+## Nombre grande y dirección junto al logo (17 dic 2026)
+
+Lo pidió el cliente al ver las primeras etiquetas impresas de Prime Meats. Solo en las etiquetas con código de barras (gs1):
+
+- El **nombre del producto** sale lo más grande que quepa, en 1 o 2 renglones (`nombreGrande` en `crm/public/etiqueta-dibujo.js`). Sin nombre en inglés, el nombre ocupa ese espacio.
+- La **dirección y el teléfono del cliente** ya no van en el nombre: cada etiqueta guarda `dir` (hasta 3 renglones) y `dir_lado` (`derecha` o `izquierda`). Salen abajo, en una mitad, y el logo en la otra. Sin dirección, el logo sigue al centro.
+- Las etiquetas hechas antes con la dirección escrita en el nombre (y el nombre en "Marca") se acomodan solas al abrir la página (`arreglado`): se reconocen porque traen un teléfono en los renglones del nombre. Quedan guardadas así la próxima vez que alguien guarde algo en esa empresa.
+- Las etiquetas sin código de barras (traza) no cambiaron.
+- El programa de la oficina (`bridge/etiquetas/plantilla.html`, el del Mac mini) sigue con el diseño anterior: falta pasarle esto cuando el Mac mini vuelva a prenderse.

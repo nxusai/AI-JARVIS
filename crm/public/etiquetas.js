@@ -11,7 +11,7 @@
 //
 // La usa la página principal (app.js) y la página del grupo (/etiquetas/).
 
-import { camposPara, hacerLogo, hoyEste, idDeNombre, limpiarProducto, opcionesDe, opcionLogo, ordenar, repetidos, sePuedeDibujar, siguienteCodigo, svgEtiqueta, zplEtiqueta } from './etiqueta-dibujo.js'
+import { arreglado, camposPara, hacerLogo, hoyEste, idDeNombre, limpiarProducto, opcionesDe, opcionLogo, ordenar, repetidos, sePuedeDibujar, siguienteCodigo, svgEtiqueta, zplEtiqueta } from './etiqueta-dibujo.js'
 import * as Zebra from './zebra.js'
 import * as Upcs from './upcs.js'
 
@@ -64,6 +64,8 @@ export async function cargar(callado = false) {
     E.cerebro = cerebro ?? null
     const antes = JSON.stringify(E.sets.map((s) => [s.id, s.version]))
     E.sets = ordenar((filas ?? []).filter((x) => !x.borrado))
+    // Las etiquetas que traían la dirección en el nombre se acomodan solas (dirección junto al logo).
+    for (const s of E.sets) if (s.tipo === 'gs1' && Array.isArray(s.datos?.productos)) s.datos.productos = s.datos.productos.map(arreglado)
     E.cargado = true
     E.error = ''
     E.ultima = Date.now()
@@ -272,7 +274,7 @@ function ver(id, code) {
   if (!p) return
   const f = camposPara(p, E.fecha || undefined)
   const filas = (s.tipo === 'gs1'
-    ? [['Código (ITEM)', p.code], ['Marca', p.brand], ['Nombre', [p.name1, p.name2].filter(Boolean).join(' ')], ['En inglés', p.english], ['Presentación', p.pack], ['UPC', p.upc], ['Días de vida', `${p.days} días`]]
+    ? [['Código (ITEM)', p.code], ['Marca', p.brand], ['Nombre', [p.name1, p.name2].filter(Boolean).join(' ')], ['En inglés', p.english], ['Dirección y teléfono', (p.dir ?? []).join(' · ')], ['Presentación', p.pack], ['UPC', p.upc], ['Días de vida', `${p.days} días`]]
     : [['Código', p.code], ['Nombre', p.name1], ['Presentación', p.pack], ['Empresa y dirección', (p.lineas ?? []).join(' · ')], ['Empaque', p.empaque], ['Nota', p.nota], ['Días de vida', `${p.days} días`]]
   ).filter(([, v]) => v)
   c.abrirVentana(
@@ -476,7 +478,7 @@ function base(s) {
   const masDias = Object.entries(ps.reduce((m, p) => ((m[p.days] = (m[p.days] ?? 0) + 1), m), {})).sort((a, b) => b[1] - a[1])[0]?.[0]
   return s.tipo === 'traza'
     ? { code: siguienteCodigo(s.datos), lineas: s.datos.lineas_base ?? ultimo.lineas ?? [], empaque: ultimo.empaque ?? 'REGULAR', days: Number(masDias) || '' }
-    : { code: siguienteCodigo(s.datos), brand: ultimo.brand ?? '', days: Number(masDias) || '' }
+    : { code: siguienteCodigo(s.datos), brand: ultimo.brand ?? '', dir: ultimo.dir ?? [], dir_lado: ultimo.dir_lado ?? 'derecha', days: Number(masDias) || '' }
 }
 
 function formProducto(id, code = null) {
@@ -507,7 +509,12 @@ function formProducto(id, code = null) {
             : `${campo('brand', 'Marca (opcional, arriba del nombre)', p.brand, 'maxlength="60" placeholder="MI SIEMBRA"')}
                ${campo('name1', 'Nombre del producto', p.name1, 'required maxlength="60" placeholder="QUESO OAXACA"')}
                ${campo('name2', 'Segunda línea del nombre (opcional)', p.name2, 'maxlength="60"')}
-               ${campo('english', 'Nombre en inglés', p.english, 'maxlength="60" placeholder="Oaxaca Cheese"')}
+               ${campo('english', 'Nombre en inglés (opcional: si lo dejas vacío no sale y el nombre queda más grande)', p.english, 'maxlength="60"')}
+               <fieldset class="etq-distribuidor"><legend>Dirección y teléfono del cliente (abajo, junto al logo)</legend>
+                 ${[0, 1, 2].map((i) => `<div class="campo"><input data-ep-dir="${i}" value="${h((p.dir ?? [])[i] ?? '')}" maxlength="50" placeholder="${['2825 BRECKINRIDGE BLVD SUITE 100', 'DULUTH, GEORGIA', '(770) 414-5331'][i]}" aria-label="Dirección, renglón ${i + 1}"></div>`).join('')}
+                 <div class="campo"><label for="ep-dir_lado">De qué lado va</label><select id="ep-dir_lado" data-ep="dir_lado"><option value="derecha" ${p.dir_lado === 'izquierda' ? '' : 'selected'}>Dirección a la derecha, logo a la izquierda</option><option value="izquierda" ${p.dir_lado === 'izquierda' ? 'selected' : ''}>Dirección a la izquierda, logo a la derecha</option></select></div>
+                 <p class="ayuda">Opcional. No la escribas en el nombre: aquí sale abajo y el nombre queda lo más grande posible.</p>
+               </fieldset>
                ${campo('pack', 'Presentación (la banda negra)', p.pack, 'maxlength="60" placeholder="12 / 12 OZ"')}
                <div class="dos">
                  ${campo('upc', 'UPC (12 dígitos, o 11 y el último sale solo)', p.upc, 'required inputmode="numeric" maxlength="14" placeholder="815944009916"')}
@@ -526,6 +533,7 @@ function formProducto(id, code = null) {
   const leer = () => {
     const v = {}
     document.querySelectorAll('#etq-form [data-ep]').forEach((el) => (v[el.dataset.ep] = el.value))
+    if (!traza) v.dir = [...document.querySelectorAll('#etq-form [data-ep-dir]')].map((el) => el.value)
     if (traza) v.lineas = viejo ? [...document.querySelectorAll('#etq-form [data-ep-linea]')].map((el) => el.value) : (leerDistribuidor().lineas ?? [])
     return v
   }
@@ -573,6 +581,7 @@ function formProducto(id, code = null) {
     })
   })
   document.getElementById('etq-form').addEventListener('input', vistaPrevia)
+  document.getElementById('etq-form').addEventListener('change', vistaPrevia)
   document.getElementById('etq-form').addEventListener('submit', async (e) => {
     e.preventDefault()
     const producto = vistaPrevia()
