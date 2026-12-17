@@ -272,50 +272,56 @@ const camposDe = (p, fecha, campos) => (campos?.lot && /^\d{4}-\d{2}-\d{2}$/.tes
 const limpioZpl = (s) => String(s ?? '').replace(/[\^~]/g, ' ')
 const gfaHechos = new Map()
 /** El gráfico del logo para la Zebra: el guardado, o hecho aquí del PNG (la copia guardada no lo trae). */
-async function gfaDe(choice, i) {
-  const listo = choice.gfa?.[203]?.[i] ?? choice.gfa?.['203']?.[i]
+async function gfaDe(choice, i, dpi) {
+  const listo = choice.gfa?.[dpi]?.[i] ?? choice.gfa?.[String(dpi)]?.[i]
   if (listo?.hex) return listo
   const src = choice.png?.[i]
   if (!src) return null
-  if (!gfaHechos.has(src)) {
+  const k = `${dpi}:${src}`
+  if (!gfaHechos.has(k)) {
     const im = new Image()
     im.src = src
     await im.decode()
-    gfaHechos.set(src, gfa(im, choice.at[i].w, choice.at[i].h))
+    gfaHechos.set(k, gfa(im, Math.round((choice.at[i].w * dpi) / 203), Math.round((choice.at[i].h * dpi) / 203)))
   }
-  return gfaHechos.get(src)
+  return gfaHechos.get(k)
 }
 
 /**
- * La etiqueta en el idioma de la Zebra (ZPL, 203 dpi, 4×4): lo mismo que manda
- * el programa de la Zebra de la oficina. Sale nítida y con el tamaño exacto.
+ * La etiqueta en el idioma de la Zebra (ZPL), siempre de 4×4 pulgadas: 812
+ * puntos por lado en una Zebra de 203 dpi, 1218 en una de 300. Es lo mismo que
+ * manda el programa de la Zebra de la oficina.
  */
-export async function zplEtiqueta(c, p, { fecha, opciones, campos, copias = 1 } = {}) {
+export async function zplEtiqueta(c, p, { fecha, opciones, campos, copias = 1, dpi = 203 } = {}) {
   if (!sePuedeDibujar(c, p)) return null
+  const d = dpi === 300 ? 300 : 203
+  const r = (v) => Math.round((v * d) / 203)
   const f = camposDe(p, fecha, campos)
   const o = opciones ?? opcionesDe(c)
   const L = layout(c, p, f, o)
-  const out = ['^XA', '^CI28', '^PW812', '^LL812', '^LH0,0']
+  const out = ['^XA', '^CI28', `^PW${r(812)}`, `^LL${r(812)}`, '^LH0,0', '^LT0', '^LS0']
   if (L.bc) {
-    const bw = L.bc.widths.reduce((a, b) => a + b, 0) * 3
-    out.push(`^FO${Math.round((812 - bw) / 2)},24^BY3,3,170^BCN,170,N,N,N,N^FD${L.bc.zpl}^FS`)
+    // Las barras van en puntos enteros: 3 por módulo a 203 dpi, 4 a 300.
+    const mod = d === 300 ? 4 : 3
+    const bw = L.bc.widths.reduce((a, b) => a + b, 0) * mod
+    out.push(`^FO${Math.round((r(812) - bw) / 2)},${r(24)}^BY${mod},3,${r(170)}^BCN,${r(170)},N,N,N,N^FD${L.bc.zpl}^FS`)
   }
   for (const it of L.items) {
-    if (it.t === 'fill') out.push(`^FO${it.x},${it.y}^GB${it.w},${it.h},${it.h}^FS`)
-    else if (it.t === 'box') out.push(`^FO${it.x},${it.y}^GB${it.w},${it.h},${Math.max(1, it.th)}^FS`)
+    if (it.t === 'fill') out.push(`^FO${r(it.x)},${r(it.y)}^GB${r(it.w)},${r(it.h)},${r(it.h)}^FS`)
+    else if (it.t === 'box') out.push(`^FO${r(it.x)},${r(it.y)}^GB${r(it.w)},${r(it.h)},${Math.max(1, r(it.th))}^FS`)
     else
       for (const row of rowsOf(it)) {
         // La letra 0 de la Zebra es más angosta que Arial: misma altura, y un ancho que la deja dentro de su caja.
         const hh = Math.round((row.size / 0.86) * 0.92)
         const ww = Math.max(10, Math.min(hh, Math.floor(it.w / (0.62 * Math.max(1, row.s.length)))))
-        out.push(`^FO${Math.round(it.x)},${Math.round(row.y)}^A0N,${hh},${ww}^FB${Math.round(it.w)},1,0,${it.align || 'C'},0${it.rev ? '^FR' : ''}^FD${limpioZpl(row.s)}^FS`)
+        out.push(`^FO${r(it.x)},${r(row.y)}^A0N,${r(hh)},${r(ww)}^FB${r(it.w)},1,0,${it.align || 'C'},0${it.rev ? '^FR' : ''}^FD${limpioZpl(row.s)}^FS`)
       }
   }
   const choice = c.tipo === 'traza' ? null : (c.logos || {})[o.logo]
   if (choice?.at)
     for (let i = 0; i < choice.at.length; i++) {
-      const g = await gfaDe(choice, i).catch(() => null)
-      if (g) out.push(`^FO${choice.at[i].x},${choice.at[i].y}^GFA,${g.total},${g.total},${g.bpr},${g.hex}^FS`)
+      const g = await gfaDe(choice, i, d).catch(() => null)
+      if (g) out.push(`^FO${r(choice.at[i].x)},${r(choice.at[i].y)}^GFA,${g.total},${g.total},${g.bpr},${g.hex}^FS`)
     }
   out.push(`^PQ${Math.max(1, Math.round(copias))}`, '^XZ')
   return out.join('\n')

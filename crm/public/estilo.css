@@ -1725,3 +1725,5 @@ kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; 
 .chip.upc-anulado { background: #fdecec; color: #9b1c1c; }
 .upc-fila-anulada td:nth-child(-n+3) { text-decoration: line-through; opacity: .6; }
 .upc-sin { display: flex; flex-wrap: wrap; gap: 8px; }
+.etq-dpi { display: inline-flex; align-items: center; gap: 6px; font: 600 13px var(--display); color: #4a433d; }
+.etq-dpi select { padding: 6px 8px; border-radius: 10px; }

@@ -8,6 +8,22 @@ const ES_ZEBRA = /zebra|zdesigner|^z[dt]\d|gk4|gx4|zt\d|zd\d/i
 export const DESCARGA = 'https://www.zebra.com/us/en/support-downloads/software/printer-software/browser-print.html'
 
 const Z = { base: '', dev: null, modelo: '' }
+const GUARDA_DPI = 'etq-zebra-dpi'
+/** Los puntos por pulgada de esta Zebra: 203 (lo normal) o 300. De eso depende que la etiqueta mida 4×4. */
+export function dpi() {
+  try {
+    return localStorage.getItem(GUARDA_DPI) === '300' ? 300 : 203
+  } catch {
+    return 203
+  }
+}
+export function ponerDpi(v) {
+  try {
+    localStorage.setItem(GUARDA_DPI, Number(v) === 300 ? '300' : '203')
+  } catch {
+    /* sin memoria: queda en 203 */
+  }
+}
 export const conectada = () => (Z.dev ? { nombre: Z.dev.name, modelo: Z.modelo, conexion: Z.dev.connection || '' } : null)
 
 const pedir = (url, opciones = {}, ms = 4000) => fetch(url, { ...opciones, signal: AbortSignal.timeout(ms) })
@@ -75,6 +91,9 @@ export async function modelo() {
     const t = r.ok ? await r.text() : ''
     // Contesta algo como: ␂ZD421-203dpi,V93.21.17Z,8,8176KB␃
     Z.modelo = (t.replace(/[\u0000-\u001f]/g, '').split(',')[0] || '').trim().slice(0, 40)
+    // El modelo trae su resolución (…-203dpi, …-300dpi): con ella la etiqueta sale del tamaño exacto.
+    const m = Z.modelo.match(/(\d{3})\s*dpi/i)
+    if (m && ['203', '300'].includes(m[1])) ponerDpi(m[1])
     return Z.modelo
   } catch {
     return ''
@@ -84,24 +103,29 @@ export async function modelo() {
 /** Calibrar: la Zebra mide sola el largo de la etiqueta y el espacio entre etiquetas (saca una o dos en blanco). */
 export const calibrar = () => mandar('~JC')
 
-/** Una etiqueta de prueba 4×4 con marco: si el marco sale completo y centrado, está bien ajustada. */
+/**
+ * Una etiqueta de prueba de 4×4 con marco y regla: si el marco sale completo,
+ * centrado y mide 4 pulgadas (10.2 cm) por lado, está bien ajustada.
+ */
 export function prueba() {
+  const d = dpi()
+  const r = (v) => Math.round((v * d) / 203)
   const ahora = new Date().toLocaleString('es-MX', { timeZone: 'America/New_York', dateStyle: 'short', timeStyle: 'short' })
+  const t = (y, h, texto, lineas = 1) => `^FO${r(24)},${r(y)}^A0N,${r(h)},${r(h - 2)}^FB${r(764)},${lineas},0,C,0^FD${texto}^FS`
+  // Una regla: una rayita cada media pulgada a lo ancho.
+  const regla = Array.from({ length: 9 }, (_, i) => `^FO${Math.min(r(812) - 3, Math.round((i * d) / 2))},${r(600)}^GB3,${r(i % 2 ? 24 : 44)},3^FS`)
   return mandar(
     [
-      '^XA',
-      '^CI28',
-      '^PW812',
-      '^LL812',
-      '^LH0,0',
-      '^FO16,16^GB780,780,6^FS',
-      '^FO24,120^A0N,110,100^FB764,1,0,C,0^FDPRUEBA^FS',
-      '^FO24,270^A0N,48,44^FB764,1,0,C,0^FDEtiqueta 4 x 4^FS',
-      '^FO24,350^A0N,36,34^FB764,2,0,C,0^FDSi el marco sale completo y centrado, la Zebra esta bien ajustada.^FS',
-      '^FO106,470^BY3,3,120^BCN,120,Y,N,N^FDPRUEBA-123^FS',
-      `^FO24,700^A0N,36,34^FB764,1,0,C,0^FD${ahora.replace(/[\^~]/g, ' ')}^FS`,
-      '^PQ1',
-      '^XZ',
+      '^XA', '^CI28', `^PW${r(812)}`, `^LL${r(812)}`, '^LH0,0', '^LT0', '^LS0',
+      `^FO${r(8)},${r(8)}^GB${r(796)},${r(796)},${r(6)}^FS`,
+      `^FO${r(24)},${r(90)}^A0N,${r(110)},${r(100)}^FB${r(764)},1,0,C,0^FDPRUEBA 4 x 4^FS`,
+      t(230, 40, 'El marco debe salir completo y medir', 1),
+      t(280, 40, '4 pulgadas (10.2 cm) por lado.', 1),
+      `^FO${r(106)},${r(380)}^BY${d === 300 ? 4 : 3},3,${r(120)}^BCN,${r(120)},Y,N,N^FDPRUEBA-123^FS`,
+      ...regla,
+      t(660, 30, 'Cada rayita larga es 1 pulgada', 1),
+      t(730, 32, `${d} dpi - ${ahora.replace(/[\^~]/g, ' ')}`, 1),
+      '^PQ1', '^XZ',
     ].join('\n'),
   )
 }

@@ -135,7 +135,8 @@ function barraZebra() {
   return `<div class="etq-zebra">${pastilla}
     <div class="etq-zebra-botones">
       <button class="btn chico" data-etq="zebra-conectar" data-ocupado="Buscando…">🔌 ${z ? 'Volver a conectar' : 'Conectar Zebra'}</button>
-      ${z ? '<button class="btn chico" data-etq="zebra-prueba" data-ocupado="Mandando…">🧪 Imprimir prueba</button><button class="btn chico" data-etq="zebra-calibrar" data-ocupado="Calibrando…">📏 Calibrar</button>' : ''}
+      ${z ? `<button class="btn chico" data-etq="zebra-prueba" data-ocupado="Mandando…">🧪 Imprimir prueba</button><button class="btn chico" data-etq="zebra-calibrar" data-ocupado="Calibrando…">📏 Calibrar</button>
+        <label class="etq-dpi" title="Si la etiqueta sale más chica o más grande que 4×4, cambia esto">Impresora <select data-etq-dpi><option value="203" ${Zebra.dpi() === 203 ? 'selected' : ''}>203 dpi</option><option value="300" ${Zebra.dpi() === 300 ? 'selected' : ''}>300 dpi</option></select></label>` : ''}
     </div>
     ${e.texto ? `<p class="${e.estado === 'falta' ? 'error' : 'ayuda etq-ok'}">${h(e.texto)}${e.estado === 'falta' && e.falta === 'programa' ? ` <a href="${Zebra.DESCARGA}" target="_blank" rel="noopener">Descargar Zebra Browser Print ↗</a>. Mientras tanto se puede imprimir con la ventana de Windows.` : ''}</p>` : ''}
   </div>`
@@ -156,7 +157,7 @@ async function botonZebra(cual) {
   if (cual === 'zebra-conectar') return conectarZebra()
   const r = cual === 'zebra-prueba' ? await Zebra.prueba() : await Zebra.calibrar()
   E.zebra = r.ok
-    ? { estado: 'ok', texto: cual === 'zebra-prueba' ? 'Mandé la etiqueta de prueba: si el marco sale completo y centrado, está bien. Si sale corrida, toca Calibrar.' : 'Calibrando: la Zebra saca una o dos etiquetas en blanco y se ajusta sola. Luego toca Imprimir prueba.' }
+    ? { estado: 'ok', texto: cual === 'zebra-prueba' ? 'Mandé la etiqueta de prueba: el marco debe salir completo y medir 4 pulgadas (10.2 cm) por lado. Si sale corrida, toca Calibrar. Si sale más chica o más grande, cambia “Impresora” entre 203 y 300 dpi y vuelve a probar.' : 'Calibrando: la Zebra saca una o dos etiquetas en blanco y se ajusta sola. Luego toca Imprimir prueba.' }
     : { estado: 'falta', falta: r.falta, texto: r.texto }
   repintar()
 }
@@ -315,6 +316,7 @@ function formImprimir(s, p) {
     ${lista ? '<button class="btn chico" id="ei-oficina" data-ocupado="Mandando…">Mandarla a la Zebra de la oficina (si no estás en esa computadora)</button>' : ''}
     <p class="ayuda">El lote y el sell by salen solos de la fecha de producción (${h(String(p.days))} días de vida). Si hoy son otros, cámbialos aquí: el código de barras se hace con lo que pongas.</p>
     <p class="ayuda" id="ei-estado">${Zebra.conectada() ? 'Sale directo en la <b>Zebra</b>, sin ventanas.' : 'Si la Zebra está conectada (botón <b>Conectar Zebra</b> arriba) sale directo. Si no, se abre la ventana de imprimir de esta computadora: elige la <b>Zebra</b> y toca Imprimir.'} Sale una etiqueta 4×4 por cada una que pidas.</p>
+    ${Zebra.conectada() ? '' : '<p class="ayuda">Para que salga de 4×4 con la ventana de Windows: en esa ventana abre <b>More settings</b> y deja <b>Paper size</b> en 4×4, <b>Margins</b> en None y <b>Scale</b> en 100. Con <b>Conectar Zebra</b> sale del tamaño exacto sin tocar nada.</p>'}
   </form>`
 }
 
@@ -342,7 +344,7 @@ export function imprimirAqui({ set_id, code, cantidad, fecha, logo = '', lote = 
   const svg = svgEtiqueta(s.datos, p, como)
   if (!svg) return { ok: false, texto: 'A esta etiqueta le falta su UPC de 12 números: complétalo en ✏️ Cambiar y vuelve a intentar.' }
   const nombre = `${n} × ${[p.brand, p.name1].filter(Boolean).join(' ')} (${s.nombre})`
-  if (directo) return { ok: true, zpl: () => zplEtiqueta(s.datos, p, { ...como, copias: n }), nombre }
+  if (directo) return { ok: true, zpl: () => zplEtiqueta(s.datos, p, { ...como, copias: n, dpi: Zebra.dpi() }), nombre }
   document.getElementById('etq-hojas')?.remove()
   const area = document.createElement('div')
   area.id = 'etq-hojas'
@@ -918,6 +920,12 @@ function alEscribir(e) {
 }
 /** En la ventana de imprimir: la producción llena lote y sell by; con cualquier cambio se redibuja la etiqueta. */
 function alCambiarImpresion(e) {
+  if (e.target.matches?.('[data-etq-dpi]')) {
+    Zebra.ponerDpi(e.target.value)
+    E.zebra = { estado: 'ok', texto: `Listo: ahora imprime a ${Zebra.dpi()} dpi. Toca “Imprimir prueba” y mide el marco.` }
+    repintar()
+    return true
+  }
   const f = e.target.closest?.('#etq-imprimir')
   if (!f || !e.target.matches('#ei-fecha, #ei-lote, #ei-sell, #ei-logo')) return false
   const s = setDe(f.dataset.set)
