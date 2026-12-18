@@ -583,6 +583,29 @@ export function crearSupabase({ url, anon }, { verComo = null } = {}) {
       if (!filas.length) throw new Error('Alguien más cambió esta empresa hace un momento. Toca ↻ Actualizar y vuelve a intentarlo.')
       return filas[0]
     },
+    // 🔢 UPCs Generator: el registro de UPC por empresa y la numeración de cada una.
+    async upcs() {
+      const [upcs, empresas] = await Promise.all([sb.from('upcs').select('upc, set_id, nombre, code, origen, anulado, quien, creado, cambiado, cambio_quien').order('upc').limit(5000), sb.from('upc_empresas').select('set_id, prefijo, siguiente, paso, interno')])
+      return { upcs: ok(upcs), empresas: ok(empresas) }
+    },
+    async generarUpc(set_id, nombre, code = '') {
+      return ok(await sb.rpc('generar_upc', { p_set: set_id, p_nombre: nombre, p_code: code }))
+    },
+    async guardarUpcEmpresa(set_id, { prefijo, siguiente, paso, interno }) {
+      ok(await sb.from('upc_empresas').upsert({ set_id, prefijo, siguiente, paso, interno: Boolean(interno) }))
+    },
+    async cambiarUpc(upc, cambios) {
+      const filas = ok(await sb.from('upcs').update(cambios).eq('upc', upc).select('upc'))
+      if (!filas.length) throw new Error('No tienes permiso para cambiar un UPC')
+    },
+    // Las personas del Inventario Mi Semago (solo admin): lista, alta, código, permisos.
+    async inventarioPersonas(cuerpo) {
+      return funcion('inventario-personas', cuerpo)
+    },
+    // Trae la copia guardada de las etiquetas (solo admin; solo las empresas que falten).
+    async cargarEtiquetas() {
+      return funcion('etiquetas-cargar', {})
+    },
     // 🖨️ Imprimir: el pedido lo atiende el cerebro (lo manda a la computadora de la Zebra).
     async imprimirEtiqueta({ set_id, code, cantidad, fecha, logo = '', por = 'boton' }) {
       return ok(await sb.from('etiquetas_impresiones').insert({ set_id, code, cantidad, fecha, logo: logo || '', por }).select('id, estado, nota').single())

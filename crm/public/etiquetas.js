@@ -11,10 +11,12 @@
 //
 // La usa la página principal (app.js) y la página del grupo (/etiquetas/).
 
-import { camposPara, hacerLogo, hoyEste, idDeNombre, limpiarProducto, opcionesDe, opcionLogo, ordenar, repetidos, sePuedeDibujar, siguienteCodigo, svgEtiqueta } from './etiqueta-dibujo.js'
+import { arreglado, camposPara, hacerLogo, hoyEste, idDeNombre, limpiarProducto, opcionesDe, opcionLogo, ordenar, repetidos, sePuedeDibujar, siguienteCodigo, svgEtiqueta, zplEtiqueta } from './etiqueta-dibujo.js'
+import * as Zebra from './zebra.js'
+import * as Upcs from './upcs.js'
 
 let c // herramientas de quien la usa
-const E = { sets: [], cargado: false, error: '', busca: '', tipo: '', fecha: '', reloj: null, ultima: 0, cerebro: null }
+const E = { sets: [], cargado: false, error: '', busca: '', tipo: '', fecha: '', reloj: null, ultima: 0, cerebro: null, zebra: { estado: '', texto: '' }, modo: '' }
 
 export function montar(herramientas) {
   c = herramientas
@@ -22,10 +24,13 @@ export function montar(herramientas) {
   document.addEventListener('input', alEscribir)
   document.addEventListener('change', alCambiar)
   document.addEventListener('submit', alImprimir)
+  if (c.D) Upcs.montar(c, repintar)
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && enPantalla() && cargar(true))
 }
 
 const h = (s) => c.h(s)
+// La página del grupo (solo ver, sin cuenta) no trae los UPC.
+const hayUpcs = () => Boolean(c.D && c.veoEtiquetas?.() && c.administraUpc)
 const enPantalla = () => Boolean(document.getElementById('etq'))
 const puedoEditar = () => Boolean(c.puedoEditar?.())
 const puedoImprimir = () => Boolean(c.puedoImprimir?.())
@@ -47,11 +52,20 @@ function haceCuanto(iso) {
 /** Trae las etiquetas (y repinta si cambió algo). */
 export async function cargar(callado = false) {
   try {
+    // Quien ve las etiquetas trae, una vez por visita, las empresas guardadas que falten (las nuevas que pidió la oficina).
+    if (!E.traidas && puedoImprimir()) {
+      E.traidas = true
+      await c.D().cargarEtiquetas?.().catch((err) => {
+        E.avisoCarga = `No pude agregar las empresas nuevas: ${err.message || err}`
+      })
+    }
     const [filas, cerebro] = await Promise.all([c.D().etiquetas(), puedoImprimir() ? c.D().cerebroEtiquetas?.().catch(() => null) : null])
     const listaAntes = impresoraLista()
     E.cerebro = cerebro ?? null
     const antes = JSON.stringify(E.sets.map((s) => [s.id, s.version]))
     E.sets = ordenar((filas ?? []).filter((x) => !x.borrado))
+    // Las etiquetas que traían la dirección en el nombre se acomodan solas (dirección junto al logo).
+    for (const s of E.sets) if (s.tipo === 'gs1' && Array.isArray(s.datos?.productos)) s.datos.productos = s.datos.productos.map(arreglado)
     E.cargado = true
     E.error = ''
     E.ultima = Date.now()
@@ -92,9 +106,62 @@ function filtrados() {
         const hay = sinAcentos(`${s.nombre} ${p.code} ${p.brand ?? ''} ${p.name1} ${p.name2 ?? ''} ${p.english ?? ''} ${p.pack ?? ''} ${p.upc ?? ''} ${(p.lineas ?? []).join(' ')}`)
         return palabras.every((w) => hay.includes(w))
       })
-      return { ...s, productos }
+      return { ...s, productos, empresaCoincide }
     })
-    .filter((s) => s.productos.length || (!palabras.length && !E.tipo))
+    // Una empresa todavía sin etiquetas también sale: al verlas todas o al buscarla por su nombre.
+    .filter((s) => s.productos.length || !palabras.length || s.empresaCoincide)
+}
+
+// ── la Zebra de esta computadora (programa Zebra Browser Print) ──
+const RECUERDA_ZEBRA = 'etq-zebra'
+const recuerdo = (v) => {
+  try {
+    if (v === undefined) return localStorage.getItem(RECUERDA_ZEBRA) === '1'
+    if (v) localStorage.setItem(RECUERDA_ZEBRA, '1')
+    else localStorage.removeItem(RECUERDA_ZEBRA)
+  } catch {
+    /* sin memoria en este navegador: se conecta a mano */
+  }
+  return false
+}
+function barraZebra() {
+  const z = Zebra.conectada()
+  const e = E.zebra
+  const pastilla = z
+    ? `<span class="etq-impresora si">🟢 Zebra conectada: ${h(z.modelo || z.nombre)} · toca una etiqueta y sale directo</span>`
+    : e.estado === 'buscando'
+      ? '<span class="etq-impresora">Buscando la Zebra…</span>'
+      : e.estado === 'falta'
+        ? '<span class="etq-impresora no">🔴 Zebra sin conectar</span>'
+        : '<span class="etq-impresora si">🖨️ Toca una etiqueta para imprimirla desde esta computadora (la que tiene la Zebra)</span>'
+  return `<div class="etq-zebra">${pastilla}
+    <div class="etq-zebra-botones">
+      <button class="btn chico" data-etq="zebra-conectar" data-ocupado="Buscando…">🔌 ${z ? 'Volver a conectar' : 'Conectar Zebra'}</button>
+      ${z ? `<button class="btn chico" data-etq="zebra-prueba" data-ocupado="Mandando…">🧪 Imprimir prueba</button><button class="btn chico" data-etq="zebra-calibrar" data-ocupado="Calibrando…">📏 Calibrar</button>
+        <label class="etq-dpi" title="Si la etiqueta sale más chica o más grande que 4×4, cambia esto">Impresora <select data-etq-dpi><option value="203" ${Zebra.dpi() === 203 ? 'selected' : ''}>203 dpi</option><option value="300" ${Zebra.dpi() === 300 ? 'selected' : ''}>300 dpi</option></select></label>` : ''}
+    </div>
+    ${e.texto ? `<p class="${e.estado === 'falta' ? 'error' : 'ayuda etq-ok'}">${h(e.texto)}${e.estado === 'falta' && e.falta === 'programa' ? ` <a href="${Zebra.DESCARGA}" target="_blank" rel="noopener">Descargar Zebra Browser Print ↗</a>. Mientras tanto se puede imprimir con la ventana de Windows.` : ''}</p>` : ''}
+  </div>`
+}
+async function conectarZebra(callado = false) {
+  E.zebra = { estado: 'buscando', texto: '' }
+  if (!callado) repintar()
+  const r = await Zebra.conectar()
+  if (r.ok) {
+    recuerdo(true)
+    await Zebra.modelo()
+    E.zebra = { estado: 'ok', texto: callado ? '' : 'Lista. Toca “Imprimir prueba” para ver que salga bien.' }
+  } else E.zebra = callado ? { estado: '', texto: '' } : { estado: 'falta', falta: r.falta, texto: r.texto }
+  repintar()
+  return r
+}
+async function botonZebra(cual) {
+  if (cual === 'zebra-conectar') return conectarZebra()
+  const r = cual === 'zebra-prueba' ? await Zebra.prueba() : await Zebra.calibrar()
+  E.zebra = r.ok
+    ? { estado: 'ok', texto: cual === 'zebra-prueba' ? 'Mandé la etiqueta de prueba: el marco debe salir completo y medir 4 pulgadas (10.2 cm) por lado. Si sale corrida, toca Calibrar. Si sale más chica o más grande, cambia “Impresora” entre 203 y 300 dpi y vuelve a probar.' : 'Calibrando: la Zebra saca una o dos etiquetas en blanco y se ajusta sola. Luego toca Imprimir prueba.' }
+    : { estado: 'falta', falta: r.falta, texto: r.texto }
+  repintar()
 }
 
 export function vista() {
@@ -104,10 +171,15 @@ export function vista() {
     return '<div id="etq"><div class="cargando">Cargando las etiquetas…</div></div>'
   }
   vigilar()
+  if (!E.zebraIntento && puedoImprimir() && recuerdo()) {
+    E.zebraIntento = true
+    conectarZebra(true)
+  }
   const lista = filtrados()
   const n = lista.reduce((a, s) => a + s.productos.length, 0)
   const botones = [
-    puedoEditar() ? '<button class="btn principal" data-etq="nueva-empresa">+ Nueva empresa</button>' : '',
+    puedoEditar() && !c.soloEtiquetas?.() ? '<button class="btn principal" data-etq="nueva-empresa">+ Nueva empresa</button>' : '',
+    c.esAdmin?.() && !E.sets.some((s) => s.origen === 'cerebro') ? '<button class="btn chico" data-etq="cargar-copia">📥 Cargar las etiquetas guardadas</button>' : '',
     c.linkPrograma?.() ? `<a class="btn chico" href="${h(c.linkPrograma())}" target="_blank" rel="noopener">🖨️ Programa de la Zebra ↗</a>` : '',
     c.esAdmin?.() ? '<button class="btn chico" data-etq="link-grupo">🔗 Link para el grupo de Ana Sofi</button>' : '',
     '<button class="btn chico" data-etq="recargar">↻ Actualizar</button>',
@@ -115,17 +187,21 @@ export function vista() {
   return `<div id="etq">
     <div class="fiesta-cabeza etq-cabeza">
       <div><h2>🏷️ Etiquetas Zebra</h2><p class="ayuda">${E.sets.length} empresas · ${total()} etiquetas, como salen en la impresora (4×4).<span class="solo-ancho"> Se actualiza sola cuando Ana Sofi o alguien agrega o cambia una.</span>${E.ultima ? ` Revisado ${haceCuanto(new Date(E.ultima).toISOString())}.` : ''}</p>
-        ${puedoImprimir() ? `<span class="etq-impresora ${impresoraLista() ? 'si' : 'no'}">${impresoraLista() ? '🟢 Impresora lista: toca una etiqueta para imprimirla' : '🔴 El Mac mini de la oficina no está conectado: por ahora no se puede imprimir desde aquí'}</span>` : ''}</div>
+        ${puedoImprimir() ? barraZebra() : ''}</div>
       <div class="fiesta-botones">${botones}</div>
     </div>
+    ${E.avisoCarga ? `<p class="error">${h(E.avisoCarga)}</p>` : ''}
     ${E.error ? `<div class="vacio-msg">${/etiquetas_sets|relation|does not exist|Could not find/i.test(E.error) ? 'Falta correr el bloque nuevo de la base de datos (Etiquetas) en Supabase.' : h(E.error)}</div>` : ''}
     ${
       !E.sets.length && !E.error
-        ? `<div class="vacio-msg"><b>Esperando a las etiquetas</b>Las etiquetas de verdad viven en el cerebro (el Mac mini de la oficina). En cuanto esté prendido y conectado, las sube todas aquí solas.${puedoEditar() ? ' Mientras tanto ya puedes agregar empresas nuevas.' : ''}</div>`
+        ? `<div class="vacio-msg"><b>Todavía no hay etiquetas aquí</b>${c.esAdmin?.() ? 'Toca “📥 Cargar las etiquetas guardadas” para traer las 30 empresas, o “+ Nueva empresa” para empezar una.' : 'La oficina las está cargando. Vuelve en un momento y toca ↻ Actualizar.'}</div>`
         : ''
     }
+    ${hayUpcs() && E.sets.length ? `<div class="segmento etq-modos"><button class="${E.modo === '' ? 'on' : ''}" data-etq-modo="">🏷️ Etiquetas</button><button class="${E.modo === 'upcs' ? 'on' : ''}" data-etq-modo="upcs">🔢 UPCs Generator</button></div>` : ''}
     ${
-      E.sets.length
+      E.modo === 'upcs' && hayUpcs() && E.sets.length
+        ? Upcs.vista(E.sets)
+        : E.sets.length
         ? `<div class="etq-barra">
       <input type="search" class="crece" data-etq-busca value="${h(E.busca)}" placeholder="Buscar: producto, código, UPC o empresa" aria-label="Buscar etiqueta">
       <div class="segmento">${[['', 'Todas'], ['gs1', 'Código de barras'], ['traza', 'Trazabilidad']].map(([k, t]) => `<button class="${E.tipo === k ? 'on' : ''}" data-etq-tipo="${k}">${t}</button>`).join('')}</div>
@@ -156,8 +232,18 @@ function seccion(s) {
           <small>${h(p.code)}${p.pack ? ` · ${h(p.pack)}` : ''}</small>
         </button>`,
       )
-      .join('')}${s.productos.length ? '' : '<p class="ayuda">Sin productos todavía.</p>'}</div>
+      .join('')}${(d.productos ?? []).length ? '' : primera(s)}</div>
   </section>`
+}
+
+/** Una empresa todavía sin etiquetas: cómo va a salir (con su logo) y el botón para agregar la primera. */
+function primera(s) {
+  const d = s.datos
+  const ej = s.tipo === 'gs1' ? { code: 'ITEM', brand: '', name1: 'NOMBRE DEL PRODUCTO', name2: '', english: 'Product name', pack: 'PRESENTACIÓN', upc: '000000000000', days: 30 } : { code: 'ITEM', name1: 'PRODUCTO', pack: 'PRESENTACIÓN', lineas: d.lineas_base ?? [], empaque: 'REGULAR', days: 30 }
+  const dibujo = `<div class="etq-dibujo">${svgEtiqueta(d, ej) ?? ''}</div>`
+  return puedoEditar()
+    ? `<button class="etq-carta etq-primera" data-etq-agregar="${s.id}">${dibujo}<b>+ Agregar la primera etiqueta</b><small>Así va a salir. Llena los datos del producto.</small></button>`
+    : `<div class="etq-carta etq-primera">${dibujo}<b>Todavía sin etiquetas</b><small>Así va a salir. Para agregarlas necesitas el permiso “Crear, cambiar e imprimir”: pídeselo a la oficina.</small></div>`
 }
 
 /** Dibuja las etiquetas que se ven en pantalla (las demás, al llegar a ellas). */
@@ -188,7 +274,7 @@ function ver(id, code) {
   if (!p) return
   const f = camposPara(p, E.fecha || undefined)
   const filas = (s.tipo === 'gs1'
-    ? [['Código (ITEM)', p.code], ['Marca', p.brand], ['Nombre', [p.name1, p.name2].filter(Boolean).join(' ')], ['En inglés', p.english], ['Presentación', p.pack], ['UPC', p.upc], ['Días de vida', `${p.days} días`]]
+    ? [['Código (ITEM)', p.code], ['Marca', p.brand], ['Nombre', [p.name1, p.name2].filter(Boolean).join(' ')], ['En inglés', p.english], ['Dirección y teléfono', (p.dir ?? []).join(' · ')], ['Presentación', p.pack], ['UPC', p.upc], ['Días de vida', `${p.days} días`]]
     : [['Código', p.code], ['Nombre', p.name1], ['Presentación', p.pack], ['Empresa y dirección', (p.lineas ?? []).join(' · ')], ['Empaque', p.empaque], ['Nota', p.nota], ['Días de vida', `${p.days} días`]]
   ).filter(([, v]) => v)
   c.abrirVentana(
@@ -223,14 +309,65 @@ function formImprimir(s, p) {
     <div class="etq-imprimir-campos">
       <label>Cuántas<input type="number" id="ei-cantidad" min="1" max="500" value="1" required inputmode="numeric"></label>
       <label>Producción<input type="date" id="ei-fecha" value="${h(E.fecha || hoyEste())}" required></label>
+      <label>Lote<input id="ei-lote" value="${h(camposPara(p, E.fecha || undefined).lot)}" maxlength="20" required style="text-transform:uppercase" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
+      <label>Sell by (caducidad)<input type="date" id="ei-sell" value="${h(camposPara(p, E.fecha || undefined).sell)}" required></label>
       ${logos.length > 1 ? `<label>Logo<select id="ei-logo">${logos.map(([k, n]) => `<option value="${h(k)}" ${k === elegido ? 'selected' : ''}>${h(n)}</option>`).join('')}</select></label>` : ''}
     </div>
-    <button class="btn principal grande" ${lista ? '' : 'disabled'} data-ocupado="Mandando…">🖨️ Imprimir</button>
-    <p class="ayuda" id="ei-estado">${lista ? 'Sale en la Zebra de la oficina en unos segundos (la computadora de la Zebra tiene que tener abierto el programa).' : 'El Mac mini de la oficina no está conectado: por ahora no se puede imprimir desde aquí. Puedes pedírselo a Ana Sofi cuando vuelva.'}</p>
+    <button class="btn principal grande" data-ocupado="Preparando…">🖨️ Imprimir</button>
+    <button class="btn chico" id="ei-windows" data-ocupado="Preparando…">Imprimir con la ventana de Windows</button>
+    ${lista ? '<button class="btn chico" id="ei-oficina" data-ocupado="Mandando…">Mandarla a la Zebra de la oficina (si no estás en esa computadora)</button>' : ''}
+    <p class="ayuda">El lote y el sell by salen solos de la fecha de producción (${h(String(p.days))} días de vida). Si hoy son otros, cámbialos aquí: el código de barras se hace con lo que pongas.</p>
+    <p class="ayuda" id="ei-estado">${Zebra.conectada() ? 'Sale directo en la <b>Zebra</b>, sin ventanas.' : 'Si la Zebra está conectada (botón <b>Conectar Zebra</b> arriba) sale directo. Si no, se abre la ventana de imprimir de esta computadora: elige la <b>Zebra</b> y toca Imprimir.'} Sale una etiqueta 4×4 por cada una que pidas.</p>
+    ${Zebra.conectada() ? '' : '<p class="ayuda">Para que salga de 4×4 con la ventana de Windows: en esa ventana abre <b>More settings</b> y deja <b>Paper size</b> en 4×4, <b>Margins</b> en None y <b>Scale</b> en 100. Con <b>Conectar Zebra</b> sale del tamaño exacto sin tocar nada.</p>'}
   </form>`
 }
 
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms))
+const MAX_AQUI = 300
+
+/**
+ * Imprime desde esta computadora, con la ventana de imprimir del navegador: una
+ * hoja de 4×4 pulgadas por etiqueta (igual que el programa de la Zebra cuando
+ * imprime "con Windows"). No necesita al Mac mini de la oficina.
+ */
+export function imprimirAqui({ set_id, code, cantidad, fecha, logo = '', lote = '', sell = '' }, directo = false) {
+  if (!puedoImprimir()) return { ok: false, texto: 'Esta persona no puede imprimir etiquetas desde el Centro de trabajo.' }
+  const s = setDe(set_id)
+  const p = s?.datos.productos.find((x) => x.code === code)
+  if (!p) return { ok: false, texto: 'Ese producto ya no está en las etiquetas.' }
+  const n = Number(cantidad)
+  if (!Number.isInteger(n) || n < 1 || n > MAX_AQUI) return { ok: false, texto: `La cantidad va de 1 a ${MAX_AQUI}. Para más, imprime en tandas.` }
+  const f = /^\d{4}-\d{2}-\d{2}$/.test(fecha || '') ? fecha : hoyEste()
+  const opciones = opcionesDe(s.datos)
+  const lot = String(lote).trim().toUpperCase()
+  if (lot && !/^[\x20-\x7E]{1,20}$/.test(lot)) return { ok: false, texto: 'El lote solo lleva letras sin acento, números y guiones (hasta 20).' }
+  if (sell && !/^\d{4}-\d{2}-\d{2}$/.test(sell)) return { ok: false, texto: 'La fecha de sell by no se ve bien.' }
+  const como = { fecha: f, opciones: s.tipo === 'gs1' && logo ? { ...opciones, logo } : opciones, campos: lot && sell ? { lot, sell } : undefined }
+  const svg = svgEtiqueta(s.datos, p, como)
+  if (!svg) return { ok: false, texto: 'A esta etiqueta le falta su UPC de 12 números: complétalo en ✏️ Cambiar y vuelve a intentar.' }
+  const nombre = `${n} × ${[p.brand, p.name1].filter(Boolean).join(' ')} (${s.nombre})`
+  if (directo) return { ok: true, zpl: () => zplEtiqueta(s.datos, p, { ...como, copias: n, dpi: Zebra.dpi() }), nombre }
+  document.getElementById('etq-hojas')?.remove()
+  const area = document.createElement('div')
+  area.id = 'etq-hojas'
+  area.innerHTML = `<style>@page { size: 4in 4in; margin: 0; }
+    @media screen { #etq-hojas { display: none; } }
+    @media print {
+      html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+      body > *:not(#etq-hojas) { display: none !important; }
+      #etq-hojas .hoja { width: 4in; height: 4in; overflow: hidden; break-after: page; page-break-after: always; }
+      #etq-hojas .hoja:last-child { break-after: auto; page-break-after: auto; }
+      #etq-hojas svg { display: block; width: 4in; height: 4in; }
+    }</style>${`<div class="hoja">${svg}</div>`.repeat(n)}`
+  document.body.appendChild(area)
+  const quitar = () => {
+    window.removeEventListener('afterprint', quitar)
+    area.remove()
+  }
+  window.addEventListener('afterprint', quitar)
+  setTimeout(() => window.print(), 60)
+  return { ok: true, texto: `Listo: ${n} × ${[p.brand, p.name1].filter(Boolean).join(' ')} (${s.nombre}). En la ventana elige la Zebra y toca Imprimir.` }
+}
 
 /**
  * Manda a imprimir y espera a que el cerebro lo tome (hasta ~30 s).
@@ -257,6 +394,24 @@ export async function imprimir({ set_id, code, cantidad, fecha, logo = '' }, por
   return { ok: false, texto: `Mandé ${nombre}, pero el Mac mini todavía no lo toma. Si en un minuto no sale, avísale a Ana Sofi.` }
 }
 
+/**
+ * Directo a la Zebra con su programa (sin ventana). Si esta computadora no
+ * tiene el programa, cae a la ventana de imprimir de Windows, como antes.
+ */
+async function imprimirDirecto(pedido) {
+  const listo = imprimirAqui(pedido, true)
+  if (!listo.ok) return listo
+  if (!Zebra.conectada() && !recuerdo()) return imprimirAqui(pedido)
+  const r = await Zebra.mandar(await listo.zpl())
+  if (r.ok) {
+    recuerdo(true)
+    if (E.zebra.estado !== 'ok') E.zebra = { estado: 'ok', texto: '' }
+    return { ok: true, texto: `Listo: ${listo.nombre} va directo a la Zebra.` }
+  }
+  if (r.falta === 'programa') return imprimirAqui(pedido)
+  return { ok: false, texto: `${r.texto} O usa “Imprimir con la ventana de Windows”.` }
+}
+
 async function alImprimir(e) {
   const f = e.target.closest('#etq-imprimir')
   if (!f) return
@@ -265,7 +420,8 @@ async function alImprimir(e) {
   const estado = document.getElementById('ei-estado')
   await c.ocupado(boton, async () => {
     try {
-      const r = await imprimir({ set_id: f.dataset.set, code: f.dataset.code, cantidad: Number(document.getElementById('ei-cantidad').value), fecha: document.getElementById('ei-fecha').value, logo: document.getElementById('ei-logo')?.value ?? '' })
+      const pedido = { set_id: f.dataset.set, code: f.dataset.code, cantidad: Number(document.getElementById('ei-cantidad').value), fecha: document.getElementById('ei-fecha').value, logo: document.getElementById('ei-logo')?.value ?? '', lote: document.getElementById('ei-lote')?.value ?? '', sell: document.getElementById('ei-sell')?.value ?? '' }
+      const r = e.submitter?.id === 'ei-oficina' ? await imprimir(pedido) : e.submitter?.id === 'ei-windows' ? imprimirAqui(pedido) : await imprimirDirecto(pedido)
       if (estado) {
         estado.textContent = r.texto
         estado.className = r.ok ? 'ayuda etq-ok' : 'error'
@@ -322,7 +478,7 @@ function base(s) {
   const masDias = Object.entries(ps.reduce((m, p) => ((m[p.days] = (m[p.days] ?? 0) + 1), m), {})).sort((a, b) => b[1] - a[1])[0]?.[0]
   return s.tipo === 'traza'
     ? { code: siguienteCodigo(s.datos), lineas: s.datos.lineas_base ?? ultimo.lineas ?? [], empaque: ultimo.empaque ?? 'REGULAR', days: Number(masDias) || '' }
-    : { code: siguienteCodigo(s.datos), brand: ultimo.brand ?? '', days: Number(masDias) || '' }
+    : { code: siguienteCodigo(s.datos), brand: ultimo.brand ?? '', dir: ultimo.dir ?? [], dir_lado: ultimo.dir_lado ?? 'derecha', days: Number(masDias) || '' }
 }
 
 function formProducto(id, code = null) {
@@ -353,12 +509,18 @@ function formProducto(id, code = null) {
             : `${campo('brand', 'Marca (opcional, arriba del nombre)', p.brand, 'maxlength="60" placeholder="MI SIEMBRA"')}
                ${campo('name1', 'Nombre del producto', p.name1, 'required maxlength="60" placeholder="QUESO OAXACA"')}
                ${campo('name2', 'Segunda línea del nombre (opcional)', p.name2, 'maxlength="60"')}
-               ${campo('english', 'Nombre en inglés', p.english, 'maxlength="60" placeholder="Oaxaca Cheese"')}
+               ${campo('english', 'Nombre en inglés (opcional: si lo dejas vacío no sale y el nombre queda más grande)', p.english, 'maxlength="60"')}
+               <fieldset class="etq-distribuidor"><legend>Dirección y teléfono del cliente (abajo, junto al logo)</legend>
+                 ${[0, 1, 2].map((i) => `<div class="campo"><input data-ep-dir="${i}" value="${h((p.dir ?? [])[i] ?? '')}" maxlength="50" placeholder="${['2825 BRECKINRIDGE BLVD SUITE 100', 'DULUTH, GEORGIA', '(770) 414-5331'][i]}" aria-label="Dirección, renglón ${i + 1}"></div>`).join('')}
+                 <div class="campo"><label for="ep-dir_lado">De qué lado va</label><select id="ep-dir_lado" data-ep="dir_lado"><option value="derecha" ${p.dir_lado === 'izquierda' ? '' : 'selected'}>Dirección a la derecha, logo a la izquierda</option><option value="izquierda" ${p.dir_lado === 'izquierda' ? 'selected' : ''}>Dirección a la izquierda, logo a la derecha</option></select></div>
+                 <p class="ayuda">Opcional. No la escribas en el nombre: aquí sale abajo y el nombre queda lo más grande posible.</p>
+               </fieldset>
                ${campo('pack', 'Presentación (la banda negra)', p.pack, 'maxlength="60" placeholder="12 / 12 OZ"')}
                <div class="dos">
                  ${campo('upc', 'UPC (12 dígitos, o 11 y el último sale solo)', p.upc, 'required inputmode="numeric" maxlength="14" placeholder="815944009916"')}
                  ${campo('days', 'Días de vida (sell by)', p.days, 'type="number" min="1" max="365" required inputmode="numeric"')}
-               </div>`
+               </div>
+               ${hayUpcs() && !viejo?.upc ? '<div class="upc-generar"><button type="button" class="btn chico" id="ep-generar" data-ocupado="Generando…">🔢 Generar UPC</button><span class="ayuda" id="ep-generar-nota">Si el producto todavía no tiene UPC, genera el que sigue de esta empresa: queda guardado en UPCs Generator.</span></div>' : ''}`
         }
         ${campo('code', 'Código (ITEM)', p.code, `required maxlength="20" autocapitalize="characters" ${viejo ? 'readonly title="El código no se cambia: si es otro producto, agrégalo nuevo"' : ''}`)}
         <p class="error" id="ep-error" hidden></p>
@@ -371,6 +533,7 @@ function formProducto(id, code = null) {
   const leer = () => {
     const v = {}
     document.querySelectorAll('#etq-form [data-ep]').forEach((el) => (v[el.dataset.ep] = el.value))
+    if (!traza) v.dir = [...document.querySelectorAll('#etq-form [data-ep-dir]')].map((el) => el.value)
     if (traza) v.lineas = viejo ? [...document.querySelectorAll('#etq-form [data-ep-linea]')].map((el) => el.value) : (leerDistribuidor().lineas ?? [])
     return v
   }
@@ -397,7 +560,28 @@ function formProducto(id, code = null) {
     return rep ? null : r.producto
   }
   vistaPrevia()
+  document.getElementById('ep-generar')?.addEventListener('click', async (e) => {
+    const v = leer()
+    const nota = document.getElementById('ep-generar-nota')
+    const decir = (t, mal = false) => {
+      nota.textContent = t
+      nota.className = mal ? 'error' : 'ayuda etq-ok'
+    }
+    if (String(v.name1 || '').trim().length < 2) return decir('Escribe primero el nombre del producto: el UPC queda guardado con ese nombre.', true)
+    if (/^\d{11,12}$/.test(String(v.upc || '').trim()) && !confirm('Ya hay un UPC escrito. ¿Cambiarlo por uno generado?')) return
+    await c.ocupado(e.currentTarget, async () => {
+      try {
+        const upc = await Upcs.generar(s.id, [v.brand, v.name1, v.name2, v.pack].filter(Boolean).join(' '), v.code)
+        document.getElementById('ep-upc').value = upc
+        decir(`Generado y guardado para ${s.nombre}: ${Upcs.bonito(upc)}`)
+        vistaPrevia()
+      } catch (err) {
+        decir(err.message || String(err), true)
+      }
+    })
+  })
   document.getElementById('etq-form').addEventListener('input', vistaPrevia)
+  document.getElementById('etq-form').addEventListener('change', vistaPrevia)
   document.getElementById('etq-form').addEventListener('submit', async (e) => {
     e.preventDefault()
     const producto = vistaPrevia()
@@ -683,7 +867,7 @@ async function linkGrupo() {
 // -- eventos ------------------------------------------------------------------------
 
 async function alClic(e) {
-  const b = e.target.closest('[data-etq], [data-etq-tipo], [data-etq-ver], [data-etq-logo], [data-etq-agregar], [data-etq-editar], [data-etq-quitar], [data-etq-ir]')
+  const b = e.target.closest('[data-etq], [data-etq-modo], [data-etq-tipo], [data-etq-ver], [data-etq-logo], [data-etq-agregar], [data-etq-editar], [data-etq-quitar], [data-etq-ir]')
   if (!b || !c) return
   const d = b.dataset
   try {
@@ -691,6 +875,10 @@ async function alClic(e) {
       e.preventDefault()
       document.getElementById(`etq-${d.etqIr}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
       return
+    }
+    if (d.etqModo !== undefined) {
+      E.modo = d.etqModo
+      return repintar()
     }
     if (d.etqTipo !== undefined) {
       E.tipo = d.etqTipo
@@ -702,7 +890,14 @@ async function alClic(e) {
     if (d.etqEditar) return formProducto(d.etqEditar, d.etqCode)
     if (d.etqQuitar) return quitar(d.etqQuitar, d.etqCode)
     if (d.etq === 'recargar') return c.ocupado(b, () => cargar())
+    if (d.etq?.startsWith('zebra-')) return c.ocupado(b, () => botonZebra(d.etq))
     if (d.etq === 'nueva-empresa') return formEmpresa()
+    if (d.etq === 'cargar-copia')
+      return c.ocupado(b, async () => {
+        const r = await c.D().cargarEtiquetas()
+        c.avisar(r.cargadas ? `Listo: entraron ${r.cargadas} empresas con ${r.productos} etiquetas` : 'Ya estaban todas: no faltaba ninguna')
+        await cargar()
+      })
     if (d.etq === 'link-grupo') return linkGrupo()
     if (d.etq === 'copiar-link') {
       await navigator.clipboard.writeText(document.getElementById('etq-link').value)
@@ -720,6 +915,7 @@ async function alClic(e) {
 
 let espera = null
 function alEscribir(e) {
+  if (alCambiarImpresion(e)) return
   if (!e.target.matches?.('[data-etq-busca]')) return
   E.busca = e.target.value
   clearTimeout(espera)
@@ -731,7 +927,33 @@ function alEscribir(e) {
     q?.setSelectionRange(pos, pos)
   }, 180)
 }
+/** En la ventana de imprimir: la producción llena lote y sell by; con cualquier cambio se redibuja la etiqueta. */
+function alCambiarImpresion(e) {
+  if (e.target.matches?.('[data-etq-dpi]')) {
+    Zebra.ponerDpi(e.target.value)
+    E.zebra = { estado: 'ok', texto: `Listo: ahora imprime a ${Zebra.dpi()} dpi. Toca “Imprimir prueba” y mide el marco.` }
+    repintar()
+    return true
+  }
+  const f = e.target.closest?.('#etq-imprimir')
+  if (!f || !e.target.matches('#ei-fecha, #ei-lote, #ei-sell, #ei-logo')) return false
+  const s = setDe(f.dataset.set)
+  const p = s?.datos.productos.find((x) => x.code === f.dataset.code)
+  if (!p) return true
+  const v = (id) => document.getElementById(id)?.value ?? ''
+  if (e.target.id === 'ei-fecha' && /^\d{4}-\d{2}-\d{2}$/.test(v('ei-fecha'))) {
+    const auto = camposPara(p, v('ei-fecha'))
+    document.getElementById('ei-lote').value = auto.lot
+    document.getElementById('ei-sell').value = auto.sell
+  }
+  const caja = document.querySelector('.etq-detalle .etq-grande')
+  const opciones = opcionesDe(s.datos)
+  const svg = svgEtiqueta(s.datos, p, { fecha: v('ei-fecha') || undefined, opciones: s.tipo === 'gs1' && v('ei-logo') ? { ...opciones, logo: v('ei-logo') } : opciones, campos: { lot: v('ei-lote').trim().toUpperCase(), sell: v('ei-sell') } })
+  if (caja && svg) caja.innerHTML = svg
+  return true
+}
 function alCambiar(e) {
+  if (alCambiarImpresion(e)) return
   if (!e.target.matches?.('[data-etq-fecha]')) return
   E.fecha = e.target.value
   repintar()

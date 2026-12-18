@@ -2321,3 +2321,252 @@ insert into public.etiquetas_estado (id) values (1) on conflict (id) do nothing;
 alter table public.etiquetas_estado enable row level security;
 drop policy if exists etiquetas_estado_ver on public.etiquetas_estado;
 create policy etiquetas_estado_ver on public.etiquetas_estado for select to authenticated using (veo_etiquetas() or es_admin());
+
+-- ============================================================================
+-- Etiquetas desde el Inventario Mi Semago (15 dic 2026).
+--
+-- El encargado de las etiquetas entra desde el Inventario (botón "Etiquetas
+-- Zebra") y cae aquí, SOLO en las etiquetas. Su cuenta la crea el sistema la
+-- primera vez (rol "etiquetero", función pase-etiquetas) y va ligada a su
+-- persona del Inventario (inv_id). No ve tareas, leads, fiesta, personas ni
+-- nada más: igual que la vendedora, pero con las etiquetas.
+-- Se puede correr varias veces.
+-- ============================================================================
+alter table public.perfiles add column if not exists inv_id uuid;
+create unique index if not exists perfiles_inv_id on public.perfiles (inv_id) where inv_id is not null;
+alter table public.perfiles drop constraint if exists perfiles_rol_check;
+alter table public.perfiles add constraint perfiles_rol_check check (rol in ('admin', 'equipo', 'cliente', 'vendedora', 'etiquetero'));
+
+-- Los accesos de la puerta. El etiquetero solo puede tener los de etiquetas.
+create or replace function public.tengo_acceso(que text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from perfiles p
+    where p.id = auth.uid() and p.activo and p.rol <> 'vendedora'
+      and (p.rol = 'admin' or (que = any (p.accesos) and (p.rol <> 'etiquetero' or que in ('etiquetas', 'etiquetas_editar'))))
+  )
+$$;
+
+-- Las secciones de siempre: ni la vendedora ni el etiquetero ven ninguna.
+create or replace function public.veo(seccion text, empresa text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from perfiles p
+    where p.id = auth.uid() and p.activo and p.rol not in ('vendedora', 'etiquetero')
+      and (
+        p.rol = 'admin'
+        or (
+          (p.empresas is null or empresa = any (p.empresas))
+          and case seccion
+            when 'tareas' then p.ve_tareas
+            when 'biblioteca' then p.ve_biblioteca
+            when 'catalogos' then p.ve_catalogos
+            when 'parrilla' then p.ve_parrilla
+            else false
+          end
+        )
+      )
+  )
+$$;
+
+-- No ven la lista de personas (solo a sí mismos) ni hablan con Ultron.
+create or replace function public.personas() returns table (id uuid, nombre text, rol text, activo boolean, creador boolean)
+language sql stable security definer set search_path = public as $$
+  select p.id, coalesce(nullif(p.nombre, ''), split_part(coalesce(p.correo, ''), '@', 1), 'Sin nombre'), p.rol, p.activo, coalesce(p.dueno, false)
+  from perfiles p
+  where auth.uid() is not null and not coalesce(p.eliminado, false)
+    and (coalesce(yo_rol(), '') not in ('vendedora', 'etiquetero') or p.id = auth.uid())
+$$;
+create or replace function public.hablo_con_ultron() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from perfiles where id = auth.uid() and activo and rol not in ('vendedora', 'etiquetero') and (ultron or rol = 'admin'))
+$$;
+
+-- Los accesos, y quién es vendedora o etiquetero, no se cambian a mano.
+create or replace function public.cuidar_accesos() returns trigger
+language plpgsql as $$
+begin
+  if es_consola() or es_sistema() then return new; end if;
+  if (new.accesos is distinct from old.accesos or new.ag_usuario is distinct from old.ag_usuario
+      or new.inv_correo is distinct from old.inv_correo or new.ag_id is distinct from old.ag_id
+      or new.inv_id is distinct from old.inv_id)
+     and not es_dueno() then
+    raise exception 'Los accesos solo los cambia el administrador principal';
+  end if;
+  if new.rol = 'vendedora' and old.rol <> 'vendedora' and not es_dueno() then
+    raise exception 'Las vendedoras las crea el sistema al entrar desde Abuelito GO';
+  end if;
+  if new.rol = 'etiquetero' and old.rol <> 'etiquetero' and not es_dueno() then
+    raise exception 'El encargado de etiquetas lo crea el sistema al entrar desde el Inventario';
+  end if;
+  return new;
+end $$;
+
+-- ============================================================================
+-- 🔢 UPCs Generator (17 dic 2026)
+-- · upc_empresas: la numeración de cada empresa (su prefijo GS1, el siguiente
+--   número y el paso). La pone el administrador o quien tenga "upc_admin".
+-- · upcs: el registro de TODOS los UPC, por empresa y con su nombre. Los que
+--   se generan con el botón y los que ya venían en las etiquetas.
+-- · Un UPC nunca se borra ni se vuelve a usar (regla de GS1): se "anula".
+--   Cambiar el nombre o anular: solo el administrador o quien tenga el acceso
+--   "upc_admin" (Senen). Nadie cambia el número.
+-- Se puede correr varias veces.
+-- ============================================================================
+
+create or replace function public.upc_digito(d11 text) returns text
+language sql immutable as $$
+  select ((10 - ((
+    3 * (substr(d11, 1, 1)::int + substr(d11, 3, 1)::int + substr(d11, 5, 1)::int + substr(d11, 7, 1)::int + substr(d11, 9, 1)::int + substr(d11, 11, 1)::int)
+    + substr(d11, 2, 1)::int + substr(d11, 4, 1)::int + substr(d11, 6, 1)::int + substr(d11, 8, 1)::int + substr(d11, 10, 1)::int
+  ) % 10)) % 10)::text
+$$;
+
+create or replace function public.administra_upc() returns boolean
+language sql stable security definer set search_path = public as $$
+  select es_admin() or tengo_acceso('upc_admin')
+$$;
+
+create table if not exists public.upc_empresas (
+  set_id text primary key references public.etiquetas_sets (id),
+  prefijo text not null check (prefijo ~ '^[0-9]{6,10}$'),
+  siguiente bigint not null default 0 check (siguiente >= 0),
+  paso int not null default 1 check (paso between 1 and 10),
+  interno boolean not null default false,
+  actualizado timestamptz not null default now(),
+  quien text not null default ''
+);
+
+create table if not exists public.upcs (
+  upc text primary key check (upc ~ '^[0-9]{12}$' and right(upc, 1) = upc_digito(left(upc, 11))),
+  set_id text not null references public.etiquetas_sets (id),
+  nombre text not null default '' check (char_length(nombre) <= 160),
+  code text not null default '' check (char_length(code) <= 20),
+  origen text not null default 'generado' check (origen in ('generado', 'etiqueta')),
+  anulado boolean not null default false,
+  quien text not null default '',
+  creado timestamptz not null default now(),
+  cambiado timestamptz,
+  cambio_quien text not null default ''
+);
+create index if not exists upcs_set on public.upcs (set_id, upc);
+
+-- Quién y cuándo; el número, la empresa y el origen no se cambian.
+create or replace function public.antes_upc() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare v_nombre text;
+begin
+  if new.upc <> old.upc or new.set_id <> old.set_id or new.origen <> old.origen or new.creado <> old.creado or new.quien <> old.quien then
+    raise exception 'El número de un UPC no se cambia: si está mal, se anula y se genera otro';
+  end if;
+  select nombre into v_nombre from perfiles where id = auth.uid();
+  new.cambiado := now();
+  new.cambio_quien := coalesce(nullif(v_nombre, ''), 'Administrador');
+  return new;
+end $$;
+drop trigger if exists crm_antes_upc on public.upcs;
+create trigger crm_antes_upc before update on public.upcs
+  for each row execute function public.antes_upc();
+
+create or replace function public.antes_upc_empresa() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare v_nombre text;
+begin
+  select nombre into v_nombre from perfiles where id = auth.uid();
+  new.actualizado := now();
+  new.quien := coalesce(nullif(v_nombre, ''), 'Administrador');
+  return new;
+end $$;
+drop trigger if exists crm_antes_upc_empresa on public.upc_empresas;
+create trigger crm_antes_upc_empresa before insert or update on public.upc_empresas
+  for each row execute function public.antes_upc_empresa();
+
+alter table public.upcs enable row level security;
+alter table public.upc_empresas enable row level security;
+drop policy if exists upcs_ver on public.upcs;
+create policy upcs_ver on public.upcs for select to authenticated using (veo_etiquetas());
+drop policy if exists upcs_cambiar on public.upcs;
+create policy upcs_cambiar on public.upcs for update to authenticated using (administra_upc()) with check (administra_upc());
+drop policy if exists upc_empresas_ver on public.upc_empresas;
+create policy upc_empresas_ver on public.upc_empresas for select to authenticated using (veo_etiquetas());
+drop policy if exists upc_empresas_poner on public.upc_empresas;
+create policy upc_empresas_poner on public.upc_empresas for insert to authenticated with check (administra_upc());
+drop policy if exists upc_empresas_cambiar on public.upc_empresas;
+create policy upc_empresas_cambiar on public.upc_empresas for update to authenticated using (administra_upc()) with check (administra_upc());
+-- Sin política de insert ni de delete en upcs: se crean con generar_upc() y nunca se borran.
+
+-- Genera el siguiente UPC de la empresa y lo deja guardado a su nombre.
+-- Si ya hay uno generado con ese mismo nombre que no está en ninguna etiqueta, regresa ese (no gasta otro).
+create or replace function public.generar_upc(p_set text, p_nombre text, p_code text default '') returns public.upcs
+language plpgsql security definer set search_path = public as $$
+declare
+  v_e upc_empresas;
+  v_n text := upper(btrim(regexp_replace(coalesce(p_nombre, ''), '\s+', ' ', 'g')));
+  v_quien text;
+  v_cuerpo text;
+  v_upc text;
+  v_largo int;
+  v_fila upcs;
+begin
+  if not edito_etiquetas() then raise exception 'No tienes permiso para generar UPC'; end if;
+  if char_length(v_n) < 2 then raise exception 'Escribe primero el nombre del producto'; end if;
+  select * into v_e from upc_empresas where set_id = p_set for update;
+  if not found then raise exception 'Esta empresa todavía no tiene su numeración de UPC. Pídele a la oficina que la ponga en UPCs Generator.'; end if;
+  select u.* into v_fila from upcs u
+    where u.set_id = p_set and u.origen = 'generado' and not u.anulado and u.nombre = left(v_n, 160)
+      and not exists (select 1 from etiquetas_sets s, jsonb_array_elements(s.datos -> 'productos') p where not s.borrado and p ->> 'upc' = u.upc)
+    order by u.creado limit 1;
+  if found then return v_fila; end if;
+  select coalesce(nullif(nombre, ''), 'Centro de trabajo') into v_quien from perfiles where id = auth.uid();
+  v_largo := 11 - char_length(v_e.prefijo);
+  loop
+    if char_length(v_e.siguiente::text) > v_largo then raise exception 'Se acabaron los números de ese prefijo. Avísale a la oficina.'; end if;
+    v_cuerpo := v_e.prefijo || lpad(v_e.siguiente::text, v_largo, '0');
+    v_upc := v_cuerpo || upc_digito(v_cuerpo);
+    v_e.siguiente := v_e.siguiente + v_e.paso;
+    exit when not exists (select 1 from upcs where upc = v_upc);
+  end loop;
+  insert into upcs (upc, set_id, nombre, code, origen, quien) values (v_upc, p_set, left(v_n, 160), left(upper(btrim(coalesce(p_code, ''))), 20), 'generado', coalesce(v_quien, 'Centro de trabajo'))
+    returning * into v_fila;
+  update upc_empresas set siguiente = v_e.siguiente where set_id = p_set;
+  return v_fila;
+end $$;
+revoke all on function public.generar_upc(text, text, text) from public, anon;
+grant execute on function public.generar_upc(text, text, text) to authenticated;
+
+-- Los UPC escritos a mano en una etiqueta también quedan en el registro (sin pisar los que ya están).
+create or replace function public.upcs_de_etiquetas() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.tipo = 'gs1' and not new.borrado then
+    insert into upcs (upc, set_id, nombre, code, origen, quien)
+    select p ->> 'upc', new.id, left(upper(btrim(concat_ws(' ', nullif(p ->> 'brand', ''), p ->> 'name1', nullif(p ->> 'name2', ''), nullif(p ->> 'pack', '')))), 160), left(coalesce(p ->> 'code', ''), 20), 'etiqueta', coalesce(nullif(new.quien, ''), 'Etiquetas')
+    from jsonb_array_elements(new.datos -> 'productos') p
+    where (p ->> 'upc') ~ '^[0-9]{12}$' and right(p ->> 'upc', 1) = upc_digito(left(p ->> 'upc', 11))
+    on conflict (upc) do nothing;
+  end if;
+  return new;
+end $$;
+drop trigger if exists crm_upcs_de_etiquetas on public.etiquetas_sets;
+create trigger crm_upcs_de_etiquetas after insert or update on public.etiquetas_sets
+  for each row execute function public.upcs_de_etiquetas();
+
+-- Lo que ya hay: los UPC de las etiquetas de hoy…
+insert into public.upcs (upc, set_id, nombre, code, origen, quien)
+select p ->> 'upc', s.id, left(upper(btrim(concat_ws(' ', nullif(p ->> 'brand', ''), p ->> 'name1', nullif(p ->> 'name2', ''), nullif(p ->> 'pack', '')))), 160), left(coalesce(p ->> 'code', ''), 20), 'etiqueta', 'Etiquetas'
+from public.etiquetas_sets s, jsonb_array_elements(s.datos -> 'productos') p
+where s.tipo = 'gs1' and not s.borrado and (p ->> 'upc') ~ '^[0-9]{12}$' and right(p ->> 'upc', 1) = upc_digito(left(p ->> 'upc', 11))
+on conflict (upc) do nothing;
+
+-- …y la numeración de las dos empresas que ya tienen UPC (sigue desde el último).
+-- Diamond Rock va de dos en dos (…00991, 00993, 00995…); Mi Semago, de uno en uno.
+insert into public.upc_empresas (set_id, prefijo, paso, siguiente)
+select x.set_id, x.prefijo, x.paso,
+  coalesce((select max(substr(u.upc, 7, 5)::bigint) from public.upcs u where u.upc like x.prefijo || '%'), 0) + x.paso
+from (values ('diamond-rock', '815944', 2), ('mi-semago', '890237', 1)) as x(set_id, prefijo, paso)
+where exists (select 1 from public.etiquetas_sets s where s.id = x.set_id)
+on conflict (set_id) do nothing;
+
+-- Senen también puede corregir o anular un UPC.
+update public.perfiles set accesos = array_append(accesos, 'upc_admin')
+where usuario = 'senen' and rol <> 'etiquetero' and not ('upc_admin' = any (accesos));

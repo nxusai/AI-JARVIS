@@ -36,6 +36,7 @@ const PERSONAS = [
   { id: 'u-equipo1', nombre: 'Diseñador 1', correo: 'equipo1@ejemplo.com', rol: 'equipo', explica: 'Tu equipo: ve todo, mueve estatus, sube PDFs' },
   { id: 'u-admin', nombre: 'Eduardo', correo: 'admin@ejemplo.com', rol: 'admin', explica: 'Tú (admin): todo, más usuarios y bitácora' },
   { id: 'u-lupita', nombre: 'Lupita', correo: '', rol: 'vendedora', explica: 'Vendedora (entra desde Abuelito GO): solo ve Contenido para vender' },
+  { id: 'u-alfred', nombre: 'Alfred', correo: '', rol: 'etiquetero', explica: 'Encargado de etiquetas (entra desde el Inventario Mi Semago): solo ve las etiquetas' },
 ]
 // Etiquetas de ejemplo (inventadas): las de verdad las sube el cerebro.
 const ETIQUETAS_EJEMPLO = [
@@ -62,7 +63,7 @@ const VENDEDORAS = [
 ]
 // Accesos de ejemplo (Usuarios → Accesos).
 const ACCESOS = {
-  'u-senen': ['abuelito_go', 'inv_abuelito', 'inv_semago', 'etiquetas', 'mapa', 'webs', 'contenido', 'vendedoras', 'mesas', 'fiesta_editar', 'fiesta_agregar', 'etiquetas_editar'],
+  'u-senen': ['abuelito_go', 'inv_abuelito', 'inv_semago', 'etiquetas', 'mapa', 'webs', 'contenido', 'vendedoras', 'mesas', 'fiesta_editar', 'fiesta_agregar', 'etiquetas_editar', 'upc_admin'],
   'u-marisol': ['mesas', 'fiesta_editar', 'etiquetas'],
   'u-gerardo': ['abuelito_go', 'mapa', 'webs'],
   'u-equipo1': ['contenido', 'mapa'],
@@ -180,7 +181,8 @@ export function crearMuestra() {
   let folio = 0
 
   const CABEZAS = ['u-senen', 'u-gerardo', 'u-marisol', 'u-miguel']
-  for (const p of PERSONAS.filter((x) => x.rol !== 'vendedora')) db.perfiles.push({ id: p.id, nombre: p.nombre, usuario: p.id === 'u-admin' ? null : normalizarUsuario(p.nombre), correo: p.correo, rol: p.rol, activo: true, empresas: null, ve_tareas: true, ve_biblioteca: true, ve_catalogos: true, ve_parrilla: true, pide_extras: ['u-senen', 'u-gerardo'].includes(p.id), ve_leads: p.id === 'u-senen', ultron: CABEZAS.includes(p.id), accesos: ACCESOS[p.id] ?? [], ag_usuario: { 'u-senen': 'senen', 'u-gerardo': 'gerardo' }[p.id] ?? null, inv_correo: p.id === 'u-senen' ? 'senen@misemago.com' : null })
+  for (const p of PERSONAS.filter((x) => !['vendedora', 'etiquetero'].includes(x.rol))) db.perfiles.push({ id: p.id, nombre: p.nombre, usuario: p.id === 'u-admin' ? null : normalizarUsuario(p.nombre), correo: p.correo, rol: p.rol, activo: true, empresas: null, ve_tareas: true, ve_biblioteca: true, ve_catalogos: true, ve_parrilla: true, pide_extras: ['u-senen', 'u-gerardo'].includes(p.id), ve_leads: p.id === 'u-senen', ultron: CABEZAS.includes(p.id), accesos: ACCESOS[p.id] ?? [], ag_usuario: { 'u-senen': 'senen', 'u-gerardo': 'gerardo' }[p.id] ?? null, inv_correo: p.id === 'u-senen' ? 'senen@misemago.com' : null })
+  db.perfiles.push({ id: 'u-alfred', nombre: 'Alfred', usuario: 'etq.alfred', correo: '', rol: 'etiquetero', activo: true, empresas: ['mi-semago'], ve_tareas: false, ve_biblioteca: false, ve_catalogos: false, ve_parrilla: false, pide_extras: false, ve_leads: false, ultron: false, accesos: ['etiquetas', 'etiquetas_editar'], inv_id: uid() })
   for (const [id, nombre] of VENDEDORAS) db.perfiles.push({ id, nombre, usuario: `vend.${normalizarUsuario(nombre)}`, correo: '', rol: 'vendedora', activo: true, empresas: ['abuelito-cheese', 'abuelito-meat', 'abuelito-corn'], ve_tareas: false, ve_biblioteca: false, ve_catalogos: false, ve_parrilla: false, pide_extras: false, ve_leads: false, ultron: false, accesos: [], ag_id: uid() })
   db.perfiles.find((p) => p.id === 'u-admin').dueno = true
   // Un extra que pidió Senen para este mes.
@@ -1166,6 +1168,72 @@ export function crearMuestra() {
       if (!perfil() || !(tengo('etiquetas') || tengo('etiquetas_editar'))) return []
       db.etiquetas ??= copia(globalThis.__etiquetasMuestra ?? ETIQUETAS_EJEMPLO).map((d, i) => ({ id: d.id, nombre: d.nombre, tipo: d.tipo, datos: d, version: 1, actualizado: new Date(Date.now() - (i + 1) * 3600e3 * 7).toISOString(), quien: 'Ana Sofi', origen: 'cerebro', borrado: false }))
       return copia(db.etiquetas)
+    },
+    async inventarioPersonas(d) {
+      await espera(200)
+      if (!admin()) no('Solo el administrador')
+      db.inv ??= [
+        { id: 'i-admin', nombre: 'Eduardo Ramos', cargo: 'Administrador', rol: 'admin', activo: true, etiquetas: 'no', con_codigo: false },
+        { id: 'i-senen', nombre: 'Senén', cargo: 'Dueño', rol: 'dueno', activo: true, etiquetas: 'ver', con_codigo: true },
+        { id: 'i-karla', nombre: 'Karla', cargo: 'Secretaria · compras', rol: 'compras', activo: true, etiquetas: 'no', con_codigo: false },
+        { id: 'i-alfred', nombre: 'Alfred', cargo: 'Encargado de etiquetas', rol: 'almacen', activo: true, etiquetas: 'editar', con_codigo: true },
+      ]
+      const p = db.inv.find((x) => x.id === d.id)
+      if (d.accion === 'lista') return { ok: true, personas: copia(db.inv) }
+      if (d.accion === 'sugerir') return { ok: true, codigo: String(Math.floor(200000 + Math.random() * 700000)) }
+      if (d.accion === 'crear') db.inv.push({ id: uid(), nombre: d.nombre, cargo: d.cargo, rol: d.rol, activo: true, etiquetas: d.etiquetas, con_codigo: true })
+      if (d.accion === 'guardar') Object.assign(p, { nombre: d.nombre, cargo: d.cargo, rol: d.rol, etiquetas: d.etiquetas, activo: d.activo })
+      if (d.accion === 'codigo') p.con_codigo = true
+      if (d.accion === 'quitar-codigo') p.con_codigo = false
+      return { ok: true }
+    },
+    // 🔢 UPCs Generator (muestra): lo mismo que hace la base de verdad.
+    async upcs() {
+      if (!perfil() || !(admin() || tengo('etiquetas') || tengo('etiquetas_editar'))) return { upcs: [], empresas: [] }
+      await this.etiquetas()
+      db.upcs ??= []
+      db.upcEmpresas ??= [{ set_id: 'mi-semago', prefijo: '000000', siguiente: 103, paso: 1, interno: false }]
+      for (const s of db.etiquetas) if (s.tipo === 'gs1' && !s.borrado) for (const p of s.datos.productos) if (/^\d{12}$/.test(p.upc || '') && !db.upcs.some((u) => u.upc === p.upc)) db.upcs.push({ upc: p.upc, set_id: s.id, nombre: [p.brand, p.name1, p.name2, p.pack].filter(Boolean).join(' ').toUpperCase(), code: p.code, origen: 'etiqueta', anulado: false, quien: s.quien || 'Etiquetas', creado: s.actualizado, cambiado: null, cambio_quien: '' })
+      return copia({ upcs: [...db.upcs].sort((a, b) => a.upc.localeCompare(b.upc)), empresas: db.upcEmpresas })
+    },
+    async generarUpc(set_id, nombre, code = '') {
+      await espera(250)
+      if (!(admin() || tengo('etiquetas_editar'))) no('No tienes permiso para generar UPC')
+      const n = String(nombre || '').replace(/\s+/g, ' ').trim().toUpperCase()
+      if (n.length < 2) no('Escribe primero el nombre del producto')
+      await this.upcs()
+      const e = db.upcEmpresas.find((x) => x.set_id === set_id)
+      if (!e) no('Esta empresa todavía no tiene su numeración de UPC. Pídele a la oficina que la ponga en UPCs Generator.')
+      const enUso = new Set(db.etiquetas.flatMap((s) => (s.borrado ? [] : s.datos.productos.map((p) => p.upc))))
+      const libre = db.upcs.find((u) => u.set_id === set_id && u.origen === 'generado' && !u.anulado && u.nombre === n && !enUso.has(u.upc))
+      if (libre) return copia(libre)
+      const digito = (d) => String((10 - ([...d].reduce((a, ch, i) => a + Number(ch) * (i % 2 ? 1 : 3), 0) % 10)) % 10)
+      let upc
+      do {
+        const cuerpo = e.prefijo + String(e.siguiente).padStart(11 - e.prefijo.length, '0')
+        if (cuerpo.length > 11) no('Se acabaron los números de ese prefijo. Avísale a la oficina.')
+        upc = cuerpo + digito(cuerpo)
+        e.siguiente += e.paso
+      } while (db.upcs.some((u) => u.upc === upc))
+      const fila = { upc, set_id, nombre: n, code: String(code || '').toUpperCase(), origen: 'generado', anulado: false, quien: perfil().nombre, creado: ahora(), cambiado: null, cambio_quien: '' }
+      db.upcs.push(fila)
+      return copia(fila)
+    },
+    async guardarUpcEmpresa(set_id, { prefijo, siguiente, paso, interno }) {
+      await espera(200)
+      if (!(admin() || tengo('upc_admin'))) no('No tienes permiso para hacer eso')
+      await this.upcs()
+      const e = db.upcEmpresas.find((x) => x.set_id === set_id)
+      if (e) Object.assign(e, { prefijo, siguiente, paso, interno: Boolean(interno) })
+      else db.upcEmpresas.push({ set_id, prefijo, siguiente, paso, interno: Boolean(interno) })
+    },
+    async cambiarUpc(upc, cambios) {
+      await espera(200)
+      if (!(admin() || tengo('upc_admin'))) no('No tienes permiso para cambiar un UPC')
+      Object.assign(db.upcs.find((u) => u.upc === upc), cambios, { cambiado: ahora(), cambio_quien: perfil().nombre })
+    },
+    async cargarEtiquetas() {
+      return { ok: true, cargadas: 0, productos: 0 }
     },
     async guardarEtiquetas(set, datos, que = '') {
       await espera(300)

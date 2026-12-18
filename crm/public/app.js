@@ -74,6 +74,7 @@ import * as Mapa from './mapa.js'
 import * as Mesas from './mesas.js'
 import * as Pro from './pro.js'
 import * as Etiquetas from './etiquetas.js'
+import * as InvPersonas from './inventario-personas.js'
 
 let D // los datos
 let MUESTRA = false
@@ -168,15 +169,18 @@ const esEquipo = () => S.yo && (S.yo.rol === 'equipo' || S.yo.rol === 'admin')
 const esAdmin = () => S.yo?.rol === 'admin'
 const esCliente = () => S.yo?.rol === 'cliente'
 const esVendedora = () => S.yo?.rol === 'vendedora'
+// El encargado de etiquetas: entra desde el Inventario Mi Semago y solo ve las etiquetas.
+const esEtiquetero = () => S.yo?.rol === 'etiquetero'
+const INVENTARIO = 'https://inventario-mi-semago.netlify.app'
 /** Un acceso de la puerta (Usuarios → Accesos). El admin, todos; la vendedora, ninguno. */
-const tengo = (a) => Boolean(S.yo) && !esVendedora() && (esAdmin() || (S.yo.accesos ?? []).includes(a))
+const tengo = (a) => Boolean(S.yo) && !esVendedora() && (!esEtiquetero() || a.startsWith('etiquetas')) && (esAdmin() || (S.yo.accesos ?? []).includes(a))
 const marcaDeEmpresa = (id) => S.empresas.find((e) => e.id === id)?.marca ?? (String(id).startsWith('abuelito') ? 'abuelito' : id)
 /** Si una empresa entra en lo que se está viendo (selector de arriba). */
 const enMarca = (id) => !S.marca || marcaDeEmpresa(id) === S.marca
 const NOMBRE_MARCA = { '': 'Todas', 'mi-semago': 'Mi Semago', abuelito: 'El Abuelito INC' }
 /** Las marcas que esta persona trabaja (para saber si enseñar el selector). */
 function marcasMias() {
-  if (esVendedora()) return []
+  if (esVendedora() || esEtiquetero()) return []
   const ms = new Set(S.empresas.filter((e) => e.activa && (esAdmin() || !S.yo.empresas || S.yo.empresas.includes(e.id))).map((e) => e.marca).filter((m) => m === 'mi-semago' || m === 'abuelito'))
   return [...ms]
 }
@@ -251,6 +255,11 @@ async function ocupado(boton, trabajo) {
 // -- cargar ------------------------------------------------------------------
 
 async function cargarTodo() {
+  if (esEtiquetero()) {
+    // Solo las etiquetas (la página de etiquetas las trae sola; la base de datos no le deja ver otra cosa).
+    Object.assign(S, { empresas: [], tareas: [], carpetas: [], biblioteca: [], catalogos: [], clientes: [], contenidos: [], plan: [], fiesta: [], web: [], leads: [], usuarios: [], personas: [S.yo] })
+    return
+  }
   if (esVendedora()) {
     // La vendedora solo tiene su contenido (la base de datos tampoco le deja ver otra cosa).
     S.empresas = await D.empresas()
@@ -498,6 +507,7 @@ async function empezar() {
 function vistasPermitidas() {
   // La vendedora: solo su contenido para vender.
   if (esVendedora()) return ['contenido']
+  if (esEtiquetero()) return ['etiquetas']
   const v = []
   // La puerta a todo: Abuelito GO, inventarios, etiquetas, mapa y websites.
   if (accesosVisibles().length) v.push('accesos')
@@ -527,7 +537,7 @@ function vistasPermitidas() {
 // -- marco -------------------------------------------------------------------
 
 const NOMBRES_VISTA = { accesos: 'Accesos', etiquetas: 'Etiquetas', mapa: 'Mapa', contenido: 'Contenido', tareas: 'Tareas', parrilla: 'Parrilla', biblioteca: 'Biblioteca', catalogos: 'Catálogos', leads: 'Leads', web: 'WEBSITE LEADS', anuncios: 'Anuncios', fiesta: 'Fiesta', usuarios: 'Usuarios', bitacora: 'Bitácora' }
-const ROLES = { admin: 'Administrador', equipo: 'Equipo', cliente: 'Cliente', vendedora: 'Vendedora' }
+const ROLES = { admin: 'Administrador', equipo: 'Equipo', cliente: 'Cliente', vendedora: 'Vendedora', etiquetero: 'Etiquetas' }
 
 function pintar() {
   const app = $('#app')
@@ -536,11 +546,11 @@ function pintar() {
     <header class="cabeza">
       ${MUESTRA && !S.verComoMuestra ? `<div class="franja-muestra">Muestra con datos de ejemplo · nada se guarda de verdad <button class="btn chico" data-accion="cambiar-muestra">Cambiar de persona</button></div>` : ''}
       <div class="cabeza-fila">
-        <div class="marca">${logo()}<div><b>MI SEMAGO · ABUELITO</b><span>Centro de trabajo · NXUS AI</span></div></div>
-        <button class="btn chico buscar-btn" data-accion="buscador" title="Buscar (⌘K)">🔍<span class="solo-ancho"> Buscar</span> <kbd class="solo-ancho">⌘K</kbd></button>
+        <div class="marca">${logo()}<div><b>${esEtiquetero() ? 'MI SEMAGO' : 'MI SEMAGO · ABUELITO'}</b><span>${esEtiquetero() ? 'Etiquetas Zebra' : 'Centro de trabajo · NXUS AI'}</span></div></div>
+        ${esEtiquetero() ? `<a class="btn chico" href="${INVENTARIO}">← Volver al Inventario</a>` : '<button class="btn chico buscar-btn" data-accion="buscador" title="Buscar (⌘K)">🔍<span class="solo-ancho"> Buscar</span> <kbd class="solo-ancho">⌘K</kbd></button>'}
         ${selectorMarca()}
         <div class="quien"><b>${h(S.yo.nombre)}</b><span>${ROLES[S.yo.rol]}</span></div>
-        ${esVendedora() || VER_COMO || S.verComoMuestra ? '' : '<button class="btn chico" data-accion="mi-clave" title="Cambiar mi contraseña" aria-label="Cambiar mi contraseña">🔑<span class="solo-ancho"> Contraseña</span></button>'}
+        ${esVendedora() || esEtiquetero() || VER_COMO || S.verComoMuestra ? '' : '<button class="btn chico" data-accion="mi-clave" title="Cambiar mi contraseña" aria-label="Cambiar mi contraseña">🔑<span class="solo-ancho"> Contraseña</span></button>'}
         ${VER_COMO || S.verComoMuestra ? '' : '<button class="btn chico" data-accion="salir">Salir</button>'}
       </div>
       <nav class="pestanas">
@@ -601,7 +611,7 @@ function cabezaMovil() {
   const titulo = esVendedora() ? 'Contenido para vender' : S.vista === 'mas' ? 'Más' : S.vista === 'web' ? 'Website leads' : NOMBRES_VISTA[S.vista] || ''
   const hoy = new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'short' })
   return `<div class="m-cab">
-    <div class="m-fila"><button class="m-menu" data-accion="menu-movil" aria-label="Menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span class="m-fecha">${S.vista === 'leads' ? 'Mi Semago · WhatsApp' : h(hoy)}</span>${esVendedora() ? '' : '<button class="m-buscar" data-accion="buscador" aria-label="Buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>'}</div>
+    <div class="m-fila"><button class="m-menu" data-accion="menu-movil" aria-label="Menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span class="m-fecha">${S.vista === 'leads' ? 'Mi Semago · WhatsApp' : h(hoy)}</span>${esVendedora() || esEtiquetero() ? '' : '<button class="m-buscar" data-accion="buscador" aria-label="Buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>'}</div>
     <h1 class="m-titulo">${titulo}</h1>
     ${selectorMarca(true)}
     ${esCliente() && S.vista === 'tareas' ? `<p class="m-frase">${fraseDelDia(datosFrase())}</p>` : ''}
@@ -629,10 +639,11 @@ function vistaMas() {
   const ICO = { etiquetas: ['🏷️', '#fbf1e0'], accesos: ['🔓', '#e8eefc'], mapa: ['🗺️', '#e7f4ec'], contenido: ['📣', '#fbf1e0'], biblioteca: ['📁', '#e8eefc'], catalogos: ['📘', '#fbf1e0'], web: ['🌐', '#e7f4ec'], fiesta: ['🎉', '#fbe9e1'], leads: ['📞', '#e8eefc'], anuncios: ['📈', '#efe9fb'], parrilla: ['📅', '#efe9fb'], tareas: ['✅', '#e7f4ec'], usuarios: ['👥', '#efefec'], bitacora: ['📜', '#efefec'] }
   const fila = (attrs, ico, fondo, texto, extra = '') => `<button class="m-fila-l" ${attrs}><span class="m-ic" style="background:${fondo}">${ico}</span><span class="m-txt">${texto}</span>${extra}<span class="m-flecha">›</span></button>`
   return `
-    <div class="m-perfil"><span class="m-av grande">${h(primerNombre(S.yo.nombre).slice(0, 1).toUpperCase())}</span><div><b>${h(S.yo.nombre)}</b><span>${ROLES[S.yo.rol]} · ${esVendedora() ? 'El Abuelito INC' : 'Mi Semago · Abuelito'}</span></div></div>
+    <div class="m-perfil"><span class="m-av grande">${h(primerNombre(S.yo.nombre).slice(0, 1).toUpperCase())}</span><div><b>${h(S.yo.nombre)}</b><span>${ROLES[S.yo.rol]} · ${esVendedora() ? 'El Abuelito INC' : esEtiquetero() ? 'Mi Semago' : 'Mi Semago · Abuelito'}</span></div></div>
     ${enMas.length ? `<div class="m-grupo">${enMas.map((v) => fila(`data-vista="${v}"`, ICO[v]?.[0] ?? '•', ICO[v]?.[1] ?? '#efefec', v === 'web' ? 'Website leads' : NOMBRES_VISTA[v], v === 'web' && webNuevos() ? `<i class="m-num fijo">${webNuevos()}</i>` : '')).join('')}</div>` : ''}
     <div class="m-grupo">
-      ${esVendedora() || VER_COMO ? '' : fila('data-accion="mi-clave"', '🔑', '#efefec', 'Cambiar contraseña')}
+      ${esEtiquetero() ? `<a class="m-fila-l" href="${INVENTARIO}"><span class="m-ic" style="background:#e8eefc">📦</span><span class="m-txt">Volver al Inventario</span><span class="m-flecha">›</span></a>` : ''}
+      ${esVendedora() || esEtiquetero() || VER_COMO ? '' : fila('data-accion="mi-clave"', '🔑', '#efefec', 'Cambiar contraseña')}
       ${fila('data-accion="ver-fondo"', '🖼️', '#efefec', 'Ver el fondo')}
       ${MUESTRA ? fila('data-accion="cambiar-muestra"', '👤', '#efefec', 'Cambiar de persona (muestra)') : ''}
       <button class="m-fila-l" data-accion="salir"><span class="m-txt m-rojo">Cerrar sesión</span></button>
@@ -713,7 +724,7 @@ const ACCESOS = [
   { k: 'webs', marca: 'mi-semago', ico: '🌐', titulo: 'Website Mi Semago', enlace: 'web_semago' },
   { k: 'contenido', o: 'vendedoras', marca: '', ico: '📣', titulo: 'Contenido para vender', sub: 'El material de las vendedoras y quién lo usa', vista: 'contenido' },
 ]
-const NOMBRE_ACCESO = { etiquetas_editar: 'Etiquetas Zebra: agregar y cambiar', mesas: 'Fiesta: acomodar las mesas (mover gente, nombrar mesas)', fiesta_editar: 'Fiesta: corregir invitados (nombre, teléfono y empresa)', fiesta_agregar: 'Fiesta: agregar invitados y empresas', abuelito_go: 'Abuelito GO', inv_abuelito: 'Inventario El Abuelito', inv_semago: 'Inventario Mi Semago', etiquetas: 'Etiquetas Zebra (ver)', mapa: 'Mapa', webs: 'Websites', contenido: 'Contenido para vender (subir y ver)', vendedoras: 'Vendedoras: ranking e historial' }
+const NOMBRE_ACCESO = { etiquetas_editar: 'Etiquetas Zebra: agregar y cambiar', upc_admin: 'UPCs Generator: poner la numeración, corregir y anular UPC', mesas: 'Fiesta: acomodar las mesas (mover gente, nombrar mesas)', fiesta_editar: 'Fiesta: corregir invitados (nombre, teléfono y empresa)', fiesta_agregar: 'Fiesta: agregar invitados y empresas', abuelito_go: 'Abuelito GO', inv_abuelito: 'Inventario El Abuelito', inv_semago: 'Inventario Mi Semago', etiquetas: 'Etiquetas Zebra (ver)', mapa: 'Mapa', webs: 'Websites', contenido: 'Contenido para vender (subir y ver)', vendedoras: 'Vendedoras: ranking e historial' }
 const NOMBRE_ENLACE = { abuelito_go: 'Abuelito GO', inv_semago: 'Inventario Mi Semago', etiquetas: 'Etiquetas Zebra (link de la carpeta o del programa)', web_semago: 'Website Mi Semago', web_abuelito: 'Website El Abuelito' }
 const hostDe = (u) => {
   try {
@@ -2703,6 +2714,7 @@ function vistaUsuarios() {
           : '<p class="ayuda">Todavía no entra ninguna.</p>'
       }
     </div>
+    ${InvPersonas.seccion()}
     ${eliminados ? `<p class="ayuda">${eliminados} usuario${eliminados === 1 ? '' : 's'} eliminado${eliminados === 1 ? '' : 's'} con historial: ya no pueden entrar, pero sus tareas y archivos siguen diciendo de quién son.</p>` : ''}
     <div class="seccion" style="margin-top:16px">
       <h3>Empresas</h3>
@@ -3751,8 +3763,13 @@ export async function iniciar(datos, { muestra = false, verComo = false } = {}) 
     // Imprimir: quien ve las etiquetas (no al "ver como" otra persona).
     puedoImprimir: () => !VER_COMO && !S.verComoMuestra && veoEtiquetas(),
     veoEtiquetas,
+    // Corregir o anular un UPC y poner la numeración: el administrador y quien tenga ese acceso (Senen). Nunca el encargado de etiquetas.
+    administraUpc: () => !VER_COMO && !S.verComoMuestra && (esAdmin() || (tengo('upc_admin') && !esEtiquetero())),
     linkPrograma: () => S.enlaces?.etiquetas || '',
+    // El encargado de etiquetas llena e imprime; las empresas nuevas las crea la oficina.
+    soloEtiquetas: () => esEtiquetero(),
   })
+  InvPersonas.montar(herramientas)
   Vender.montar(herramientas)
   Mapa.montar(herramientas)
   Mesas.montar(herramientas)

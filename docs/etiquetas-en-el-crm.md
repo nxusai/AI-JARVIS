@@ -121,3 +121,31 @@ Pendiente de ese día: apagar las actualizaciones automáticas de macOS en el Ma
 | terramar | Terramar | traza | 2 |
 | tonanzin | Tonanzin | traza | 1 |
 | **Total** | | | **214** |
+
+## Imprimir sin el Mac mini (15 dic 2026)
+
+Eduardo pidió que se pueda imprimir ya, con el Mac mini apagado.
+- **🖨️ Imprimir** ahora imprime desde la computadora donde está abierta la página (`imprimirAqui` en `etiquetas.js`): ventana de imprimir del navegador, una hoja 4×4 pulgadas por etiqueta, hasta 300. Esa computadora debe tener la Zebra instalada como impresora. El botón "Mandarla a la Zebra de la oficina" (por el cerebro) solo sale si el cerebro está conectado. Ultron sigue imprimiendo solo por el cerebro.
+- **📥 Cargar las etiquetas guardadas** (solo admin; función `etiquetas-cargar`): mete las empresas de la copia del repo (`crm/netlify/lib/etiquetas-copia.mjs`, 30 empresas, 214 productos) que falten en `etiquetas_sets`, con `origen = 'cerebro'`. Nunca pisa una que ya esté.
+- **Cuando el Mac mini vuelva:** sus etiquetas reemplazan a las de la copia que nadie tocó; las empresas cambiadas en la página bajan al cerebro y reemplazan a las suyas (lo anterior queda en su historial): revisar el historial de las empresas tocadas.
+- El encargado de etiquetas (rol `etiquetero`) no ve "+ Nueva empresa": las empresas las crea la oficina.
+
+## UPCs Generator (17 dic 2026)
+
+- Dentro de Etiquetas Zebra hay una segunda pestaña, **🔢 UPCs Generator**: todos los UPC por empresa, con su nombre, quién lo creó y si ya está en una etiqueta.
+- En el formulario de una etiqueta de código de barras hay un botón **🔢 Generar UPC**: da el siguiente de la numeración de esa empresa y lo deja guardado.
+- Cada empresa tiene su numeración (`upc_empresas`: prefijo GS1, siguiente número, paso). Diamond Rock (815944, de 2 en 2) y Mi Semago (890237, de 1 en 1) salen de los UPC que ya tenían; **falta confirmar con el certificado de GS1 cuántos dígitos tiene de verdad cada prefijo**.
+- Un UPC nunca se borra ni se repite: se anula. Cambiar el nombre, anular o poner la numeración: el administrador y quien tenga el acceso `upc_admin` (Senen). El encargado de etiquetas solo genera.
+- Los UPC escritos a mano en una etiqueta entran solos al registro.
+- Base: `crm/supabase/bloque-2026-12-17-upcs.sql`. Página: `crm/public/upcs.js`.
+- La impresión directa a la Zebra (Zebra Browser Print) vive en `crm/public/zebra.js`.
+
+## Nombre grande y dirección junto al logo (17 dic 2026)
+
+Lo pidió el cliente al ver las primeras etiquetas impresas de Prime Meats. Solo en las etiquetas con código de barras (gs1):
+
+- El **nombre del producto** sale lo más grande que quepa, en 1 o 2 renglones (`nombreGrande` en `crm/public/etiqueta-dibujo.js`). Sin nombre en inglés, el nombre ocupa ese espacio.
+- La **dirección y el teléfono del cliente** ya no van en el nombre: cada etiqueta guarda `dir` (hasta 3 renglones) y `dir_lado` (`derecha` o `izquierda`). Salen abajo, en una mitad, y el logo en la otra. Sin dirección, el logo sigue al centro.
+- Las etiquetas hechas antes con la dirección escrita en el nombre (y el nombre en "Marca") se acomodan solas al abrir la página (`arreglado`): se reconocen porque traen un teléfono en los renglones del nombre. Quedan guardadas así la próxima vez que alguien guarde algo en esa empresa.
+- Las etiquetas sin código de barras (traza) no cambiaron.
+- El programa de la oficina (`bridge/etiquetas/plantilla.html`, el del Mac mini) sigue con el diseño anterior: falta pasarle esto cuando el Mac mini vuelva a prenderse.

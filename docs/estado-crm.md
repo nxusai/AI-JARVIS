@@ -121,3 +121,11 @@ El Centro de trabajo es la entrada a todos los sistemas de Mi Semago y El Abueli
 ## Etiquetas Zebra (8 dic 2026)
 
 Pestaña "Etiquetas" (tarjeta "🏷️ Etiquetas Zebra" en Accesos): todas las etiquetas de todas las empresas, dibujadas y en orden, se actualiza sola. Botón 🖨️ Imprimir (va por el cerebro a la Zebra) y Ultron también imprime. Acceso `etiquetas` = ver, `etiquetas_editar` = agregar empresas, productos y logos; quitar = solo admin. Link de solo ver para el grupo de Ana Sofi (`/etiquetas/#k=…`). Los datos los llena el cerebro (Mac mini) y lo que se cambia aquí baja solo al programa de la Zebra. Todo el detalle: `docs/etiquetas-en-el-crm.md`. SQL: `crm/supabase/bloque-2026-12-08-etiquetas.sql` (para revisar si ya está: `etiquetas_sets` existe).
+
+## Encargado de etiquetas desde el Inventario (15 dic 2026)
+
+Alfred (encargado de etiquetas) no entra al Centro de trabajo directo: entra al Inventario Mi Semago con su código de 6 números y toca **Etiquetas Zebra**. La función `pase-etiquetas` le abre el Centro con el rol `etiquetero`, que solo ve las etiquetas (candados en la base: `bloque-2026-12-15-etiquetero.sql`). El permiso se da en el Inventario → Personas. Detalle en `docs/guia-inventario.md`.
+
+## El Inventario se maneja desde Usuarios (15 dic 2026)
+
+Eduardo: "el CRM donde Senen entra es el cerebro de todo". En **Usuarios** hay una sección **📦 Inventario Mi Semago** (solo admin): lista de quién entra, alta con nombre y código, cambiar o quitar código, rol, permiso de Etiquetas Zebra y apagar. Módulo `crm/public/inventario-personas.js`, función `crm/netlify/functions/inventario-personas.mjs`: lee y cambia datos con `INV_SERVICE_KEY`; el alta y los códigos se los pide a las funciones del propio Inventario con una sesión de su administrador. El administrador del Inventario no se cambia desde aquí.
