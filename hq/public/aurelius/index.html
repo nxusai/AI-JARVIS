@@ -12,14 +12,14 @@
 @font-face{font-family:Cinzel;font-weight:700;font-display:swap;src:url(f/cinzel-latin-700-normal.woff2)}
 @font-face{font-family:Cormorant;font-style:italic;font-weight:500;font-display:swap;src:url(f/cormorant-garamond-latin-500-italic.woff2)}
 @font-face{font-family:Cormorant;font-weight:600;font-display:swap;src:url(f/cormorant-garamond-latin-600-normal.woff2)}
-:root{--oro:#CE9841;--oro2:#A36F1C;--crema:#EFE4C8;--tenue:#b9ad8c;--bg:#050505;--panel:#0e0e0b;--linea:rgba(206,152,65,.28)}
-body.come{--bg:#0d0f06;--panel:#171a0b;--linea:rgba(206,152,65,.34)}
+:root{--oro:#D9AE52;--oro2:#A87A2C;--crema:#F2E8D2;--tenue:#bfb193;--bg:#080706;--panel:#12100d;--linea:rgba(217,174,82,.28)}
+body.come{--linea:rgba(217,174,82,.34)}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-body{background:var(--bg);color:var(--crema);font-family:Cormorant,Georgia,serif;font-size:18px;line-height:1.3;transition:background .6s;overflow-x:hidden;min-height:100dvh}
+body{background:radial-gradient(ellipse 120% 50% at 50% 0,rgba(240,160,75,.10),transparent 70%) fixed,repeating-linear-gradient(90deg,#141210 0 7px,#070605 7px 8px,#1b1815 8px 16px,#0f0d0b 16px 17px) fixed,var(--bg);color:var(--crema);font-family:Cormorant,Georgia,serif;font-size:18px;line-height:1.3;transition:background .6s;overflow-x:hidden;min-height:100dvh}
 .c{font-family:Cinzel,serif;text-transform:uppercase}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-.oroT{background:linear-gradient(180deg,#f6dc9e,#CE9841 50%,#8a5a12);-webkit-background-clip:text;background-clip:text;color:transparent}
+.oroT{background:linear-gradient(180deg,#F3D68C,#D9AE52 50%,#8a5a12);-webkit-background-clip:text;background-clip:text;color:transparent}
 .regla{display:flex;align-items:center;gap:10px;margin:14px auto}
 .regla i{height:1px;flex:1;background:linear-gradient(90deg,transparent,var(--oro))}
 .regla i:last-child{background:linear-gradient(270deg,transparent,var(--oro))}
@@ -27,10 +27,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 /* ---------- inicio ---------- */
 #inicio{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:safe center;overflow-y:auto;padding:28px 24px calc(28px + env(safe-area-inset-bottom));text-align:center;
- background:radial-gradient(ellipse 90% 60% at 50% 30%,#3a3f18 0,#1a1c0c 48%,#050505 100%);transition:opacity .55s ease,transform .55s cubic-bezier(.2,.7,.2,1),visibility .55s}
+ background:radial-gradient(ellipse 70% 42% at 50% 30%,rgba(244,170,80,.34),rgba(240,150,60,.10) 55%,rgba(240,150,60,0) 76%),radial-gradient(ellipse 120% 40% at 50% 105%,rgba(240,150,60,.14),transparent 70%),repeating-linear-gradient(90deg,#141210 0 7px,#070605 7px 8px,#1b1815 8px 16px,#0f0d0b 16px 17px),#070605;transition:opacity .55s ease,transform .55s cubic-bezier(.2,.7,.2,1),visibility .55s}
 #inicio.fuera{opacity:0;transform:scale(1.08);visibility:hidden;pointer-events:none}
-#inicio:before{content:"";position:absolute;inset:14px;border:1px solid rgba(206,152,65,.6);pointer-events:none}
-.logo{height:min(30dvh,270px);flex:none;aspect-ratio:600/784;background:linear-gradient(160deg,#f0d090,#CE9841 45%,#A36F1C);-webkit-mask:url(img/logo.png) center/contain no-repeat;mask:url(img/logo.png) center/contain no-repeat;animation:entra .9s cubic-bezier(.2,.7,.2,1) both,flota 6s ease-in-out 1s infinite}
+#inicio:before{content:"";position:absolute;inset:14px;border:1px solid rgba(217,174,82,.6);pointer-events:none}
+.logo{height:min(30dvh,270px);flex:none;aspect-ratio:600/784;background:linear-gradient(160deg,#F3D68C,#D9AE52 45%,#A87A2C);-webkit-mask:url(img/logo.png) center/contain no-repeat;mask:url(img/logo.png) center/contain no-repeat;animation:entra .9s cubic-bezier(.2,.7,.2,1) both,flota 6s ease-in-out 1s infinite}
 .marca{font-size:clamp(34px,10vw,50px);letter-spacing:.3em;padding-left:.3em;color:var(--oro);margin-top:16px;animation:entra .9s .12s cubic-bezier(.2,.7,.2,1) both}
 .quien{font-size:12px;letter-spacing:.42em;padding-left:.42em;color:var(--crema);margin-top:4px;animation:entra .9s .2s both}
 .lema{font-style:italic;font-size:21px;color:var(--tenue);animation:entra .9s .28s both}
@@ -40,7 +40,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .btn:active{transform:scale(.97)}
 .btn b{display:block;font-family:Cinzel;font-weight:700;font-size:21px;letter-spacing:.22em;padding-left:.22em;text-transform:uppercase}
 .btn small{display:block;font-style:italic;font-size:16px;margin-top:2px;opacity:.85}
-.btn.a{background:linear-gradient(180deg,#e7c078,#CE9841 50%,#A36F1C);color:#0b0a05;box-shadow:0 10px 30px rgba(206,152,65,.25)}
+.btn.a{background:linear-gradient(180deg,#F3D68C,#D9AE52 50%,#A87A2C);color:#0b0a05;box-shadow:0 10px 30px rgba(217,174,82,.25)}
 .btn.b{background:rgba(0,0,0,.35);color:var(--oro)}
 .btn:after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-20deg);animation:brillo 4.5s 1.4s infinite}
 .pieI{font-size:10px;letter-spacing:.28em;color:var(--tenue);margin-top:10px;line-height:1.9;animation:entra .9s .64s both}
@@ -85,16 +85,16 @@ section{padding:8px 0 6px;scroll-margin-top:118px}
 .cab .l{font-style:italic;color:var(--tenue);margin-top:8px;font-size:18px}
 .cab .regla{margin:12px 0 6px}.cab .regla i:first-child{display:none}
 .items{padding:4px 22px 0}
-.it{padding:11px 0;border-bottom:1px solid rgba(206,152,65,.13);opacity:0;transform:translateY(16px);transition:opacity .6s,transform .6s cubic-bezier(.2,.7,.2,1)}
+.it{padding:11px 0;border-bottom:1px solid rgba(217,174,82,.13);opacity:0;transform:translateY(16px);transition:opacity .6s,transform .6s cubic-bezier(.2,.7,.2,1)}
 .ver .it{opacity:1;transform:none}
 .fila{display:flex;align-items:baseline;gap:8px}
 .nom{font-family:Cinzel;font-weight:700;font-size:15px;letter-spacing:.1em;text-transform:uppercase;color:var(--crema)}
 .nom small{font-weight:500;font-size:10px;color:var(--tenue);letter-spacing:.1em;margin-left:4px}
-.pts{flex:1;border-bottom:1px dotted rgba(206,152,65,.5);transform:translateY(-4px);min-width:14px}
+.pts{flex:1;border-bottom:1px dotted rgba(217,174,82,.5);transform:translateY(-4px);min-width:14px}
 .pre{font-family:Cinzel;font-weight:700;font-size:17px;color:var(--oro)}
 .des{font-style:italic;color:var(--tenue);font-size:17px;margin-top:2px;line-height:1.22}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
-.grid2 .it{border-bottom:1px solid rgba(206,152,65,.13)}
+.grid2 .it{border-bottom:1px solid rgba(217,174,82,.13)}
 .salsas{margin:16px 22px 0;padding:16px 16px 10px;border:1px solid var(--linea);border-radius:4px;background:var(--panel);transition:background .6s}
 .salsas h3{font-family:Cinzel;font-weight:500;font-size:17px;letter-spacing:.2em;color:var(--oro);text-transform:uppercase;text-align:center}
 .salsas p{font-style:italic;color:var(--tenue);text-align:center;font-size:16px;margin:2px 0 10px}
@@ -119,13 +119,23 @@ section{padding:8px 0 6px;scroll-margin-top:118px}
 .fin .es{font-style:italic;font-size:22px;color:var(--oro)}
 .otro{display:block;width:calc(100% - 44px);max-width:420px;margin:26px auto 0;padding:16px;border:1px solid var(--oro);border-radius:3px;font-family:Cinzel;font-weight:700;font-size:14px;letter-spacing:.2em;text-transform:uppercase;color:var(--oro)}
 .otro:active{transform:scale(.97)}
-.arriba{position:fixed;left:14px;bottom:calc(16px + env(safe-area-inset-bottom));width:40px;height:40px;border-radius:50%;background:rgba(206,152,65,.88);color:#0b0a05;font-size:20px;z-index:9;opacity:0;transform:translateY(20px);transition:all .35s;pointer-events:none;box-shadow:0 8px 20px rgba(0,0,0,.5)}
+.arriba{position:fixed;left:14px;bottom:calc(16px + env(safe-area-inset-bottom));width:40px;height:40px;border-radius:50%;background:rgba(217,174,82,.88);color:#0b0a05;font-size:20px;z-index:9;opacity:0;transform:translateY(20px);transition:all .35s;pointer-events:none;box-shadow:0 8px 20px rgba(0,0,0,.5)}
 .arriba.on{opacity:1;transform:none;pointer-events:auto}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.it,.foto img{opacity:1;transform:none}}
+.greca{height:20px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='20'%3E%3Cpath d='M0 18.6H24M3 18.6V1.4H21V14H8V6H16V10.2H12' fill='none' stroke='%23D9AE52' stroke-width='1.7'/%3E%3C/svg%3E") center/24px 20px repeat-x}
+#inicio .greca{position:absolute;left:24px;right:24px}
+#inicio .greca.t{top:24px}#inicio .greca.b{bottom:calc(24px + env(safe-area-inset-bottom))}
+.cuerpo>.greca{margin:18px 22px 0;opacity:.85}
+.tituloB{flex:0 1 auto;margin:0 auto;padding:6px 16px 5px;background:url(img/marmol.jpg) center/cover;color:#15110c;border:1px solid var(--oro);box-shadow:0 0 0 3px rgba(0,0,0,.6),0 0 0 4px rgba(217,174,82,.5);font-size:12.5px;white-space:nowrap}
+.barra{background:rgba(8,7,6,.88)}
+.cab h2{background:linear-gradient(180deg,#F3D68C,#D9AE52 55%,#A87A2C);-webkit-background-clip:text;background-clip:text;color:transparent}
+.portada h1{background:linear-gradient(180deg,#F3D68C,#D9AE52 55%,#A87A2C);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mascota{filter:drop-shadow(0 0 40px rgba(240,160,75,.25))}
 </style>
 </head>
 <body>
 <div id="inicio">
+  <i class="greca t"></i><i class="greca b"></i>
   <div class="logo" role="img" aria-label="Aurelius"></div>
   <div class="marca c">Aurelius</div>
   <div class="quien c">Restaurante come todo</div>
@@ -174,7 +184,7 @@ function pinta(cual){
     ?`<div class="portada"><img class="mascota" src="img/aurelius.jpg" alt="Aurelius"><p class="c" style="font-style:normal;font-size:11px;letter-spacing:.4em;color:var(--crema)">Aurelius presenta</p><h1>La conquista<br>del come todo</h1><div class="regla" style="width:200px"><i></i><b></b><i></i></div><div class="precioG">$${D.pCome}</div><div class="porP">Por persona · Come todo lo que quieras</div><p>Tú decides cuándo parar.</p><div class="reglas">${esc(D.rCome)}</div></div>`
     :`<div class="portada"><p class="c" style="font-style:normal;font-size:11px;letter-spacing:.4em;color:var(--crema)">Aurelius</p><h1>Menú a la carta</h1><div class="regla" style="width:200px"><i></i><b></b><i></i></div><p>Elige tu batalla.</p></div>`;
   $('#cuerpo').innerHTML=portada+secs.map(seccion).join('')+
-    `<button class="otro" data-ir="${otro}">Ver ${NOM[otro]} →</button>
+    `<div class="greca"></div><button class="otro" data-ir="${otro}">Ver ${NOM[otro]} →</button>
      <div class="fin"><div class="es">«Conquistando el come todo»</div><div class="regla" style="width:180px"><i></i><b></b><i></i></div>
      <div class="c">Venta de alcohol solo a mayores de 18 años · Evita el exceso<br>WhatsApp <a href="https://wa.me/525573573060">55 7357 3060</a><br>Instagram <a href="https://instagram.com/aurelius.mx">@aurelius.mx</a> · TikTok <a href="https://www.tiktok.com/@aureliusmx">@aureliusmx</a><br>Plaza Allende · C. Ignacio Allende 20-A · Coacalco</div></div>`;
   if(obs)obs.disconnect();
