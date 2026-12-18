@@ -77,6 +77,10 @@ def cine(n, x, y, w, h, top=22, bot=96, a=12, b=88, z=1):
     mk = MX.format(a=a, b=b) + f',linear-gradient(180deg,transparent,#000 {top}%,#000 {bot}%,transparent)'
     return (f'<img src="../fotos-cine/{n}.jpg" style="position:absolute;left:{x}px;top:{y}px;width:{w}px;height:{h}px;object-fit:cover;z-index:{z};'
             f'-webkit-mask-image:{mk};mask-image:{mk};-webkit-mask-composite:source-in;mask-composite:intersect">')
+def foto_r(n, x, y, w, h, z=1):
+    mk = 'radial-gradient(ellipse 50% 50% at 50% 56%,#000 52%,transparent 100%)'
+    return (f'<img src="../fotos-desayuno/{n}.jpg" style="position:absolute;left:{x}px;top:{y}px;width:{w}px;height:{h}px;object-fit:cover;z-index:{z};'
+            f'-webkit-mask-image:{mk};mask-image:{mk}">')
 def fuego_lista(style):
     filas = ''.join(f'<div class="fila" style="margin-bottom:9px"><span class="nom" style="font-weight:500;font-size:11.5px">{s}</span><span class="pts"></span><span>{fuego(n)}</span></div>' for s, n in SALSAS)
     return (f'<div class="sec" style="{style}"><div class="num">&nbsp;</div><div class="tit">Elige tu fuego</div><div class="sub">Para wings y boneless</div>'
@@ -145,7 +149,8 @@ k2 = pag(
     parada('El Senado del Queso', 'Quesadillas', L_QUESAS, [n for n, _ in QUESAS], 'left:428px;top:186px;width:318px') +
     parada('Lanzas Doradas', 'Flautas', L_FLAUTAS, [n for n, _ in FLAUTAS], 'left:70px;top:392px;width:318px') +
     parada('El Caldo del César', 'Pozole', L_POZOLE, [n for n, _ in POZOLE], 'left:428px;top:392px;width:318px') +
-    cine('quesadilla', -60, 580, 660, 493, top=16, a=10, b=86) + cine('pozole', 430, 590, 430, 321, top=16, bot=84, a=18, b=94, z=2),
+    foto_r('ct-tacos', 20, 540, 380, 250) + foto_r('ct-quesadilla', 416, 540, 380, 250) +
+    foto_r('ct-flautas', 20, 760, 380, 250) + foto_r('ct-pozole', 416, 760, 380, 250),
     cab='Aurelius · Come todo', cls='n')
 k3 = pag(
     titular('Y esto también', 'Lo que no quepa en la primera vuelta, cabe en la segunda.') +
@@ -153,7 +158,7 @@ k3 = pag(
     parada('Burgers del Coliseo', 'Hamburguesas', 'Entran a la arena tres; tú decides cuántas salen.', ['Clásica', 'Hawaiana', 'Tocino'], 'left:428px;top:186px;width:318px') +
     parada('El Imperio del Pollo', 'Wings · Boneless · Popcorn', 'Te damos las alas; lo que hagas con ellas ya es cosa tuya.', ['Alitas', 'Boneless', 'Popcorn Chicken'], 'left:70px;top:372px;width:318px') +
     fuego_lista('left:428px;top:356px;width:318px') +
-    cine('papas', -20, 524, 856, 482, top=22, bot=80, a=6, b=94) +
+    foto_r('ct-papas', 0, 640, 350, 290) + foto_r('ct-burger', 233, 640, 350, 290) + foto_r('ct-alitas', 466, 640, 350, 290) +
     f'<div class="abs letras" style="left:110px;right:110px;top:964px;text-align:center;z-index:3">{R_COME}</div>', cab='Aurelius · Come todo', cls='n')
 k4 = pag(
     '<img src="../fotos-cine/tarro.jpg" style="position:absolute;left:372px;top:34px;width:420px;height:562px;object-fit:cover;mix-blend-mode:screen;-webkit-mask-image:linear-gradient(180deg,#000 74%,transparent 93%),linear-gradient(90deg,transparent,#000 12%,#000 97%,transparent);mask-image:linear-gradient(180deg,#000 74%,transparent 93%),linear-gradient(90deg,transparent,#000 12%,#000 97%,transparent);-webkit-mask-composite:source-in;mask-composite:intersect">'
@@ -175,10 +180,6 @@ def foto_d(n, x, y, w, h, top=18, bot=94, a=10, b=90, z=1, pos='50% 50%'):
         return f'<div class="pend" style="left:{x+w*.18:.0f}px;top:{y+h*.2:.0f}px;width:{w*.64:.0f}px;height:{h*.6:.0f}px">Foto pendiente<br>{n.replace("-", " ")}</div>'
     return (f'<img src="../fotos-desayuno/{n}.jpg" style="position:absolute;left:{x}px;top:{y}px;width:{w}px;height:{h}px;object-fit:cover;object-position:{pos};z-index:{z};'
             f'-webkit-mask-image:{mk};mask-image:{mk};-webkit-mask-composite:source-in;mask-composite:intersect">')
-def foto_r(n, x, y, w, h, z=1):
-    mk = 'radial-gradient(ellipse 50% 50% at 50% 56%,#000 52%,transparent 100%)'
-    return (f'<img src="../fotos-desayuno/{n}.jpg" style="position:absolute;left:{x}px;top:{y}px;width:{w}px;height:{h}px;object-fit:cover;z-index:{z};'
-            f'-webkit-mask-image:{mk};mask-image:{mk}">')
 DES1 = [it('Chilaquiles rojos o verdes', 155, 'Con pollo, huevo o bistec. Llegan duritos… pero en la salsa todos se ablandan.'),
         it('Enchiladas rojas o verdes', 125, 'Bien enrolladas, bañaditas y con su crema encima. Así cualquiera amanece de buenas.'),
         it('Huevos al gusto', 185, 'Rancheros, a la mexicana, con jamón, con tocino o divorciados. Aquí los huevos se ponen como tú quieras.'),
