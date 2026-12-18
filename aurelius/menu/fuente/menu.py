@@ -154,7 +154,7 @@ k3 = pag(
     parada('El Imperio del Pollo', 'Wings · Boneless · Popcorn', 'Te damos las alas; lo que hagas con ellas ya es cosa tuya.', ['Alitas', 'Boneless', 'Popcorn Chicken'], 'left:70px;top:372px;width:318px') +
     fuego_lista('left:428px;top:356px;width:318px') +
     cine('papas', -20, 524, 856, 482, top=22, bot=80, a=6, b=94) +
-    f'<div class="abs letras" style="left:110px;right:110px;top:986px;text-align:center;z-index:3">{R_COME}</div>', cab='Aurelius · Come todo', cls='n')
+    f'<div class="abs letras" style="left:110px;right:110px;top:964px;text-align:center;z-index:3">{R_COME}</div>', cab='Aurelius · Come todo', cls='n')
 k4 = pag(
     '<img src="../fotos-cine/tarro.jpg" style="position:absolute;left:372px;top:34px;width:420px;height:562px;object-fit:cover;mix-blend-mode:screen;-webkit-mask-image:linear-gradient(180deg,#000 74%,transparent 93%),linear-gradient(90deg,transparent,#000 12%,#000 97%,transparent);mask-image:linear-gradient(180deg,#000 74%,transparent 93%),linear-gradient(90deg,transparent,#000 12%,#000 97%,transparent);-webkit-mask-composite:source-in;mask-composite:intersect">'
     '<div class="abs" style="left:70px;top:96px;width:400px;z-index:2"><div class="num">Aurelius presenta</div>'
@@ -175,6 +175,10 @@ def foto_d(n, x, y, w, h, top=18, bot=94, a=10, b=90, z=1, pos='50% 50%'):
         return f'<div class="pend" style="left:{x+w*.18:.0f}px;top:{y+h*.2:.0f}px;width:{w*.64:.0f}px;height:{h*.6:.0f}px">Foto pendiente<br>{n.replace("-", " ")}</div>'
     return (f'<img src="../fotos-desayuno/{n}.jpg" style="position:absolute;left:{x}px;top:{y}px;width:{w}px;height:{h}px;object-fit:cover;object-position:{pos};z-index:{z};'
             f'-webkit-mask-image:{mk};mask-image:{mk};-webkit-mask-composite:source-in;mask-composite:intersect">')
+def foto_r(n, x, y, w, h, z=1):
+    mk = 'radial-gradient(ellipse 50% 50% at 50% 56%,#000 52%,transparent 100%)'
+    return (f'<img src="../fotos-desayuno/{n}.jpg" style="position:absolute;left:{x}px;top:{y}px;width:{w}px;height:{h}px;object-fit:cover;z-index:{z};'
+            f'-webkit-mask-image:{mk};mask-image:{mk}">')
 DES1 = [it('Chilaquiles rojos o verdes', 155, 'Con pollo, huevo o bistec. Crujientes como armadura nueva… hasta que se rinden en la salsa.'),
         it('Enchiladas rojas o verdes', 125, 'Bañadas en salsa y coronadas con crema y queso. Ninguna se queda en la retaguardia.'),
         it('Huevos al gusto', 185, 'Rancheros, a la mexicana, con jamón, con tocino o divorciados. Hasta un césar negocia su desayuno.'),
@@ -212,7 +216,7 @@ kd = pag(
     titular('<span style="font-size:25px;letter-spacing:5px">El desayuno también se conquista</span>', 'Todo esto entra en el come todo. Pide, repite y vuelve a pedir.') +
     parada('Clásicos del Alba', 'Desayunos', 'Para empezar la campaña con el pie derecho.', ['Chilaquiles rojos', 'Chilaquiles verdes', 'Enchiladas', 'Huevos al gusto', 'Molletes'], 'left:70px;top:186px;width:318px') +
     parada('Comal y Plancha', 'Desayunos', 'Y las burgers del Coliseo también madrugan.', ['Sincronizadas', 'Hot cakes', 'Bagel', 'Pancita', 'Pan dulce'], 'left:428px;top:186px;width:318px') +
-    foto_d('ct-chilaquiles', -20, 470, 330, 290, top=16, a=12, b=88) + foto_d('ct-hotcakes', 250, 470, 330, 290, top=16, a=12, b=88) + foto_d('ct-huevos', 510, 470, 330, 290, top=16, a=12, b=88) +
-    foto_d('ct-molletes', 100, 700, 330, 290, top=16, a=12, b=88) + foto_d('ct-enchiladas', 390, 700, 330, 290, top=16, a=12, b=88) +
-    f'<div class="abs letras" style="left:110px;right:110px;top:986px;text-align:center;z-index:3">{R_COME}</div>', cab='Aurelius · Come todo', cls='n')
+    foto_r('ct-chilaquiles', 0, 390, 350, 290) + foto_r('ct-hotcakes', 233, 390, 350, 290) + foto_r('ct-huevos', 466, 390, 350, 290) +
+    foto_r('ct-molletes', 100, 640, 350, 290) + foto_r('ct-enchiladas', 366, 640, 350, 290) +
+    f'<div class="abs letras" style="left:110px;right:110px;top:964px;text-align:center;z-index:3">{R_COME}</div>', cab='Aurelius · Come todo', cls='n')
 open('cometodo.html', 'w').write(HEAD + k1 + kd + k2 + k3 + k4)
