@@ -72,7 +72,7 @@ D.forEach((d,i)=>{const sq=['cafe','jugo','licuado','pan-dulce'].includes(d[0]);
  <div class="abs" style="left:0;right:0;top:150px"><span class="placa">El amanecer del imperio</span></div>
  <img class="d" src="f/${d[0]}.jpg" style="width:${w}px;height:${h}px;margin-left:${-w/2}px;margin-top:${-h/2+40}px;-webkit-mask-image:radial-gradient(ellipse 46% 44% at 50% 52%,#000 50%,transparent 100%)">
  <div class="abs sh tx" style="left:0;right:0;top:290px"><div class="tit oro">${d[3]}</div>${d[4]?`<div class="sub">${d[4]}</div>`:''}</div>
- <div class="abs sh tb" style="left:0;right:0;top:1460px">${d[5]!==''?`<div class="pre oro">$${d[5]}</div>`:''}${d[6]?`<div class="lin" style="margin-top:18px">${d[6]}</div>`:''}</div></div>`)});
+ <div class="abs sh tb" style="left:0;right:0;top:1460px">${d[6]?`<div class="lin" style="margin-top:18px">${d[6]}</div>`:''}</div></div>`)});
 const CT=['ct-chilaquiles','ct-hotcakes','ct-huevos','ct-molletes','ct-enchiladas'];
 document.getElementById('cts').innerHTML=CT.map((n,i)=>`<img class="ct" id="c${i}" src="f/${n}.jpg" style="top:540px;opacity:0">`).join('');
 const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)), e=x=>1-Math.pow(1-cl(x),3);

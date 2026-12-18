@@ -4,7 +4,7 @@
 
 ## Qué sale
 1. Dron sobre la plaza y Aurelius abriendo las puertas (tomas del promo con dron, `promo-dron`): "Coacalco, despierta… Aurelius ya abre desde las 8 am".
-2. Un platillo por frase, con nombre, precio de la carta y su línea de doble sentido: chilaquiles $155, huevos al gusto $185, enchiladas $125, molletes $149, sincronizadas $119, hot cakes $120, bagel $149, pancita $169, café $45, jugo $59, licuados $69, pan dulce $35 y burgers en el desayuno.
+2. Un platillo por frase, con nombre y su línea de doble sentido, SIN precio (Eduardo, 18 dic: en el reel solo va el precio del come todo): chilaquiles, huevos al gusto, enchiladas, molletes, sincronizadas, hot cakes, bagel, pancita, café, jugo, licuados, pan dulce y burgers en el desayuno.
 3. Come todo: "Los desayunos también entran", fotos de porción chica, $269 por persona.
 4. Cierre: logotipo oficial sin modificar, "Conquistando el come todo", lunes a domingo 8 am – 11 pm, Pasaje Allende · C. Ignacio Allende 20-A · Coacalco.
 
