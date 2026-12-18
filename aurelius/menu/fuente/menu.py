@@ -179,18 +179,18 @@ def foto_r(n, x, y, w, h, z=1):
     mk = 'radial-gradient(ellipse 50% 50% at 50% 56%,#000 52%,transparent 100%)'
     return (f'<img src="../fotos-desayuno/{n}.jpg" style="position:absolute;left:{x}px;top:{y}px;width:{w}px;height:{h}px;object-fit:cover;z-index:{z};'
             f'-webkit-mask-image:{mk};mask-image:{mk}">')
-DES1 = [it('Chilaquiles rojos o verdes', 155, 'Con pollo, huevo o bistec. Crujientes como armadura nueva… hasta que se rinden en la salsa.'),
-        it('Enchiladas rojas o verdes', 125, 'Bañadas en salsa y coronadas con crema y queso. Ninguna se queda en la retaguardia.'),
-        it('Huevos al gusto', 185, 'Rancheros, a la mexicana, con jamón, con tocino o divorciados. Hasta un césar negocia su desayuno.'),
-        it('Molletes', 149, 'Frijoles, queso gratinado y pico de gallo. Con jamón, tocino o longaniza: tú das la orden.')]
-DES2 = [it('Sincronizadas', 119, 'Jamón y queso entre tortillas de harina doradas. Una alianza que sí se cumple.'),
-        it('Hot cakes', 120, 'Torre dorada con mantequilla y miel. Se conquista piso por piso.'),
-        it('Bagel de queso, huevo y tocino', 149, 'Llegó de tierras lejanas y juró lealtad al imperio.'),
-        it('Pancita', 169, 'El remedio oficial del día después de la batalla.')]
-DES3 = [it('Café de grano', 45, 'Recién hecho. Despierta legiones; a ti también.'),
-        it('Jugo de naranja', 59, 'Natural. El sol de la mañana, pero en vaso.'),
-        it('Licuados', 69, 'Pregunta por los sabores del día. Desayuno de gladiador para llevar en la mano.'),
-        it('Pan dulce', 35, 'Por pieza. Para mojar en el café sin que nadie te juzgue.')]
+DES1 = [it('Chilaquiles rojos o verdes', 155, 'Con pollo, huevo o bistec. Llegan duritos… pero en la salsa todos se ablandan.'),
+        it('Enchiladas rojas o verdes', 125, 'Bien enrolladas, bañaditas y con su crema encima. Así cualquiera amanece de buenas.'),
+        it('Huevos al gusto', 185, 'Rancheros, a la mexicana, con jamón, con tocino o divorciados. Aquí los huevos se ponen como tú quieras.'),
+        it('Molletes', 149, 'Frijoles, queso gratinado y pico de gallo. Con jamón, tocino o longaniza: tú decides con qué le entras al bolillo.')]
+DES2 = [it('Sincronizadas', 119, 'Jamón y queso apretaditos entre dos tortillas. Así sí da gusto quedar en medio.'),
+        it('Hot cakes', 120, 'Grandes, calientitos y se dejan bañar en miel sin nada de pena.'),
+        it('Bagel de queso, huevo y tocino', 149, 'El pan con hoyito más famoso del mundo. Llegó de fuera y aquí le encontró el lado bueno.'),
+        it('Pancita', 169, 'Para el que anoche se sintió emperador. Hoy no se platica: se cura.')]
+DES3 = [it('Café de grano', 45, 'Negro, cargadito y bien caliente: así levanta a cualquiera.'),
+        it('Jugo de naranja', 59, 'Exprimido al momento. Aquí a las naranjas sí les sacamos todo.'),
+        it('Licuados', 69, 'Pregunta por los sabores del día. Bien batidito y espeso, como los chismes de la mañana.'),
+        it('Pan dulce', 35, 'Por pieza. Hay conchas y cuernitos, pero tranquilo: aquí los únicos cuernos son de pan.')]
 def celda_d(n, p, f, txt):
     import os
     img = (f'<img src="../fotos-desayuno/{f}.jpg" style="width:150px;height:150px;object-fit:cover;-webkit-mask-image:radial-gradient(circle at 50% 50%,#000 52%,transparent 71%);mask-image:radial-gradient(circle at 50% 50%,#000 52%,transparent 71%)">'
@@ -202,7 +202,7 @@ d1 = pag(
     sec('II', 'Comal y Plancha', 'Para empezar el día en grande', '', DES2, 'left:428px;top:186px;width:318px') +
     foto_d('chilaquiles-rojos', -30, 560, 560, 470, top=34, bot=90, a=8, b=84, pos='50% 70%') + foto_d('huevos', 400, 610, 450, 400, top=34, bot=90, a=20, b=94, z=2, pos='50% 70%'),
     cab='Aurelius · A la carta', cls='n')
-BURGER_DES = '<div class="lema" style="font-size:15.5px;margin-top:2px">¿Amaneciste con hambre de arena? Nuestras burgers también se sirven en el desayuno.</div>'
+BURGER_DES = '<div class="lema" style="font-size:15.5px;margin-top:2px">¿Amaneciste con hambre de arena? Nuestras burgers también se levantan temprano.</div>'
 d2 = pag(
     sec('III', 'Despierta, César', 'Café · Jugos · Licuados · Pan', '', DES3, 'left:70px;top:84px;width:318px') +
     f'<div class="sec" style="left:428px;top:84px;width:318px"><div class="num">&nbsp;</div><div class="tit">El Coliseo Madruga</div><div class="sub">Burgers en el desayuno</div><div class="regla"><b></b><i></i></div>{BURGER_DES}<div style="height:10px"></div>{"".join(BURGERS[i].split("<div class=\"des\">")[0] + "</div>" for i in range(3))}</div>' +
@@ -214,8 +214,8 @@ open('carta.html', 'w').write(HEAD + portada('Menú · A la carta', 'Elige tu ba
 
 kd = pag(
     titular('<span style="font-size:25px;letter-spacing:5px">El desayuno también se conquista</span>', 'Todo esto entra en el come todo. Pide, repite y vuelve a pedir.') +
-    parada('Clásicos del Alba', 'Desayunos', 'Para empezar la campaña con el pie derecho.', ['Chilaquiles rojos', 'Chilaquiles verdes', 'Enchiladas', 'Huevos al gusto', 'Molletes'], 'left:70px;top:186px;width:318px') +
-    parada('Comal y Plancha', 'Desayunos', 'Y las burgers del Coliseo también madrugan.', ['Sincronizadas', 'Hot cakes', 'Bagel', 'Pancita', 'Pan dulce'], 'left:428px;top:186px;width:318px') +
+    parada('Clásicos del Alba', 'Desayunos', 'Aquí el que repite no es por necio: es por gusto.', ['Chilaquiles rojos', 'Chilaquiles verdes', 'Enchiladas', 'Huevos al gusto', 'Molletes'], 'left:70px;top:186px;width:318px') +
+    parada('Comal y Plancha', 'Desayunos', 'Y las burgers del Coliseo también se levantan temprano.', ['Sincronizadas', 'Hot cakes', 'Bagel', 'Pancita', 'Pan dulce'], 'left:428px;top:186px;width:318px') +
     foto_r('ct-chilaquiles', 0, 390, 350, 290) + foto_r('ct-hotcakes', 233, 390, 350, 290) + foto_r('ct-huevos', 466, 390, 350, 290) +
     foto_r('ct-molletes', 100, 640, 350, 290) + foto_r('ct-enchiladas', 366, 640, 350, 290) +
     f'<div class="abs letras" style="left:110px;right:110px;top:964px;text-align:center;z-index:3">{R_COME}</div>', cab='Aurelius · Come todo', cls='n')
