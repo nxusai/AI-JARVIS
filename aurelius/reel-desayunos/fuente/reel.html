@@ -1,0 +1,99 @@
+<!doctype html><meta charset="utf-8"><style>
+@font-face{font-family:Cinzel;font-weight:500;src:url(cinzel-latin-500-normal.woff2)}
+@font-face{font-family:Cinzel;font-weight:700;src:url(cinzel-latin-700-normal.woff2)}
+@font-face{font-family:Cor;font-style:italic;font-weight:500;src:url(cormorant-garamond-latin-500-italic.woff2)}
+@font-face{font-family:Pin;src:url(pinyon-script-latin-400-normal.woff2)}
+*{margin:0;padding:0;box-sizing:border-box}body{background:#000}
+#shot{position:relative;width:1080px;height:1920px;overflow:hidden;color:#F2E8D2;font-family:Cinzel;text-align:center;
+ background:radial-gradient(ellipse 80% 40% at 50% 46%,rgba(244,160,75,.30),rgba(240,150,60,.08) 55%,transparent 78%),
+ repeating-linear-gradient(90deg,#161310 0 15px,#060504 15px 17px,#1d1915 17px 33px,#0e0c0a 33px 35px)}
+.abs{position:absolute}.full{position:absolute;inset:0}
+.sc{position:absolute;inset:0;opacity:0}
+.sc img.d{position:absolute;left:50%;top:50%;object-fit:cover}
+.gk{position:absolute;left:34px;right:34px;height:30px;z-index:20;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='20'%3E%3Cpath d='M0 18.6H24M3 18.6V1.4H21V14H8V6H16V10.2H12' fill='none' stroke='%23D9AE52' stroke-width='1.7'/%3E%3C/svg%3E") center/36px 30px repeat-x}
+.gk.t{top:34px}.gk.b{bottom:34px}
+.marco{position:absolute;inset:80px 34px;border-left:2px solid rgba(217,174,82,.55);border-right:2px solid rgba(217,174,82,.55);z-index:20}
+.oro{background:linear-gradient(180deg,#F8E2A0,#D9AE52 55%,#A87A2C);-webkit-background-clip:text;background-clip:text;color:transparent}
+.tit{font-weight:700;font-size:96px;letter-spacing:8px;line-height:1.05;text-transform:uppercase}
+.sub{font-family:Cor;font-style:italic;font-size:54px;color:#F2E8D2;margin-top:10px}
+.pre{font-weight:700;font-size:70px;margin-top:14px}
+.lin{font-family:Cor;font-style:italic;font-size:50px;line-height:1.18;color:#EADBB8;padding:0 110px}
+.sh{text-shadow:0 4px 24px rgba(0,0,0,.95)}
+.placa{display:inline-block;padding:12px 44px 10px;background:url(marmol.jpg) center/cover;color:#120e09;border:2px solid #D9AE52;box-shadow:0 0 0 6px rgba(0,0,0,.6),0 0 0 8px rgba(217,174,82,.6);font-weight:700;font-size:30px;letter-spacing:9px}
+#vig{background:radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(0,0,0,.6) 100%);z-index:15}
+#grain{z-index:16;opacity:.06;mix-blend-mode:overlay;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E")}
+#dr{object-fit:cover;width:1080px;height:1920px}
+#drs{background:linear-gradient(180deg,rgba(0,0,0,.55),transparent 30%,transparent 60%,rgba(0,0,0,.75))}
+.ct{position:absolute;width:960px;height:760px;left:60px;object-fit:cover;-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 55%,#000 46%,transparent 100%)}
+#logo{position:absolute;left:230px;top:250px;width:620px;mix-blend-mode:screen}
+#blk{background:#000;z-index:30;opacity:0}
+</style>
+<div id="shot">
+ <div class="sc" id="s0"><img id="dr" class="full"><div class="full" id="drs"></div>
+  <div class="abs sh" id="a1" style="left:0;right:0;top:300px"><div class="tit" style="font-size:118px;color:#fff">Coacalco</div><div class="sub" style="font-size:64px">despierta…</div></div>
+  <div class="abs sh" id="a2" style="left:0;right:0;top:1340px"><div class="tit oro" style="font-size:104px">Aurelius</div><div class="sub" style="font-size:58px">ya abre desde las</div><div class="tit" style="font-size:150px;color:#fff;margin-top:6px">8 AM</div></div>
+ </div>
+ <div id="dishes"></div>
+ <div class="sc" id="sct">
+  <div class="abs" style="left:0;right:0;top:170px"><span class="placa">Aurelius · Come todo</span></div>
+  <div class="abs" id="ct1" style="left:0;right:0;top:300px"><div class="sub" style="font-size:60px">Los desayunos</div><div class="tit oro" style="font-size:104px">también entran</div><div class="sub" style="font-size:60px">en el come todo</div></div>
+  <div id="cts"></div>
+  <div class="abs" id="ct2" style="left:0;right:0;top:1270px"><div class="tit oro" style="font-size:250px;letter-spacing:4px">$269</div><div class="tit" style="font-size:40px;letter-spacing:10px;color:#F2E8D2">por persona</div><div class="lin" style="margin-top:28px;font-size:52px">Pide, repite y vuelve a pedir.</div></div>
+ </div>
+ <div class="sc" id="sfin">
+  <img id="logo" src="logo-oficial.jpg">
+  <div class="abs" id="f1" style="left:0;right:0;top:1000px"><div class="tit oro" style="font-size:120px;letter-spacing:16px">Aurelius</div><div style="font-family:Pin;font-size:92px;color:#F3D68C;margin-top:-6px">Conquistando el come todo</div></div>
+  <div class="abs" id="f2" style="left:0;right:0;top:1330px"><div class="tit" style="font-size:44px;letter-spacing:8px">Lunes a domingo</div><div class="tit oro" style="font-size:84px;margin-top:8px">8 AM – 11 PM</div><div style="font-size:30px;letter-spacing:5px;margin-top:40px;color:#d8c9a6;line-height:1.7;text-transform:uppercase">Pasaje Allende · C. Ignacio Allende 20-A<br>Coacalco</div></div>
+ </div>
+ <div class="full" id="vig"></div><div class="full" id="grain"></div>
+ <div class="gk t"></div><div class="gk b"></div><div class="marco"></div>
+ <div class="full" id="blk"></div>
+</div>
+<script>
+const D=[
+ ['chilaquiles-rojos',5.2,11.3,'Chilaquiles','rojos o verdes',155,'Llegan duritos… pero en la salsa, todos se ablandan.'],
+ ['huevos',11.3,14.85,'Huevos al gusto','',185,'Aquí se ponen como tú quieras.'],
+ ['enchiladas',14.85,16.8,'Enchiladas','rojas o verdes',125,'Bien enrolladitas.'],
+ ['molletes',16.8,17.8,'Molletes','',149,''],
+ ['sincronizadas',17.8,20.5,'Sincronizadas','',119,'Apretaditas, como debe ser.'],
+ ['hotcakes',20.5,22.9,'Hot cakes','',120,'Se dejan bañar en miel.'],
+ ['bagel',22.9,23.85,'Bagel','de queso, huevo y tocino',149,''],
+ ['pancita',23.85,27.2,'Pancita','',169,'Para el que anoche se sintió emperador.'],
+ ['cafe',27.2,30.7,'Café de grano','negro y cargadito',45,'De ese que levanta a cualquiera.'],
+ ['jugo',30.7,31.3,'Jugo de naranja','',59,''],
+ ['licuado',31.3,32.15,'Licuados','',69,''],
+ ['pan-dulce',32.15,33.4,'Pan dulce','',35,''],
+ ['burger',33.4,35.75,'Burgers','en el desayuno','', 'Hasta las burgers se levantan temprano.'],
+];
+const host=document.getElementById('dishes');
+D.forEach((d,i)=>{const sq=['cafe','jugo','licuado','pan-dulce'].includes(d[0]);
+ const w=sq?1150:1500,h=sq?1150:1120;
+ host.insertAdjacentHTML('beforeend',`<div class="sc" id="d${i}">
+ <div class="abs" style="left:0;right:0;top:150px"><span class="placa">El amanecer del imperio</span></div>
+ <img class="d" src="f/${d[0]}.jpg" style="width:${w}px;height:${h}px;margin-left:${-w/2}px;margin-top:${-h/2+40}px;-webkit-mask-image:radial-gradient(ellipse 46% 44% at 50% 52%,#000 50%,transparent 100%)">
+ <div class="abs sh tx" style="left:0;right:0;top:290px"><div class="tit oro">${d[3]}</div>${d[4]?`<div class="sub">${d[4]}</div>`:''}</div>
+ <div class="abs sh tb" style="left:0;right:0;top:1460px">${d[5]!==''?`<div class="pre oro">$${d[5]}</div>`:''}${d[6]?`<div class="lin" style="margin-top:18px">${d[6]}</div>`:''}</div></div>`)});
+const CT=['ct-chilaquiles','ct-hotcakes','ct-huevos','ct-molletes','ct-enchiladas'];
+document.getElementById('cts').innerHTML=CT.map((n,i)=>`<img class="ct" id="c${i}" src="f/${n}.jpg" style="top:540px;opacity:0">`).join('');
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)), e=x=>1-Math.pow(1-cl(x),3);
+const $=id=>document.getElementById(id);
+function vis(el,t,a,b,f=.22){el.style.opacity=t<a||t>b?0:Math.min(cl((t-a)/f),cl((b-t)/f))}
+function rise(el,t,a,dy=40){const k=e((t-a)/.45);el.style.opacity=k;el.style.transform=`translateY(${(1-k)*dy}px)`}
+window.seek=function(t){
+ // drone
+ vis($('s0'),t,-1,5.35,.2);
+ let idx=t<2.3?t/2.3*330:330+(t-2.3)/2.9*140; $('dr').src=`bv/${String(Math.round(cl(idx,0,1460))).padStart(5,'0')}.jpg`;
+ rise($('a1'),t,0.25);if(t>2.1)$('a1').style.opacity=cl(1-(t-2.1)/.3);
+ rise($('a2'),t,2.35);
+ D.forEach((d,i)=>{const el=$('d'+i);vis(el,t,d[1],d[2]+.12,.16);if(t<d[1]-.2||t>d[2]+.3)return;
+  const p=(t-d[1])/(d[2]-d[1]+.001);const im=el.querySelector('img.d');im.style.transform=`scale(${1.02+.08*p})`;
+  rise(el.querySelector('.tx'),t,d[1]+.05,30);rise(el.querySelector('.tb'),t,d[1]+.25,30)});
+ vis($('sct'),t,35.75,43.45,.2);
+ rise($('ct1'),t,35.9);const ok=t>=39.95;rise($('ct2'),t,39.95,60);if(!ok)$('ct2').style.opacity=0;
+ CT.forEach((n,i)=>{const a=36.3+i*1.15;vis($('c'+i),t,a,a+1.35,.3);$('c'+i).style.transform=`scale(${.96+.06*cl((t-a)/1.35)})`});
+ vis($('sfin'),t,43.45,99,.3);
+ rise($('logo'),t,43.5,20);rise($('f1'),t,43.9);rise($('f2'),t,45.6);
+ $('blk').style.opacity=cl((t-50.3)/.5);
+};
+seek(0);
+</script>
