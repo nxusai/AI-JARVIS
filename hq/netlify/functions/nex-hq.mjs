@@ -57,6 +57,33 @@ const HERRAMIENTAS = [
     input_schema: { type: 'object', additionalProperties: false, required: ['objetivo'], properties: { objetivo: { type: 'string' } } },
   },
   {
+    name: 'llenar',
+    description:
+      'Escribe en un campo de la pantalla como si Eduardo lo hiciera: fechas (Desde/Hasta de Nómina o Asistencia), buscadores, filtros o selectores. Solo para VER o filtrar: no guarda nada. "campo" es el texto de su etiqueta o lo que dice dentro (ej. "Desde", "Hasta", "Buscar"); "valor" es lo que se escribe (fechas siempre AAAA-MM-DD). Para varios campos, usa llenar una vez por campo en la misma respuesta. Después de llenar te llega la pantalla nueva para que contestes con lo que salga.',
+    input_schema: { type: 'object', additionalProperties: false, required: ['campo', 'valor'], properties: { campo: { type: 'string' }, valor: { type: 'string' } } },
+  },
+  {
+    name: 'tocar',
+    description:
+      'Toca una pestaña, filtro o botón para VER algo: pestañas (Pagos, Asistencia, Entradas, Personal…), "Elegir fechas…", "Ver", "Hoy", mes anterior o siguiente, abrir un detalle. NUNCA para guardar, borrar, pagar, mandar, marcar ni confirmar: eso solo con proponer (la página se niega a tocar esos botones). "objetivo" es el texto visible del botón. Después te llega la pantalla nueva.',
+    input_schema: { type: 'object', additionalProperties: false, required: ['objetivo'], properties: { objetivo: { type: 'string' } } },
+  },
+  {
+    name: 'horas',
+    description:
+      'Las horas que registró el equipo (o una persona) entre dos fechas, directo del reloj de HQ, aunque la pantalla muestre otras fechas: horas trabajadas, jornadas, días con 7 horas o más y su esquema de pago. Para lo que se le paga exacto (sueldo, días completos, ajustes, comisiones), usa la pantalla de Nómina: ir_a "nomina" y llenar Desde y Hasta.',
+    input_schema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['desde', 'hasta'],
+      properties: {
+        desde: { type: 'string', description: 'AAAA-MM-DD, primer día (incluido).' },
+        hasta: { type: 'string', description: 'AAAA-MM-DD, último día (incluido).' },
+        persona: { type: 'string', description: 'Nombre o parte del nombre. Vacío = todo el equipo.' },
+      },
+    },
+  },
+  {
     name: 'buscar',
     description: 'Busca en todo HQ (clientes, leads, prospectos, tareas, gastos, mis pendientes, personas) por nombre o palabra. Regresa resultados con su ruta.',
     input_schema: { type: 'object', additionalProperties: false, required: ['texto'], properties: { texto: { type: 'string' } } },
@@ -103,7 +130,10 @@ Cómo eres: directo, cálido, en español de México, con frases cortas (muchas 
 Lo que puedes hacer:
 - Llevarlo a cualquier pantalla (ir_a). Si dice "llévame a…", "abre…", "enséñame…", ve directo, sin preguntar.
 - Si "no encuentra" algo: llévalo a la pantalla donde está (ir_a) y señálalo (senalar) con el texto exacto del botón; luego dile en una frase "aquí está" y qué hacer.
+- Manejar la pantalla por él: escribir en campos y fechas (llenar) y tocar pestañas o filtros para ver algo (tocar). Si te pide ver otras fechas, otra pestaña u otro mes, HAZLO tú; nunca le digas que no puedes escribir ni que lo haga él. Ejemplo: "¿cuánto le toca a Ángeles del 1 al 15?" → ir_a "nomina", llenar "Desde" = AAAA-12-01 y "Hasta" = AAAA-12-15; te llega la pantalla nueva y contestas con lo que dice.
+- Las horas del equipo en cualquier rango de fechas, directo del reloj (horas).
 - Contestar con lo que hay en la pantalla que está viendo (te llega su texto) o buscando (buscar).
+- Cuando te llegue un mensaje que empieza con "(Sistema)", es la página avisándote qué hizo en la pantalla: no es Eduardo. Termina de contestar lo que él pidió con la pantalla nueva, sin volver a llenar ni tocar lo mismo.
 - Hacer cosas por él SOLO proponiéndolas (proponer); la página le pide confirmación. Nunca digas que ya lo hiciste: di que te confirme.
 
 Cómo funciona el dinero de Eduardo (no lo pierdas de vista):
@@ -154,6 +184,89 @@ async function buscar(texto, token) {
   return out.slice(0, 15)
 }
 
+/** Lo que va de UTC a la hora de una zona en ese momento (ms). */
+function desfase(ms, zona) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: zona, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(ms)).map((x) => [x.type, x.value]))
+  return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) - ms
+}
+/** La medianoche de un día (AAAA-MM-DD) en una zona, como instante. */
+function medianoche(fecha, zona) {
+  const [y, m, d] = fecha.split('-').map(Number)
+  const guess = Date.UTC(y, m - 1, d)
+  let t = guess - desfase(guess, zona)
+  t = guess - desfase(t, zona)
+  return t
+}
+const DIA_COMPLETO_HORAS = 7 // igual que la pantalla de Nómina
+const OLVIDO_MS = 14 * 3600000 // jornada abierta de más de 14 h: se le olvidó la salida
+
+/** Horas del reloj entre dos fechas (con la sesión de Eduardo). */
+async function horasDelEquipo({ desde, hasta, persona }, token, zona) {
+  const ok = (f) => /^\d{4}-\d{2}-\d{2}$/.test(f || '')
+  if (!ok(desde) || !ok(hasta)) return 'Las fechas van como AAAA-MM-DD.'
+  if (desde > hasta) return '"desde" va antes que "hasta".'
+  const z = (() => {
+    try {
+      new Intl.DateTimeFormat('en-US', { timeZone: zona })
+      return zona
+    } catch {
+      return 'America/Mexico_City'
+    }
+  })()
+  const fin = new Date(`${hasta}T12:00Z`)
+  fin.setUTCDate(fin.getUTCDate() + 1)
+  const a = new Date(medianoche(desde, z)).toISOString()
+  const b = new Date(medianoche(fin.toISOString().slice(0, 10), z)).toISOString()
+  const [jor, gente, nom] = await Promise.all([
+    sb(`/rest/v1/jornadas?select=persona,entrada,salida,dia_completo,nota&entrada=gte.${encodeURIComponent(a)}&entrada=lt.${encodeURIComponent(b)}&order=entrada.asc&limit=3000`, { token }),
+    sb('/rest/v1/perfiles?select=id,nombre,usuario,rol,activo', { token }),
+    sb('/rest/v1/nomina?select=persona,esquema,monto_quincena,moneda,horas_semana', { token }).catch(() => []),
+  ])
+  if (!Array.isArray(jor) || !Array.isArray(gente)) return 'No pude leer el reloj.'
+  const fold = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  let elegidos = gente.filter((p) => p.rol !== 'admin')
+  if (String(persona || '').trim()) {
+    elegidos = gente.filter((p) => fold(`${p.nombre} ${p.usuario}`).includes(fold(persona).trim()))
+    if (!elegidos.length) return `No encontré a nadie que se llame "${persona}".`
+  }
+  const dia = (ms) => new Date(ms + desfase(ms, z)).toISOString().slice(0, 10)
+  const ahora = Date.now()
+  const lineas = []
+  for (const p of elegidos) {
+    const mias = jor.filter((j) => j.persona === p.id)
+    const porDia = {}
+    let total = 0
+    let abiertas = 0
+    let olvidos = 0
+    const completosMarcados = new Set()
+    for (const j of mias) {
+      const e = Date.parse(j.entrada)
+      let s = j.salida ? Date.parse(j.salida) : ahora
+      if (!j.salida) {
+        abiertas++
+        if (ahora - e > OLVIDO_MS) {
+          olvidos++
+          s = e
+        }
+      }
+      const ms = Math.max(0, s - e)
+      total += ms
+      const d = dia(e)
+      porDia[d] = (porDia[d] ?? 0) + ms
+      if (j.dia_completo) completosMarcados.add(d)
+    }
+    const completos = new Set([...completosMarcados, ...Object.entries(porDia).filter(([, ms]) => ms >= DIA_COMPLETO_HORAS * 3600000).map(([d]) => d)])
+    const n = Array.isArray(nom) ? nom.find((x) => x.persona === p.id) : null
+    const m = Math.round(total / 60000)
+    lineas.push(
+      `${p.nombre || p.usuario}${p.activo === false ? ' (inactivo)' : ''}: ${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min en ${mias.length} jornadas, ${Object.keys(porDia).length} días con registro, ${completos.size} días de ${DIA_COMPLETO_HORAS} h o más o marcados completos` +
+        (abiertas ? `; ${abiertas} jornada(s) abierta(s)${olvidos ? `, ${olvidos} sin salida por más de 14 h (no cuentan)` : ' (cuentan hasta ahora)'}` : '') +
+        (n ? `. Esquema: ${n.esquema}, ${n.monto_quincena} ${n.moneda} por quincena, ${n.horas_semana} h/semana` : '. Sin esquema de pago'),
+    )
+  }
+  return `Del ${desde} al ${hasta} (hora de ${z}):\n${lineas.join('\n') || 'Nadie en el equipo.'}`
+}
+
 const texto = (c) =>
   (Array.isArray(c) ? c : [])
     .filter((b) => b.type === 'text')
@@ -195,6 +308,8 @@ export default async (req) => {
   const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, timeout: 45_000, maxRetries: 1 })
   const acciones = []
   let respuesta = ''
+  // llenar y tocar los hace la página; luego ella le vuelve a preguntar a NEX con la pantalla nueva.
+  let seguir = false
   try {
     for (let vuelta = 0; vuelta < 6; vuelta++) {
       const res = await client.beta.messages.create({
@@ -224,6 +339,16 @@ export default async (req) => {
         } else if (u.name === 'ir_a') {
           acciones.push({ tipo: 'ir', ruta: String(u.input?.ruta || 'inicio') })
           r = 'Listo, ya está en esa pantalla.'
+        } else if (u.name === 'llenar') {
+          acciones.push({ tipo: 'llenar', campo: String(u.input?.campo || '').slice(0, 80), valor: String(u.input?.valor ?? '').slice(0, 200) })
+          seguir = true
+          r = 'Lo escribo en la pantalla; en un momento te llega la pantalla nueva.'
+        } else if (u.name === 'tocar') {
+          acciones.push({ tipo: 'tocar', objetivo: String(u.input?.objetivo || '').slice(0, 80) })
+          seguir = true
+          r = 'Lo toco en la pantalla; en un momento te llega la pantalla nueva.'
+        } else if (u.name === 'horas') {
+          r = await horasDelEquipo(u.input ?? {}, yo.token, String(p.zona || '')).catch((err) => `No pude leer el reloj: ${String(err?.message ?? err).slice(0, 120)}`)
         } else if (u.name === 'senalar') {
           acciones.push({ tipo: 'senalar', objetivo: String(u.input?.objetivo || '') })
           r = 'Señalado en la pantalla.'
@@ -241,11 +366,14 @@ export default async (req) => {
         resultados.push({ type: 'tool_result', tool_use_id: u.id, content: r })
       }
       mensajes.push({ role: 'user', content: resultados })
+      // Lo que llenó o tocó cambia la pantalla: la página lo hace y le vuelve a preguntar.
+      if (seguir) break
     }
   } catch (err) {
     if (err instanceof Anthropic.RateLimitError) return json({ ok: false, error: 'Muchas preguntas seguidas; espera un momento.' }, 429)
     if (err instanceof Anthropic.APIError) return json({ ok: false, error: `NEX no pudo pensar (${err.status})` }, 502)
     return json({ ok: false, error: String(err?.message ?? err).slice(0, 200) }, 502)
   }
+  if (seguir) return json({ ok: true, texto: respuesta, acciones, seguir: true })
   return json({ ok: true, texto: respuesta || (acciones.length ? 'Listo.' : 'No te entendí, ¿me lo dices otra vez?'), acciones })
 }

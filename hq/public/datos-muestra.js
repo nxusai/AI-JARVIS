@@ -709,8 +709,20 @@ export function crearMuestra() {
       return true
     },
     // NEX en la muestra: sin IA, entiende "llévame a…" y "no encuentro…" para probar la pantalla.
-    async nex(mensajes) {
+    async nex(mensajes, pantalla) {
       const t = String(mensajes.at(-1)?.content || '').toLowerCase()
+      // Para probar que NEX maneja la pantalla: "nómina del 1 al 15" llena las fechas y luego contesta con lo que se ve.
+      if (t.startsWith('(sistema)')) {
+        const linea = String(pantalla?.texto || '').split('\n').find((x) => /a pagar/i.test(x)) || ''
+        await new Promise((r) => setTimeout(r, 300))
+        return { ok: true, texto: `Listo (muestra). ${linea.trim()}`.trim(), acciones: [] }
+      }
+      if (/(n[oó]mina).*(del 1 al 15)|(del 1 al 15).*(n[oó]mina)/.test(t)) {
+        const m = new Date()
+        const mes = `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}`
+        await new Promise((r) => setTimeout(r, 300))
+        return { ok: true, texto: '', seguir: true, acciones: [{ tipo: 'ir', ruta: 'nomina' }, { tipo: 'llenar', campo: 'Desde', valor: `${mes}-01` }, { tipo: 'llenar', campo: 'Hasta', valor: `${mes}-15` }] }
+      }
       const destinos = [['entrada', 'finanzas/entradas'], ['personal', 'finanzas/personal'], ['finanza', 'finanzas'], ['gasto', 'finanzas'], ['ahorro', 'metas/ahorro'], ['meta', 'metas'], ['asistencia', 'nomina/asistencia'], ['nómina', 'nomina'], ['nomina', 'nomina'], ['cliente', 'clientes'], ['lead', 'leads'], ['prospecto', 'prospectos'], ['tarea', 'tareas'], ['reloj', 'reloj'], ['usuario', 'personas'], ['permiso', 'personas'], ['pendiente', 'pendientes'], ['equipo', 'equipo']]
       const d = destinos.find(([k]) => t.includes(k))
       const acciones = d ? [{ tipo: 'ir', ruta: d[1] }] : []

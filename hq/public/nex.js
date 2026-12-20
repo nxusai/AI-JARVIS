@@ -91,7 +91,8 @@ export function iniciarNex(ctx) {
         'nex',
         `Hola${yo?.nombre ? `, ${h(yo.nombre.split(' ')[0])}` : ''}. Pídeme lo que quieras mientras trabajas: <i>“llévame a las entradas”</i>, <i>“¿dónde pongo cómo me paga un cliente?”</i>, <i>“¿cuánto me sobra esta quincena?”</i>, <i>“ya llegó el pago de Abuelito”</i>. Toca 🎧 para hablar conmigo.`,
       )
-    for (const m of historial) burbuja(m.role === 'user' ? 'yo' : 'nex', formato(m.content))
+    // Los avisos de la página a NEX ("(Sistema) …") no se le enseñan a Eduardo.
+    for (const m of historial) if (!String(m.content).startsWith('(Sistema)')) burbuja(m.role === 'user' ? 'yo' : 'nex', formato(m.content))
   }
 
   function abrir() {
@@ -190,6 +191,7 @@ export function iniciarNex(ctx) {
       paydays: pd,
       finanzas: await finanzasCache(),
       mesFinanzas: sessionStorage.getItem('hq-fin-mes') || '0',
+      zona: Intl.DateTimeFormat().resolvedOptions().timeZone,
     }
   }
 
@@ -201,26 +203,49 @@ export function iniciarNex(ctx) {
     historial.push({ role: 'user', content: texto })
     guardar()
     const mia = burbuja('yo', formato(texto))
-    const espera = burbuja('nex', '<span class="nex-puntos"><i></i><i></i><i></i></span>', 'pensando')
+    let espera = burbuja('nex', '<span class="nex-puntos"><i></i><i></i><i></i></span>', 'pensando')
     pensando = true
     estado('Pensando…')
     try {
-      const r = await D.nex(historial, await pantalla(), { voz: deVoz })
-      espera.remove()
-      // Lo que oyó no era para NEX (música, otra plática): no contesta ni lo guarda.
-      if (deVoz && /^\s*IGNORAR\s*$/i.test(r.texto || '')) {
-        mia.remove()
-        historial.pop()
+      // Si NEX llena o toca algo en la pantalla, la página lo hace y le vuelve a preguntar con la
+      // pantalla nueva (hasta 3 vueltas), para que conteste con lo que salió.
+      for (let vuelta = 0; vuelta < 4; vuelta++) {
+        const r = await D.nex(historial, await pantalla(), { voz: deVoz && vuelta === 0 })
+        espera.remove()
+        // Lo que oyó no era para NEX (música, otra plática): no contesta ni lo guarda.
+        if (vuelta === 0 && deVoz && /^\s*IGNORAR\s*$/i.test(r.texto || '')) {
+          mia.remove()
+          historial.pop()
+          guardar()
+          return
+        }
+        const sigue = r.seguir && vuelta < 3
+        const t = String(r.texto || '').trim()
+        if (t) {
+          historial.push({ role: 'assistant', content: t })
+          burbuja('nex', formato(t))
+          if (!sigue && (voz || leerVoz)) decir(t)
+        } else if (sigue) historial.push({ role: 'assistant', content: '(Sistema) Lo hago en la pantalla.' })
+        else {
+          historial.push({ role: 'assistant', content: 'Listo.' })
+          burbuja('nex', 'Listo.')
+        }
         guardar()
-        return
+        ventana = Date.now() + 25000
+        finCache = null // pudo haber cambiado algo
+        const hechos = []
+        for (const a of r.acciones ?? []) {
+          // Varios "llenar" seguidos: se escriben todos y luego se avisa a la pantalla (las fechas Desde y Hasta van juntas).
+          if (a.tipo === 'llenar') continue
+          await hacer(a, hechos)
+        }
+        const llenos = (r.acciones ?? []).filter((a) => a.tipo === 'llenar')
+        if (llenos.length) await llenarTodos(llenos, hechos)
+        if (!sigue) break
+        historial.push({ role: 'user', content: `(Sistema) Esto hice en la pantalla: ${hechos.join(' · ') || 'nada'}. Abajo va la pantalla como quedó: termina de contestar lo que Eduardo pidió.` })
+        guardar()
+        espera = burbuja('nex', '<span class="nex-puntos"><i></i><i></i><i></i></span>', 'pensando')
       }
-      historial.push({ role: 'assistant', content: r.texto })
-      guardar()
-      burbuja('nex', formato(r.texto))
-      ventana = Date.now() + 25000
-      if (voz || leerVoz) decir(r.texto)
-      finCache = null // pudo haber cambiado algo
-      for (const a of r.acciones ?? []) await hacer(a)
     } catch (err) {
       espera.remove()
       burbuja('nex', `⚠ ${h(err.message || 'No pude contestar')}`, 'error')
@@ -312,6 +337,93 @@ export function iniciarNex(ctx) {
     return true
   }
 
+  // ---------------------------------------------------------- llenar campos y tocar pestañas
+  /** El campo de la pantalla que más se parece a lo que dijo NEX (por su etiqueta, placeholder o nombre). */
+  function campoDe(nombre) {
+    const meta = normal(nombre)
+    if (!meta) return null
+    const campos = [...document.querySelectorAll('#vista input, #vista select, #vista textarea, .modal input, .modal select, .modal textarea')].filter(
+      (el) => el.offsetParent !== null && !el.disabled && !['hidden', 'password', 'file', 'checkbox', 'radio', 'submit', 'button'].includes(el.type),
+    )
+    let mejor = null
+    let puntos = 0
+    for (const el of campos) {
+      const etiquetas = [el.closest('label')?.textContent, el.id && document.querySelector(`label[for="${CSS.escape(el.id)}"]`)?.textContent, el.placeholder, el.getAttribute('aria-label'), el.name, el.title, el.id].map(normal).filter(Boolean)
+      for (const t of etiquetas) {
+        const p = t === meta ? 100 : t.startsWith(meta) ? 80 : t.includes(meta) ? 60 : meta.includes(t) && t.length > 2 ? 40 : 0
+        if (p > puntos) {
+          puntos = p
+          mejor = el
+        }
+      }
+    }
+    return puntos >= 40 ? mejor : null
+  }
+  /** Pone el valor como si Eduardo lo hubiera escrito (también en fechas y selectores). */
+  function ponerValor(el, valor) {
+    let v = String(valor ?? '')
+    if (el.tagName === 'SELECT') {
+      const op = [...el.options].find((o) => o.value === v) ?? [...el.options].find((o) => normal(o.textContent) === normal(v)) ?? [...el.options].find((o) => normal(o.textContent).includes(normal(v)))
+      if (!op) return false
+      v = op.value
+    }
+    if (el.type === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false
+    if (el.type === 'month' && !/^\d{4}-\d{2}$/.test(v)) v = v.slice(0, 7)
+    const proto = el.tagName === 'SELECT' ? HTMLSelectElement : el.tagName === 'TEXTAREA' ? HTMLTextAreaElement : HTMLInputElement
+    Object.getOwnPropertyDescriptor(proto.prototype, 'value')?.set?.call(el, v)
+    return el.value === v
+  }
+  async function llenarTodos(lista, hechos) {
+    const puestos = []
+    for (const a of lista) {
+      const el = campoDe(a.campo)
+      if (!el) {
+        hechos.push(`no encontré el campo "${a.campo}"`)
+        continue
+      }
+      if (!ponerValor(el, a.valor)) {
+        hechos.push(`"${a.campo}" no aceptó "${a.valor}"${el.type === 'date' ? ' (las fechas van AAAA-MM-DD)' : ''}`)
+        continue
+      }
+      el.classList.add('nex-foco')
+      setTimeout(() => el.classList.remove('nex-foco'), 2500)
+      puestos.push(el)
+      hechos.push(`puse "${a.campo}" = ${a.valor}`)
+    }
+    // Ya con todos los valores escritos, se avisa a la pantalla (así Desde y Hasta se leen juntos).
+    for (const el of puestos) {
+      if (!el.isConnected) continue
+      el.dispatchEvent(new Event('input', { bubbles: true }))
+      el.dispatchEvent(new Event('change', { bubbles: true }))
+    }
+    if (puestos.length) await listo()
+  }
+  // Botones que NEX nunca toca solo: los que guardan, borran, pagan, mandan o marcan (eso va con "Sí, hazlo").
+  const PELIGRO = /guardar|grabar|borrar|eliminar|quitar|pagar|pagad|pago|cobr|enviar|mandar|confirm|ya lo hice|hazlo|marcar|entrada|salida|cancel|aprobar|publicar|llamar|desactivar|activar|reenviar|subir|crear|nuev|agregar|\+|aparte|registrar|corregir|cerrar sesion|salir|descargar|aceptar|si /
+  async function tocar(objetivo, hechos) {
+    const meta = normal(objetivo)
+    const candidatos = [...document.querySelectorAll('#vista button, #vista a, #vista summary, #vista [role="tab"], .nav a')].filter((el) => el.offsetParent !== null && !el.disabled)
+    let mejor = null
+    let puntos = 0
+    for (const el of candidatos) {
+      const t = normal(el.textContent || el.getAttribute('aria-label') || el.title)
+      if (!t) continue
+      const p = t === meta ? 100 : t.startsWith(meta) ? 80 - (t.length - meta.length) / 10 : t.includes(meta) ? 60 - (t.length - meta.length) / 20 : 0
+      if (p > puntos) {
+        puntos = p
+        mejor = el
+      }
+    }
+    if (!mejor || puntos < 40) return hechos.push(`no encontré "${objetivo}"`)
+    const texto = normal(mejor.textContent || mejor.getAttribute('aria-label') || mejor.title)
+    // Las pestañas y el menú solo cambian de vista: esas sí se tocan aunque digan "Pagos" o "Entradas".
+    const pestana = mejor.closest('.segmento, [role="tablist"], .nav') || mejor.matches('[data-nt], [role="tab"]')
+    if (!pestana && (PELIGRO.test(`${texto} `) || PELIGRO.test(`${normal(objetivo)} `))) return hechos.push(`no toqué "${objetivo}": ese botón cambia algo, eso solo con proponer`)
+    mejor.click()
+    hechos.push(`toqué "${objetivo}"`)
+    await listo()
+  }
+
   const hoyISO = () => new Date().toLocaleDateString('en-CA')
   const EJECUTAR = {
     pago_llego: (d) => D.guardarCobro({ cliente_id: d.cliente_id, concepto: '', monto: Number(d.monto), moneda: d.moneda || 'USD', fecha: hoyISO() < d.fecha ? d.fecha : hoyISO(), para_fecha: d.fecha, metodo: '', nota: 'Confirmado con NEX' }),
@@ -349,8 +461,11 @@ export function iniciarNex(ctx) {
       guardar()
     }
   }
-  async function hacer(a) {
-    if (a.tipo === 'ir') await irA(a.ruta)
+  async function hacer(a, hechos = []) {
+    if (a.tipo === 'ir') {
+      await irA(a.ruta)
+      hechos.push(`abrí ${a.ruta}`)
+    } else if (a.tipo === 'tocar') await tocar(a.objetivo, hechos)
     else if (a.tipo === 'senalar') {
       if (!senalar(a.objetivo)) {
         await new Promise((r) => setTimeout(r, 600))
