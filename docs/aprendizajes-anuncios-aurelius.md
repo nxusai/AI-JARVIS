@@ -165,3 +165,9 @@ Estados: **confirmado** (visto en pantalla o en una página oficial), **pendient
 - Business Suite: la respuesta "Hours" decía "todos los días de 1:00 pm a 10:00 pm" (horario viejo). Al cambiar horarios hay tres lugares: la página de Facebook, "Hours" de Business Suite y el mensaje de ManyChat.
 - Pedido de Eduardo (18 dic, al aprobar el menú con desayunos): todas las descripciones de Aurelius (menú, anuncios, captions) llevan doble sentido ligero y mensajes "subliminales" que den risa y entretengan, sin ofender a nadie. Ejemplos ya en el menú: "Aquí los huevos se ponen como tú quieras", "Negro, cargadito y bien caliente: así levanta a cualquiera", "Hay conchas y cuernitos, pero tranquilo: aquí los únicos cuernos son de pan". Nada vulgar, nada contra nadie.
 - Pedido de Eduardo (18 dic, reel de desayunos): en los videos para redes no van los precios de los platillos, solo el precio del come todo ($269).
+
+## 20 dic 2026 · Reels "Sábados de karaoke" (fuente: pedido de Eduardo y videos de sus meseros)
+- Karaoke: todos los sábados desde las 7 PM (dato de Eduardo; es evento propio, no se puede confirmar afuera).
+- Lo que funciona en sus videos de meseros: las risas (la cocinera que no para de reír es el mejor gancho), los aplausos y los gestos dramáticos. Se hicieron 3 formatos: "nadie canta bien", "calificamos a los meseros" (tarjetas con puntaje) y "POV: es sábado".
+- Juego con el lema: "Conquistando el canta todo".
+- Las canciones tienen derechos de autor: para orgánico sí; para anuncio pagado en Meta hay riesgo de silencio o rechazo (usar versión con música propia si se pauta).

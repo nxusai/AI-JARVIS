@@ -1,0 +1,127 @@
+<!doctype html><meta charset="utf-8"><style>
+@font-face{font-family:Anton;src:url(assets/anton-latin-400-normal.woff2)}
+@font-face{font-family:Cinzel;font-weight:700;src:url(assets/cinzel-latin-700-normal.woff2)}
+@font-face{font-family:Cor;font-style:italic;src:url(assets/cormorant-garamond-latin-500-italic.woff2)}
+*{margin:0;padding:0;box-sizing:border-box}body{background:#000}
+#shot{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:Anton,'Noto Color Emoji';color:#fff}
+#bgw{position:absolute;inset:0;overflow:hidden}#bg{position:absolute;inset:0;width:1080px;height:1920px;object-fit:cover;transform-origin:50% 45%}
+.L{position:absolute;inset:0;pointer-events:none}
+#flash{background:#fff;opacity:0;z-index:30}
+#vig{background:linear-gradient(180deg,rgba(0,0,0,.45),transparent 22%,transparent 70%,rgba(0,0,0,.45));z-index:2}
+#dim{background:radial-gradient(ellipse at 50% 45%,rgba(20,12,4,.55),rgba(0,0,0,.88));opacity:0;z-index:5}
+.t{position:absolute;left:40px;right:40px;text-align:center;line-height:1.02;text-transform:uppercase;z-index:10;opacity:0;will-change:transform}
+.t span.tx{-webkit-text-stroke:14px #000;paint-order:stroke fill;filter:drop-shadow(0 8px 0 rgba(0,0,0,.55))}
+.t.g span.tx{color:#FFD45C}
+.t.sticker span.tx{display:inline-block;background:#FFD45C;color:#111;-webkit-text-stroke:0;padding:6px 30px 2px;border:6px solid #111;border-radius:14px;box-shadow:10px 10px 0 #111}
+.e{-webkit-text-stroke:0;font-family:'Noto Color Emoji'}
+#badge{position:absolute;left:50%;top:120px;z-index:12;display:flex;align-items:center;gap:14px;padding:12px 30px 10px 20px;background:rgba(10,8,5,.78);border:3px solid #D9AE52;border-radius:60px;font-size:40px;letter-spacing:2px;color:#F2E8D2;opacity:0;white-space:nowrap}
+#badge b{color:#FFD45C;font-weight:400}
+.cap{position:absolute;left:60px;right:60px;top:1430px;text-align:center;z-index:11;font-size:74px;line-height:1.1;opacity:0}
+.cap .w{display:inline-block;margin:0 10px;color:rgba(255,255,255,.92);-webkit-text-stroke:12px #000;paint-order:stroke fill;transition:none}
+.cap .w.on{color:#FFD45C}
+.cap .nota{display:inline-block;color:#FFD45C;-webkit-text-stroke:10px #000;paint-order:stroke fill;margin-right:8px}
+.tag{position:absolute;left:44px;top:1040px;z-index:12;opacity:0;padding:16px 34px 12px 30px;background:linear-gradient(90deg,#0b0906,#1d160c);border:4px solid #D9AE52;border-left:16px solid #D9AE52;border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.6)}
+.tag .n{font-family:Cinzel;font-weight:700;font-size:30px;letter-spacing:6px;color:#D9AE52}
+.tag .who{font-size:58px;color:#fff;letter-spacing:1px;margin-top:2px}
+.card{position:absolute;left:90px;width:900px;top:1110px;z-index:13;opacity:0;background:url(assets/marmol.jpg) center/cover;color:#141009;border:5px solid #D9AE52;box-shadow:0 0 0 9px rgba(0,0,0,.65),0 0 0 12px #D9AE52,0 30px 60px rgba(0,0,0,.7);border-radius:6px;padding:22px 44px 26px}
+.card .hd{font-family:Cinzel;font-weight:700;font-size:28px;letter-spacing:8px;text-align:center;color:#7a5a1c}
+.card .row{display:flex;justify-content:space-between;align-items:baseline;font-size:70px;line-height:1.1}
+.card .row b{font-weight:400;font-size:92px;color:#000}
+.card .stars{text-align:center;font-size:60px;letter-spacing:10px;color:#b08a3c;font-family:Anton}
+.card .stars i{font-style:normal;color:#E9B730;-webkit-text-stroke:3px #6b4c12;paint-order:stroke fill}
+.stamp{position:absolute;right:-30px;top:-70px;padding:8px 22px 4px;border:7px solid #D7261E;color:#D7261E;font-size:46px;transform:rotate(9deg);background:rgba(255,245,235,.92);border-radius:8px;white-space:nowrap}
+/* CTA */
+#cta{z-index:20;opacity:0}
+.gk{position:absolute;left:34px;right:34px;height:30px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='20'%3E%3Cpath d='M0 18.6H24M3 18.6V1.4H21V14H8V6H16V10.2H12' fill='none' stroke='%23D9AE52' stroke-width='1.7'/%3E%3C/svg%3E") center/36px 30px repeat-x}
+#cta .c{position:absolute;left:0;right:0;text-align:center;opacity:0}
+#logo{position:absolute;left:280px;top:150px;width:520px;opacity:0}
+.sab{font-family:Cinzel;font-weight:700;font-size:62px;letter-spacing:22px;color:#E9C46A;text-shadow:0 0 18px rgba(233,180,80,.6)}
+.kar{font-size:250px;line-height:1;letter-spacing:6px;color:#FFF3D6;text-shadow:0 0 10px #FFC85A,0 0 34px #FFB02E,0 0 80px #FF8A00,0 0 140px rgba(255,120,0,.6)}
+.placa{display:inline-block;padding:16px 46px 10px;background:url(assets/marmol.jpg) center/cover;color:#120e09;border:3px solid #D9AE52;box-shadow:0 0 0 7px rgba(0,0,0,.6),0 0 0 10px rgba(217,174,82,.7);font-size:64px;letter-spacing:4px}
+.tg{font-size:84px;color:#FFD45C;-webkit-text-stroke:10px #000;paint-order:stroke fill}
+.cor{font-family:Cor;font-style:italic;font-size:50px;color:#F2E8D2}
+.dir{font-family:Cinzel;font-weight:700;font-size:25px;letter-spacing:3px;color:#D9AE52}
+.note{position:absolute;font-size:70px;color:#FFD45C;opacity:0;text-shadow:0 0 20px rgba(255,190,60,.8);font-family:serif}
+</style>
+<div id="shot">
+ <div id="bgw"><img id="bg"></div>
+ <div class="L" id="vig"></div><div class="L" id="dim"></div>
+ <div id="badge"><svg width="40" height="46" viewBox="0 0 24 28"><rect x="7" y="1" width="10" height="16" rx="5" fill="#FFD45C"/><path d="M3 13a9 9 0 0 0 18 0M12 22v5M7 27h10" stroke="#FFD45C" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg><span>SÁBADOS DE <b>KARAOKE</b> · 7 PM</span></div>
+ <div class="L" id="ov"></div>
+ <div class="L" id="cta">
+  <div class="gk" style="top:60px"></div><div class="gk" style="bottom:60px"></div>
+  <img id="logo" src="assets/logo.png">
+  <div class="c sab" id="c0" style="top:590px;font-size:58px;letter-spacing:18px;color:#F2E8D2">AURELIUS</div>
+  <div class="c sab" id="c1" style="top:720px">SÁBADOS DE</div>
+  <div class="c kar" id="c2" style="top:780px">KARAOKE</div>
+  <div class="c" id="c3" style="top:1080px"><span class="placa">TODOS LOS SÁBADOS · 7 PM</span></div>
+  <div class="c tg" id="c4" style="top:1250px"></div>
+  <div class="c cor" id="c5" style="top:1400px">Restaurante come todo · Come todo $269</div>
+  <div class="c dir" id="c6" style="top:1480px">PASAJE ALLENDE · C. IGNACIO ALLENDE 20-A · COACALCO</div>
+ </div>
+ <div class="L" id="flash"></div>
+</div>
+<script>
+const V=new URLSearchParams(location.search).get('v')||'v1';let C;
+const EMO=/(\p{Extended_Pictographic}(\uFE0F|\u200D\p{Extended_Pictographic})*)/gu;
+const esc=s=>s.replace(EMO,'<span class="e">$1</span>');
+const cl=(x,a,b)=>Math.max(a,Math.min(b,x));
+const eob=p=>{p=cl(p,0,1);const c1=1.9,c3=c1+1;return 1+c3*Math.pow(p-1,3)+c1*Math.pow(p-1,2)};
+const eo=p=>1-Math.pow(1-cl(p,0,1),3);
+function rnd(i){const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)}
+const ov=document.getElementById('ov');let T=[],CAP=[],TAG=[],CARD=[],NOTES=[];
+async function init(){C=await (await fetch('cfg_'+V+'.json')).json();
+ document.getElementById('c4').innerHTML=esc(C.tagline);
+ for(const o of C.txt){const d=document.createElement('div');d.className='t '+o.k;d.style.top=o.y+'px';d.style.fontSize=o.s+'px';d.innerHTML='<span class="tx">'+esc(o.x)+'</span>';ov.appendChild(d);T.push([o,d])}
+ for(const o of C.cap){if(!o.w.length)continue;const d=document.createElement('div');d.className='cap';d.innerHTML=(o.lyr?'<span class="nota">♪</span>':'')+o.w.map(w=>'<span class="w">'+w[2]+'</span>').join('');ov.appendChild(d);CAP.push([o,d,[...d.querySelectorAll('.w')]])}
+ for(const o of C.tags){const d=document.createElement('div');d.className='tag';d.innerHTML='<div class="n">'+o.n+'</div><div class="who">'+esc(o.who)+'</div>';ov.appendChild(d);TAG.push([o,d])}
+ for(const o of C.cards){const d=document.createElement('div');d.className='card';
+  d.innerHTML='<div class="hd">CALIFICACIÓN DEL JURADO</div>'+o.rows.map(r=>'<div class="row"><span>'+r[0]+'</span><b data-v="'+r[1]+'">'+r[1]+'</b></div>').join('')+'<div class="stars">'+'★★★★★'+'</div><div class="stamp">'+esc(o.stamp)+'</div>';
+  ov.appendChild(d);CARD.push([o,d])}
+ const cta=document.getElementById('cta');for(let i=0;i<14;i++){const n=document.createElement('div');n.className='note';n.textContent=i%2?'♪':'♫';cta.insertBefore(n,cta.firstChild);NOTES.push(n)}
+}
+const ready=init();
+function pop(d,t,a,b,rot){ // generic pop in/out
+ if(t<a||t>b){d.style.opacity=0;return false}
+ const p=(t-a)/0.3,q=(b-t)/0.16;const s=eob(p)*(q<1?0.85+0.15*q:1);
+ d.style.opacity=Math.min(cl(p*3,0,1),cl(q,0,1));d.style.transform=`scale(${s}) rotate(${(rot||0)*eo(p)}deg)`;return true}
+window.seek=async function(t){await ready;
+ const fi=Math.min(Math.round(t*30),Math.round(C.dur*30)-1);
+ const bg=document.getElementById('bg');const src='v'+V.slice(1)+'/fr/f'+String(fi).padStart(5,'0')+'.jpg';
+ if(!bg.src.endsWith(src)){bg.src=src;await bg.decode().catch(()=>{})}
+ // clip-relative
+ let ci=0;for(let i=0;i<C.cuts.length;i++)if(t>=C.cuts[i])ci=i;const u=t-C.cuts[ci];
+ let s=1.02+0.13*Math.exp(-u*9)+0.012*u;
+ for(const p of C.punch)if(t>=p)s+=0.11*Math.exp(-(t-p)*7);
+ if(C.beat&&t<C.cta)s+=0.03*Math.exp(-((t%C.beat))*9);
+ let dx=0,dy=0,rz=0;for(const p of C.shake)if(t>=p&&t<p+0.6){const k=Math.exp(-(t-p)*6);dx+=Math.sin(t*90)*22*k;dy+=Math.cos(t*77)*18*k;rz+=Math.sin(t*60)*1.6*k}
+ const inCta=t>=C.cta,uc=t-C.cta;
+ const blur=Math.max(0,9*(1-u/0.12))+(inCta?14*eo(uc/0.6):0);
+ bg.style.transform=`translate(${dx}px,${dy}px) rotate(${rz}deg) scale(${s})`;bg.style.filter=`blur(${blur}px)`+(inCta?` brightness(${1-0.35*eo(uc/0.6)})`:'');
+ document.getElementById('flash').style.opacity=(ci>0?0.75*Math.exp(-u*13):0);
+ // badge
+ const b=document.getElementById('badge');const ba=C.badge[0],bb=C.badge[1];
+ if(t>=ba&&t<bb){const p=eo((t-ba)/0.4),q=cl((bb-t)/0.2,0,1);b.style.opacity=Math.min(p,q);b.style.transform=`translate(-50%,${-60*(1-p)}px)`}else b.style.opacity=0;
+ for(const [o,d] of T)pop(d,t,o.t[0],o.t[1],o.r);
+ for(const [o,d,ws] of CAP){const a=o.w[0][0]-0.25,e=o.w[o.w.length-1][1]+0.7;
+  if(t<a||t>e){d.style.opacity=0;continue}d.style.opacity=Math.min(cl((t-a)/0.15,0,1),cl((e-t)/0.15,0,1));
+  ws.forEach((w,i)=>{const st=o.w[i][0];const on=t>=st;w.classList.toggle('on',on);const k=on?Math.exp(-(t-st)*8):0;w.style.transform=`translateY(${-14*k}px) scale(${1+0.18*k})`})}
+ for(const [o,d] of TAG){const [a,e]=o.t;if(t<a||t>e){d.style.opacity=0;continue}const p=eob((t-a)/0.4),q=cl((e-t)/0.25,0,1);d.style.opacity=Math.min(cl((t-a)/0.1,0,1),q);d.style.transform=`translateX(${-620*(1-p)-300*(1-q)}px)`}
+ for(const [o,d] of CARD){const [a,e]=o.t;if(t<a||t>e){d.style.opacity=0;continue}
+  const p=eob((t-a)/0.45),q=cl((e-t)/0.3,0,1);d.style.opacity=Math.min(cl((t-a)/0.1,0,1),q);
+  d.style.transform=`translateX(${900*(1-p)-1100*(1-eo(q))}px) rotate(${-6*(1-p)+(-3)*(1-q)}deg)`;
+  d.querySelectorAll('.row b').forEach(x=>{const m=x.dataset.v.match(/^(\d+)\/(\d+)$/);const pr=cl((t-a-0.25)/0.6,0,1);x.textContent=Math.round(m[1]*eo(pr))+'/'+m[2];
+   const k=t-a-0.85;x.style.display='inline-block';x.style.transform=k>0?`scale(${1+0.3*Math.exp(-k*8)})`:'none'});
+  const n=Math.round(o.st*cl((t-a-0.4)/0.6,0,1));d.querySelector('.stars').innerHTML='<i>'+'★'.repeat(n)+'</i>'+'☆'.repeat(5-n);
+  const sp=d.querySelector('.stamp');const k=t-a-1.0;sp.style.opacity=k>0?1:0;sp.style.transform=`rotate(9deg) scale(${k>0?1+1.4*Math.exp(-k*14):3})`}
+ // CTA
+ const ct=document.getElementById('cta');document.getElementById('dim').style.opacity=inCta?eo(uc/0.5):0;
+ ct.style.opacity=inCta?1:0;
+ if(inCta){const lg=document.getElementById('logo');const pl=eo((uc-0.15)/0.6);lg.style.opacity=pl;lg.style.transform=`scale(${0.8+0.2*pl})`;
+  const el=(id,a,dy)=>{const d=document.getElementById(id);const p=eob((uc-a)/0.45);d.style.opacity=cl((uc-a)/0.2,0,1);d.style.transform=`translateY(${(dy||60)*(1-p)}px) scale(${0.7+0.3*p})`};
+  el('c0',0.25);el('c1',0.35);el('c2',0.55,0);el('c3',0.95);el('c4',1.35);el('c5',1.7);el('c6',1.9);
+  const k=uc-0.55;const kar=document.getElementById('c2');const fl=k<0?0:(k<0.5?(rnd(Math.floor(k*30))>0.45?1:0.25):(0.92+0.08*Math.sin(uc*7)));kar.style.opacity=fl;
+  kar.style.transform=`scale(${1+0.025*Math.sin(uc*4.2)})`;
+  NOTES.forEach((n,i)=>{const per=3.2+rnd(i)*1.6,ph=(uc+rnd(i+9)*per)%per,pp=ph/per;n.style.left=(60+rnd(i+3)*940+Math.sin(uc*1.5+i)*30)+'px';n.style.top=(1880-pp*1700)+'px';n.style.opacity=uc<0.6?0:Math.sin(pp*Math.PI)*0.55;n.style.fontSize=(46+rnd(i+5)*50)+'px'})}
+};
+</script>
