@@ -96,7 +96,7 @@ c3 = pag(
     sec('VII', 'La Legión Taquera', 'Tacos en formación', L_TACOS, [lista(TACOS, 1)], 'left:70px;top:84px;width:318px') +
     sec('VIII', 'El Senado del Queso', 'Quesadillas', L_QUESAS, [lista(QUESAS, 1)], 'left:428px;top:84px;width:318px') +
     sec('IX', 'Lanzas Doradas', 'Flautas doradas', L_FLAUTAS, [lista(FLAUTAS, 1)], 'left:70px;top:396px;width:318px') +
-    sec('X', 'El Caldo del César', 'Pozole', L_POZOLE, [lista(POZOLE, 1)], 'left:428px;top:396px;width:318px') +
+    sec('X', 'El Caldo del César', 'Pozole · Pancita', L_POZOLE, [lista(POZOLE, 1), it('Pancita', 169, 'Bien calientita y con su picor. Lo que anoche fue fiesta, aquí se cura.')], 'left:428px;top:396px;width:318px') +
     cine('tacos', -20, 574, 856, 482, top=20, a=6, b=94), cab='Aurelius · A la carta', cls='n')
 BEB = [it('Refresco en lata', 45, 'Coca Cola, Pepsi, Sprite, Squirt, Manzanita Sol, Seven-Up. <br>Para bajar el orgullo… y lo que te acabas de comer.'),
        it('Agua', 49, 'Hasta los gladiadores se hidratan entre un asalto y otro.', '500 ml'),
