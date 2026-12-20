@@ -186,3 +186,25 @@ Estados: **confirmado** (visto en pantalla o en una página oficial), **pendient
 - **Recomendación para R5 (por comprobar):** objetivo Engagement → mensajes a Instagram con cupón: el anuncio dice "escribe DESAYUNO y recibe tu cupón", ManyChat lo entrega, y en caja se cuentan los cupones. Radio de 3 a 5 km con pin por coordenadas y "People living in this location". Dos videos de comida real para comparar. Presupuesto concentrado en 5 a 7 días. Revisar también el perfil de Google del negocio (horario 8 am a 11 pm, fotos, "desayunos"), porque quien busca dónde desayunar ya quiere ir.
 - Investigación (20 dic, blogs de proveedores, no documentación oficial de Meta): para negocios con local citan campañas de visitas al local o mensajes/leads antes que alcance, radio de 3 a 8 km y elegir a quienes viven en la zona. Ninguna cifra de esas fuentes está verificada.
 - Pendiente: números finales de R4 y desglose por ubicación, edad y día (los trae la extensión); con eso se guarda todo en El Cerebro → Ads.
+
+## 20 dic 2026 — Números finales de R3 y R4 y lo que enseñan (fuente: reporte de la extensión, Ads Manager, Business Suite y ManyChat)
+
+| Dato | R3 Final (12–13 dic) | R4 Desayunos (15–20 dic, pausada el 20 dic 3:44 pm) |
+|---|---|---|
+| Gasto | $50.00 | $48.22 de $70 |
+| Alcance / impresiones / frecuencia | 84,820 / 97,245 / 1.15 | 82,129 / 125,844 / 1.53 |
+| Reproducciones de 3 s / ThruPlays (15 s) | 6,081 / 574 | 10,244 / 2,382 |
+| Tiempo promedio de reproducción | 1 segundo | 1 segundo |
+| Clics en el enlace / visitas al perfil | 84 / 66 | 161 / 97 |
+| Conversaciones iniciadas | 2 | sin dato |
+| Reacciones / comentarios / compartidos / guardados | 26 / — / — / 1 | 69 / 5 / 8 / 7 |
+
+- Entre los dos: $98.22 gastados. A cambio: 2 conversaciones, 31 seguidores nuevos en Instagram (12 al 18 dic), 840 visitas al perfil, 17 respuestas de ManyChat en total y 4 clics en "Ver menú". Clientes que llegaron por el anuncio: no se pudo medir.
+- **Meta mandó el dinero a los más jóvenes** (confirmado): 18 a 34 años se llevó 83 % del gasto en R3 y 81 % en R4; solo 18 a 24, 40 % y 41 %. De 35 años en adelante, 16.5 % y 18 %. Con objetivo de alcance y edad abierta, Meta compra a quien sale más barato. Para un come todo de $269 por persona, poner edad mínima (por ejemplo 25) y revisar el desglose por edad al segundo día.
+- **Todo se entregó en Instagram; Facebook gastó $0** aunque sus ubicaciones estaban prendidas (confirmado). Causa por comprobar: el destino a mensajes de Instagram o usar una publicación de Instagram. Si se quiere llegar a familias por Facebook, hace falta un conjunto aparte solo de Facebook.
+- **Stories se llevó un tercio del dinero y casi nadie vio el video** (confirmado): R3 Stories $16.65, 32,835 impresiones y 462 reproducciones de 3 s (1.4 %); R4 Stories $13.76, 36,756 y 586 (1.6 %). En Feed fue 11 % (R3) y 14 % (R4); en Reels 6 % y 9 %. Quitar Stories mientras no haya una pieza hecha para Stories.
+- **El Reel real de Eduardo retuvo mejor que el anime** (confirmado): 3 s en 8.1 % de las impresiones contra 6.3 %; ThruPlays 2,382 contra 574; el clic salió a $0.30 contra $0.60. Aun así el tiempo promedio fue 1 segundo en los dos: el gancho tiene que estar en el primer segundo.
+- El costo por mil impresiones fue muy bajo ($0.51 y $0.38 USD): el problema no fue el precio, fue a quién y para qué.
+- ManyChat casi no se usó: "General | Respuesta" 7 disparos (4 por comentario, 3 por palabra clave), Default Reply 10; 4 clics en "Ver menú". Sus pantallas no filtran por fecha.
+- Instagram ya tiene prendidos "Hide comments" y "Advanced comment filtering"; la lista de palabras personalizadas está apagada. El "Moderation assist" de Facebook no se pudo ver.
+- Siguen los avisos "Verify who's behind your ads" y "Your ad account performance is limited – Verify now". Solo Eduardo puede verificar la cuenta; conviene hacerlo antes de R5.
