@@ -148,7 +148,7 @@ k2 = pag(
     parada('La Legión Taquera', 'Tacos', L_TACOS, [n for n, _ in TACOS], 'left:70px;top:186px;width:318px') +
     parada('El Senado del Queso', 'Quesadillas', L_QUESAS, [n for n, _ in QUESAS], 'left:428px;top:186px;width:318px') +
     parada('Lanzas Doradas', 'Flautas', L_FLAUTAS, [n for n, _ in FLAUTAS], 'left:70px;top:392px;width:318px') +
-    parada('El Caldo del César', 'Pozole', L_POZOLE, [n for n, _ in POZOLE], 'left:428px;top:392px;width:318px') +
+    parada('El Caldo del César', 'Pozole · Pancita', L_POZOLE, [n for n, _ in POZOLE] + ['Pancita'], 'left:428px;top:392px;width:318px') +
     foto_r('ct-tacos', 20, 540, 380, 250) + foto_r('ct-quesadilla', 416, 540, 380, 250) +
     foto_r('ct-flautas', 20, 760, 380, 250) + foto_r('ct-pozole', 416, 760, 380, 250),
     cab='Aurelius · Come todo', cls='n')
