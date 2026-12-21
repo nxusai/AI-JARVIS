@@ -1719,7 +1719,7 @@ function listaCobro(el, rutaId, est = { f: null, ordenar: false }) {
     return `<div class="cobro inset${pagHoy.has(c.credito_id) ? ' pago' : ''}" style="--c:${e.c}" data-cc="${c.credito_id}">
       <div class="cfoto">${foto ? `<img alt="" data-ft="${esc(foto.path)}">` : esc(c.cliente.trim().slice(0, 1))}</div>
       <div class="cinfo"><b>${est.ordenar ? `<span class="num-orden">${i + 1}</span>` : ''}${esc(c.cliente)}</b><span>${esc([c.direccion, c.colonia].filter(Boolean).join(', ') || 'Sin dirección')}</span>
-        <span class="muted">${e.n}${c.dias_atraso ? ` · ${c.dias_atraso} días` : ''} · ${c.cuotas_pagadas}/${c.num_cuotas} pagos · ${FREC_TXT[c.frecuencia] || ''}</span>
+        <span class="muted">${e.n}${c.dias_atraso ? ` · ${c.dias_atraso} día${c.dias_atraso === 1 ? '' : 's'}` : ''} · ${c.cuotas_pagadas}/${c.num_cuotas} pagos · ${FREC_TXT[c.frecuencia] || ''}</span>
         ${promHoy.has(c.credito_id) ? `<span class="chip ${promHoy.get(c.credito_id).ok ? 'g' : 'a'}">Promesa hoy ${horaTxt(promHoy.get(c.credito_id).promesa_hora)}${promHoy.get(c.credito_id).promesa_monto ? ' · ' + peso(promHoy.get(c.credito_id).promesa_monto) : ''}${promHoy.get(c.credito_id).ok ? ' · cumplió' : ''}</span>`
           : ultG(c.credito_id) && String(ultG(c.credito_id).creado).slice(0, 10) >= addDays(hoy, -7) ? `<span class="chip">${esc(GEST[ultG(c.credito_id).tipo])} · ${fechaCorta(String(ultG(c.credito_id).creado).slice(0, 10))}${ultG(c.credito_id).promesa_fecha ? ' → ' + fechaCorta(ultG(c.credito_id).promesa_fecha) : ''}</span>` : ''}</div>
       <div class="cmonto"><b>${peso(Math.min(c.cuota, c.saldo))}</b><small>debe ${peso(c.saldo)}</small>${pagHoy.has(c.credito_id) ? '<span class="st ok">Pagó hoy</span>' : ''}</div>
@@ -1968,7 +1968,7 @@ function registrarPago(creditoId) {
   if (!act.length) { toast('No hay créditos activos en tu ámbito.', 'warn'); return }
   const c0 = act.find((c) => c.credito_id === creditoId) || null
   const tarde = new Date().getHours() >= 18
-  const info = (c) => c ? `<div class="pinfo"><b>${esc(c.cliente)}</b> · crédito #${c.credito_id} · ${estadoChip(c.estado)}<br>Pago ${peso(c.cuota)} · debe ${peso(c.saldo)} · ${c.cuotas_pagadas}/${c.num_cuotas} pagos${c.dias_atraso ? ` · <b style="color:#ff9a9a">${c.dias_atraso} días de atraso</b>` : ''}
+  const info = (c) => c ? `<div class="pinfo"><b>${esc(c.cliente)}</b> · crédito #${c.credito_id} · ${estadoChip(c.estado)}<br>Pago ${peso(c.cuota)} · debe ${peso(c.saldo)} · ${c.cuotas_pagadas}/${c.num_cuotas} pagos${c.dias_atraso ? ` · <b style="color:#ff9a9a">${c.dias_atraso} día${c.dias_atraso === 1 ? '' : 's'} de atraso</b>` : ''}
     <br>${esc([c.direccion, c.colonia].filter(Boolean).join(', ') || '')}${c.telefono || c.celular ? ' · tel. ' + esc(c.celular || c.telefono) : ''}${c.observaciones ? `<br><span class="muted">${esc(c.observaciones)}</span>` : ''}</div>` : ''
   formModal({
     titulo: 'Registrar pago', boton: 'Registrar abono',
@@ -2448,11 +2448,11 @@ function revisarFila(f) {
 // Qué va a pasar con cada crédito de la planilla, según lo que ya hay en el sistema
 function destinoFila(f, rutaId) {
   const ya = DB.cartera.find((c) => c.folio_anterior != null && String(c.folio_anterior) === f.folio)
-  if (!ya) return { k: 'nuevo', t: 'Entra nuevo', c: 'g' }
-  if (rutaId && ya.ruta_id !== rutaId) return { k: 'otra', t: `Ya está cargado en la ruta ${ya.ruta}`, c: 'r' }
-  if (DB.pagos.some((x) => x.credito_id === ya.credito_id)) return { k: 'pagos', t: 'Ya tiene pagos aquí: no se toca', c: '' }
-  if (Math.abs(ya.saldo - Math.min(f.saldo ?? 0, f.total ?? 0)) > 0.005) return { k: 'act', t: `Se actualiza: aquí debe ${peso2(ya.saldo)}`, c: 'a' }
-  return { k: 'igual', t: 'Ya está cargado igual', c: '' }
+  if (!ya) return { k: 'nuevo', t: 'Entra nuevo', s: '', c: 'g' }
+  if (rutaId && ya.ruta_id !== rutaId) return { k: 'otra', t: 'En otra ruta', s: `ya está cargado en la ruta ${ya.ruta}`, c: 'r' }
+  if (DB.pagos.some((x) => x.credito_id === ya.credito_id)) return { k: 'pagos', t: 'No se toca', s: 'ya tiene pagos aquí', c: '' }
+  if (Math.abs(ya.saldo - Math.min(f.saldo ?? 0, f.total ?? 0)) > 0.005) return { k: 'act', t: 'Se actualiza', s: `aquí debe ${peso2(ya.saldo)}`, c: 'a' }
+  return { k: 'igual', t: 'Sin cambio', s: 'ya está cargado igual', c: '' }
 }
 // A qué ruta de aquí corresponde la planilla: donde ya estén cargados sus créditos o, si es la primera vez, la que más se parezca por nombre
 function rutaSugerida(a) {
@@ -2504,7 +2504,7 @@ VIEWS.importar = {
     F.forEach((x) => { if (!x.mal && rep.has(x.f.folio)) x.mal = 'viene dos veces en la planilla' })
     const n = (k) => F.filter((x) => !x.mal && x.d.k === k).length
     const errores = F.filter((x) => x.mal).map((x) => `El crédito ${x.f.folio || '(sin código)'}${x.f.cliente ? ' de ' + x.f.cliente : ''} ${x.mal}.`)
-    F.filter((x) => !x.mal && x.d.k === 'otra').forEach((x) => errores.push(`El crédito ${x.f.folio} ${x.d.t.toLowerCase()}: revisa que la planilla sea la de esta ruta.`))
+    F.filter((x) => !x.mal && x.d.k === 'otra').forEach((x) => errores.push(`El crédito ${x.f.folio} ${x.d.s}: revisa que la planilla sea la de esta ruta.`))
     const avisos = [], tels = F.filter((x) => ![x.f.celular, x.f.telefono].some((t) => t.length === 10)).length
     if (tels) avisos.push(`${tels} cliente${tels === 1 ? ' trae' : 's traen'} un teléfono que no es de 10 dígitos: se carga${tels === 1 ? '' : 'n'} tal cual y se corrige${tels === 1 ? '' : 'n'} después en su ficha.`)
     const nom = new Map(); F.forEach((x) => nom.set(norm(x.f.cliente), (nom.get(norm(x.f.cliente)) || 0) + 1))
@@ -2532,7 +2532,7 @@ VIEWS.importar = {
       <details class="imp-det"><summary>Ver los ${NUM.format(a.filas.length)} créditos de la planilla</summary>
         ${tabla([{ t: 'Crédito anterior', f: (x) => esc(x.f.folio) }, { t: 'Cliente', f: (x) => `<b>${esc(x.f.cliente)}</b><div class="muted" style="font-size:12px">${esc(x.f.celular || x.f.telefono || 'sin teléfono')}</div>` }, { t: 'Inicio', f: (x) => `<span style="white-space:nowrap">${x.f.fecha ? fechaCorta(x.f.fecha) : '—'}</span>` },
           { t: 'Prestado', num: 1, f: (x) => peso(x.f.prestado) }, { t: 'Pago', num: 1, f: (x) => peso2(x.f.pago) }, { t: 'Pagados', num: 1, f: (x) => (x.f.pago > 0 && x.f.pagos > 0 ? `${Math.min(x.f.pagos, Math.floor((x.f.total - x.f.saldo) / x.f.pago + 1e-4))}/${x.f.pagos}` : '—') },
-          { t: 'Debe hoy', num: 1, b: 1, f: (x) => peso2(x.f.saldo) }, { t: 'Último pago', f: (x) => `<span style="white-space:nowrap">${x.f.ultimo_pago ? fechaCorta(x.f.ultimo_pago) : '—'}</span>` }, { t: 'Qué pasa', f: (x) => (x.mal ? `<span class="chip r">${esc(x.mal)}</span>` : `<span class="chip ${x.d.c}">${esc(x.d.t)}</span>`) }], V.F)}</details></div>`
+          { t: 'Debe hoy', num: 1, b: 1, f: (x) => peso2(x.f.saldo) }, { t: 'Último pago', f: (x) => `<span style="white-space:nowrap">${x.f.ultimo_pago ? fechaCorta(x.f.ultimo_pago) : '—'}</span>` }, { t: 'Qué pasa', f: (x) => (x.mal ? `<span class="chip r">${esc(x.mal)}</span>` : `<span class="chip ${x.d.c}">${esc(x.d.t)}</span>${x.d.s ? `<div class="muted" style="font-size:12px;white-space:nowrap">${esc(x.d.s)}</div>` : ''}`) }], V.F)}</details></div>`
   },
   paint() {
     const el = $('#impLista'); if (!el) return
