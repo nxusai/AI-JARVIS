@@ -88,6 +88,9 @@ function fechaPagoK(c, k) {
   const w = habilesHasta(c.fecha_inicio) + k - 1, d = Math.floor(w / 5) * 7 + (w % 5)
   return new Date(EPOCA + d * 864e5).toISOString().slice(0, 10)
 }
+// Un pago cuenta como atraso cuando su día ya cerró (18:00): en el día que sigue abierto, lo que toca hoy está por cobrar, no atrasado
+const cortePagos = (d) => (d >= diaOp() ? addDays(d, -1) : d)
+const atrasoAl = (c, pagadas, d) => (pagadas >= pagosVencidos(c, cortePagos(d)) ? 0 : Math.max(1, dias(fechaPagoK(c, pagadas + 1), d)))
 const FRECUENCIAS = [['diario', 'Diario'], ['semanal', 'Semanal'], ['quincenal', 'Quincenal'], ['mensual', 'Mensual']]
 // «Gastos administrativos» (antes «Seguro»: lo cambió el abogado). Se aceptan los dos nombres de los registros anteriores.
 const esGA = (m) => m.categoria === 'Gastos administrativos' || m.categoria === 'Seguro'
@@ -351,9 +354,7 @@ function historiaNormalidad(fechas, clave = '') {
       if (d < c.fecha_inicio) continue
       const pagado = pagadoHoy - despues, saldo = c.total_pagar - pagado
       if (saldo <= 0.5) continue
-      const esperadas = pagosVencidos(c, d)
-      const pagadas = Math.floor(pagado / c.cuota + 1e-4)
-      const atraso = pagadas >= esperadas ? 0 : Math.max(1, dias(fechaPagoK(c, pagadas + 1), d))
+      const atraso = atrasoAl(c, Math.floor(pagado / c.cuota + 1e-4), d)
       const o = out.get(d); o.tot += saldo; if (atraso < umbral) o.ok += saldo
     }
   })
@@ -2166,8 +2167,8 @@ const DIA_SEM = ['DOMINGO', 'LUNES', 'MARTES', 'MIÉRCOLES', 'JUEVES', 'VIERNES'
 function filaPlanilla(c, hoy) {
   const per = PER[c.frecuencia] || 7, dd = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5)
   const venc = fechaPagoK(c, c.num_cuotas)
-  // Pagos que ya debió hacer a la fecha (no más que el total de pagos)
-  const debidas = pagosVencidos(c, hoy)
+  // Pagos que ya debió hacer a la fecha (no más que el total de pagos); el de hoy cuenta hasta que cierra el día
+  const debidas = pagosVencidos(c, cortePagos(hoy))
   const acumulado = Math.round((c.total_pagar - c.saldo) * 100) / 100
   const esperado = Math.min(c.total_pagar, debidas * c.cuota)
   const corriente = Math.max(0, Math.round((esperado - acumulado) * 100) / 100)
@@ -2671,7 +2672,7 @@ VIEWS.admin = {
     } else if (this.tab === 'parametros') {
       const L = DB.parametros.slice().sort((a, b) => a.clave.localeCompare(b.clave))
       const fmt = (x) => x.valor == null ? '<span class="pend">por definir</span>' : /pct|_pct|meta/.test(x.clave) ? x.valor + ' %' : /monto|comision_nuevo/.test(x.clave) ? peso(x.valor) : /dias/.test(x.clave) ? x.valor + ' días' : x.valor
-      const fijos = [['Hora de cierre de caja', '18:00 (lo que se registre después cuenta para el día siguiente)'], ['Rangos de atraso', '<span class="pend">provisional: 1–7 · 8–30 · +30 días</span>'], ['Respaldos', 'base de datos: diaria, se guardan 7 días · fotos y videos: espacio privado que no se borra desde el portal']]
+      const fijos = [['Hora de cierre de caja', '18:00 (lo que se registre después cuenta para el día siguiente)'], ['Rangos de atraso', '<span class="pend">provisional: 1–7 · 8–30 · +30 días</span>'], ['Cuándo cuenta el atraso', 'cuando cierra el día (18:00): el pago que toca hoy no es atraso. Los pagos diarios se cuentan de lunes a viernes'], ['Respaldos', 'base de datos: diaria, se guardan 7 días · fotos y videos: espacio privado que no se borra desde el portal']]
       el.innerHTML = `<div class="card panel"><div class="ph"><div><h3>Parámetros del negocio</h3><div class="sub">Se aplican a los créditos nuevos desde que se cambian</div></div></div>
         <div class="kv">${L.map((x) => `<div class="r"><span class="k">${esc(x.descripcion)}</span><span class="v">${fmt(x)} ${esAdmin() ? `<button class="btn ghost sm" type="button" data-par="${esc(x.clave)}" style="margin-left:8px">Cambiar</button>` : ''}</span></div>`).join('') || '<div class="empty"><b>Falta aplicar la actualización de la base de datos</b></div>'}
         ${fijos.map(([k, v]) => `<div class="r"><span class="k">${k}</span><span class="v">${v}</span></div>`).join('')}
@@ -3057,8 +3058,7 @@ function normalidadAl(fecha, rutas) {
   DB.cartera.filter((c) => rutas.has(c.ruta_id) && c.fecha_inicio <= fecha).forEach((c) => {
     const pagado = (c.total_pagar - c.saldo) - (porCred.get(c.credito_id) || 0)
     const saldo = c.total_pagar - pagado; if (saldo <= 0.5) return
-    const esperadas = pagosVencidos(c, fecha), pagadas = Math.floor(pagado / c.cuota + 1e-4)
-    const atraso = pagadas >= esperadas ? 0 : Math.max(1, dias(fechaPagoK(c, pagadas + 1), fecha))
+    const atraso = atrasoAl(c, Math.floor(pagado / c.cuota + 1e-4), fecha)
     tot += saldo; if (atraso < umbral) ok += saldo
   })
   return tot ? (ok / tot) * 100 : 0
