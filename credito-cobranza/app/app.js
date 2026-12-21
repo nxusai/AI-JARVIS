@@ -214,7 +214,7 @@ async function loadRaw(perfil) {
   try { await sb.rpc('vencer_solicitudes') } catch {}
   const desde = addDays(iso(new Date()), -400)
   const opt = async (t, b) => { try { return await fetchAll(t, b) } catch (e) { console.warn('sin acceso a', t); return [] } }
-  const [rutas, cartera, recaudo, solicitudes, movimientos, cuentas, perfiles, regiones, zonas, gerencias, oficinas, rutasT, pagos, parametros, proyecciones, personal, peticiones, documentos, permisos, condiciones, mensajes, permisosUsuario, bitacora, gestiones, comOfi, comEsq, retiros] = await Promise.all([
+  const [rutas, cartera, recaudo, solicitudes, movimientos, cuentas, perfiles, regiones, zonas, gerencias, oficinas, rutasT, pagos, parametros, proyecciones, personal, peticiones, documentos, permisos, condiciones, mensajes, permisosUsuario, bitacora, gestiones, comOfi, comEsq, retiros, fondos] = await Promise.all([
     fetchAll('v_rutas', (q) => q.order('ruta_id')),
     fetchAll('v_cartera', (q) => q.order('credito_id')),
     fetchAll('v_recaudo_diario', (q) => q.gte('fecha', desde).order('fecha')),
@@ -233,8 +233,9 @@ async function loadRaw(perfil) {
     opt('comisiones_oficina', (q) => q),
     opt('comision_esquemas', (q) => q),
     opt('retiros_utilidad', (q) => q.order('solicitado', { ascending: false })),
+    sb.rpc('saldos_cajas').then((r) => (r.error ? null : r.data), () => null),
   ])
-  return { rutas, cartera, recaudo, solicitudes, movimientos, cuentas, perfiles, est: { regiones, zonas, gerencias, oficinas, rutas: rutasT }, perfil, pagos, parametros, proyecciones, personal, peticiones, documentos, permisos, condiciones, mensajes, permisosUsuario, bitacora, gestiones, comOfi, comEsq, retiros }
+  return { rutas, cartera, recaudo, solicitudes, movimientos, cuentas, perfiles, est: { regiones, zonas, gerencias, oficinas, rutas: rutasT }, perfil, pagos, parametros, proyecciones, personal, peticiones, documentos, permisos, condiciones, mensajes, permisosUsuario, bitacora, gestiones, comOfi, comEsq, retiros, fondos }
 }
 async function reload() {
   if (!sb) { toast('Modo de prueba: los cambios no se guardan.'); return }
@@ -283,6 +284,7 @@ function prep(raw) {
     proyecciones: (raw.proyecciones || []).filter((x) => x.ruta_id != null).map((x) => ({ ...x, ...(Object.fromEntries(['meta_cobro', 'meta_colocacion', 'meta_normalidad'].map((k) => [k, x[k] == null ? null : +x[k]]))) })),
     personal: raw.personal || [], peticiones: raw.peticiones || [], documentos: raw.documentos || [], permisos: raw.permisos || [],
     permisosUsuario: raw.permisosUsuario || [], bitacora: raw.bitacora || [], gestiones: (raw.gestiones || []).map((g) => ({ ...g, promesa_monto: g.promesa_monto == null ? null : +g.promesa_monto })), comOfi: raw.comOfi || [], comEsq: raw.comEsq || [], retiros: (raw.retiros || []).map((x) => ({ ...x, monto: +x.monto })),
+    fondos: Array.isArray(raw.fondos) ? new Map(raw.fondos.map((x) => [x.caja, +x.saldo])) : null,
     condiciones: (raw.condiciones || []).map((x) => ({ ...x, interes_pct: +x.interes_pct, num_cuotas: +x.num_cuotas })), mensajes: raw.mensajes || [],
     est: raw.est || { regiones: [], zonas: [], gerencias: [], oficinas: [], rutas: [] },
     hoy: iso(new Date()),
@@ -415,7 +417,9 @@ function showApp() {
   const nPet = pendientesPet()
   const tag = (k) => k === 'solicitudes' && nRev ? `<span class="tag">${nRev}</span>` : k === 'originacion' && nOri ? `<span class="tag">${nOri}</span>` : k === 'admin' && nPet ? `<span class="tag" title="Peticiones por revisar">${nPet}</span>` : ''
   const nAut = S0.filter((s) => s.estado === 'autorizada' && puedeDesembolsar(s)).length
-  if (nAut && ['asesor', 'gerente'].includes(p.rol) && !showApp.avisado) { showApp.avisado = true; setTimeout(() => toast(`Mesa autorizó ${nAut === 1 ? '1 solicitud' : nAut + ' solicitudes'}: ve a «Crear crédito» para desembolsar.`), 900) }
+  if (nAut && ['asesor', 'gerente'].includes(p.rol) && !showApp.avisado) { showApp.avisado = true; const nSin = S0.filter((s) => s.estado === 'autorizada' && puedeDesembolsar(s) && faltaFondos(s)).length
+    setTimeout(() => (nSin === nAut ? toast(`Mesa autorizó ${nAut === 1 ? '1 solicitud' : nAut + ' solicitudes'}, pero la caja del gerente no trae fondos: no se puede${nAut === 1 ? '' : 'n'} entregar hasta que le envíen dinero.`, 'warn')
+      : toast(`Mesa autorizó ${nAut === 1 ? '1 solicitud' : nAut + ' solicitudes'}: ve a «Crear crédito» para desembolsar.${nSin ? ` Ojo: ${nSin} no tiene${nSin === 1 ? '' : 'n'} fondos todavía.` : ''}`)), 900) }
   // Encabezados de sección sólo si debajo queda alguna opción visible
   const nav = NAV.filter(([k], i) => {
     if (k !== 'h') return ok.includes(k)
@@ -623,6 +627,7 @@ function inicioCampo() {
   const visitados = toca.filter((c) => pagHoy.has(c.credito_id)).length, faltan = toca.length - visitados
   const P = esperado ? Math.min(100, Math.round(cobrado / esperado * 100)) : 0
   const S = sc.solicitudes(), A = S.filter((x) => x.estado === 'autorizada' && puedeDesembolsar(x)).length, O = S.filter((x) => x.estado === 'observada').length
+  const sinF = S.filter((x) => x.estado === 'autorizada' && puedeDesembolsar(x) && faltaFondos(x)).length
   const R = act.filter(puedeRenovar).length, N = normalidadHoy(sc.cartera()).p
   const SH = saldos(), caja = sum(sc.rutas(), (r) => SH.get('ruta:' + r.ruta_id) || 0)
   const nombre = SIM && SIM.nombre === ROLES[SIM.rol] ? '' : (DB.perfil.nombre || '').split(' ')[0]
@@ -632,7 +637,7 @@ function inicioCampo() {
     ['cobrar', 'Cobrar mi ruta', faltan ? `${faltan} por cobrar hoy` : 'Todo cobrado por hoy', ICON.cobranza, ['#2ee6cf', '#3f7bff'], faltan, 'registrar_pagos'],
     ['promesas', 'Promesas de hoy', (() => { const n = promesasDel(hoy, act).filter((g) => !g.ok).length; return n ? `${n} cliente${n > 1 ? 's' : ''} prometió pagar hoy` : 'Sin promesas pendientes' })(), '<path d="M8 2v4M16 2v4M3 9h18"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M8 14l3 3 5-6"/>', ['#ffd36b', '#f59e0b'], promesasDel(hoy, act).filter((g) => !g.ok).length, 'registrar_pagos'],
     ['nuevo', 'Nuevo crédito', 'Cliente, fotos y GPS', ICON.originacion, ['#b294ff', '#6b5bff'], 0, 'crear_solicitudes'],
-    ['desembolso', 'Desembolsos', A ? `${A} listo${A > 1 ? 's' : ''} para entregar` : 'Ninguno pendiente', '<path d="M3 7h18v10H3z"/><circle cx="12" cy="12" r="2.6"/><path d="M7 7V5h10v2"/>', ['#55e8a8', '#13a874'], A, 'desembolsar'],
+    ['desembolso', 'Desembolsos', A ? (sinF ? (sinF === A ? `${A} autorizado${A > 1 ? 's' : ''} · sin fondos en la caja del gerente` : `${A - sinF} para entregar · ${sinF} sin fondos`) : `${A} listo${A > 1 ? 's' : ''} para entregar`) : 'Ninguno pendiente', '<path d="M3 7h18v10H3z"/><circle cx="12" cy="12" r="2.6"/><path d="M7 7V5h10v2"/>', ['#55e8a8', '#13a874'], A, 'desembolsar'],
     ['correccion', 'Correcciones', O ? `${O} que mesa regresó` : 'Sin pendientes', '<path d="M4 20h4l11-11-4-4L4 16z"/><path d="M13 7l4 4"/>', ['#ffc857', '#ff8a3d'], O, 'crear_solicitudes'],
     ['renovar', 'Renovar', R ? `${R} cliente${R > 1 ? 's' : ''} al ${PARAM('renovacion_pct', 80)} %` : 'Nadie al 80 % todavía', '<path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4v7h-7"/>', ['#ff86a6', '#d14b8f'], R, 'crear_solicitudes'],
     ['clientes', 'Mis clientes', `${new Set(act.map((c) => c.cliente_id)).size} con crédito`, ICON.clientes, ['#6b97ff', '#3956d6'], 0, 'ver_clientes'],
@@ -674,6 +679,7 @@ VIEWS.tablero = {
         <div class="hello"><h1>${saludo}${nombre ? ', ' + esc(nombre) : ''}</h1><p>Así va la cartera de ${esc(scopeLabel())} hoy.</p></div>
         <div class="toolbar">${scopeField()}${rangoHtml(this.r, 'tbrango')}</div>
       </div>
+      ${fondosHtml()}
       <section class="kpis" id="kpis"></section>
       <div class="grid2">
         <div class="card panel">
@@ -695,6 +701,7 @@ VIEWS.tablero = {
   },
   init() {
     if (esInicioCampo()) return inicioCampoInit()
+    bindFondear()
     const hoy = DB.hoy, act = sc.activos(), car = sc.cartera(), rec = sc.recaudo()
     const total = sum(act, (c) => c.saldo)
     const atraso = sum(act.filter((c) => c.dias_atraso > 0), (c) => c.saldo)
@@ -962,6 +969,27 @@ function horasHabiles(a, b) {
 }
 // Desde qué día se puede entregar: lo que se captura hoy se entrega a partir de mañana (parámetro «entrega_dias»)
 const entregaDesde = (s) => addDays(s.capturada ? fechaLocal(s.capturada) : String(s.creada || DB.hoy).slice(0, 10), PARAM('entrega_dias', 1))
+// Sin fondos no se presta: el crédito sale de la caja del gerente de su ruta. Si esa caja no trae lo que se entrega, no se desembolsa
+// hasta que Tesorería o el dueño le mande dinero. La cuenta que manda es la de la base (la misma que usa su candado).
+const entregaSol = (s) => { const ant = s.tipo === 'renovacion' && s.credito_anterior_id ? DB.cartera.find((c) => c.credito_id === s.credito_anterior_id) : null; return Math.max(0, (s.monto_autorizado ?? s.monto) - (ant ? ant.saldo : 0)) }
+const cajaSol = (s) => { const g = DB.R[s.ruta_id]?.gerencia_id; return g == null ? null : 'gerencia:' + g }
+const traeCaja = (k) => (DB.fondos ? DB.fondos.get(k) || 0 : sb ? Infinity : saldos().get(k) || 0)
+const faltaFondos = (s) => { const k = s.estado === 'autorizada' ? cajaSol(s) : null; if (!k) return 0; const f = entregaSol(s) - traeCaja(k); return f > 0.005 ? f : 0 }
+const puedeFondear = () => opcionesMovimiento().some((o) => o.k === 'a_gerente')
+// Gerencias a las que no les alcanza para entregar lo que mesa ya autorizó
+function fondosFaltantes(L = sc.solicitudes()) {
+  const m = new Map()
+  L.forEach((s) => { const k = s.estado === 'autorizada' ? cajaSol(s) : null; if (!k) return; const y = m.get(k) || { caja: k, n: 0, pide: 0 }; y.n++; y.pide += entregaSol(s); m.set(k, y) })
+  return [...m.values()].map((y) => ({ ...y, trae: traeCaja(y.caja), falta: y.pide - traeCaja(y.caja) })).filter((y) => y.falta > 0.005)
+}
+function fondosHtml() {
+  const L = fondosFaltantes(); if (!L.length) return ''
+  const f = puedeFondear()
+  return `<div class="card panel aviso"><div class="ph"><div><h3>Faltan fondos para entregar créditos</h3><div class="sub">Mesa de control ya los autorizó, pero la caja del gerente no trae lo suficiente. No se pueden desembolsar hasta que ${f ? 'le envíes dinero' : 'Tesorería o el dueño le envíe dinero'}.</div></div><span class="chip r">${L.length}</span></div>
+    <div class="list">${L.map((y) => `<div class="rowitem inset"><div><div class="t">Caja «${esc(cajaNombre(y.caja))}» · faltan ${peso(y.falta)}</div><div class="s">Trae ${peso(y.trae)} · ${y.n} crédito${y.n > 1 ? 's' : ''} autorizado${y.n > 1 ? 's' : ''} por entregar: ${peso(y.pide)}</div></div>
+      <div class="m">${f ? `<button class="btn sm" type="button" data-fondear="${y.caja}" data-falta="${Math.ceil(y.falta)}">Enviar dinero</button>` : '<span class="chip r">Sin fondos</span>'}</div></div>`).join('')}</div></div>`
+}
+const bindFondear = () => $$('[data-fondear]').forEach((b) => b.addEventListener('click', () => formMovimiento('a_gerente', { destino: b.dataset.fondear, monto: +b.dataset.falta })))
 const esperaEntrega = (s) => s.estado === 'autorizada' && PARAM('entrega_dias', 1) > 0 && DB.hoy < entregaDesde(s)
 function relojSol(s) {
   const L = LIMITE_H[s.estado]; if (!L || !s.estado_desde) return ''
@@ -1041,7 +1069,7 @@ VIEWS.solicitudes = {
     const S = sc.solicitudes().slice().sort((a, b) => String(b.creada).localeCompare(String(a.creada)) || b.id - a.id)
     const sig = esMesa() && S.some((s) => s.estado === 'revision')
     const item = (s, k) => `<button type="button" class="sol inset click" data-sol="${s.id}" data-tab="${k === 'videos' ? 'archivos' : 'datos'}">
-      <b>${esc(s.cliente_nombre)} ${relojSol(s)}${s.aviso_pagos && ['revision', 'excepcion', 'observada', 'autorizada'].includes(s.estado) ? ' <span class="chip r">⚠ Pagos adelantados</span>' : ''}${esperaEntrega(s) ? ` <span class="chip a">Se entrega desde el ${fechaCorta(entregaDesde(s))}</span>` : ''}</b><span>${peso(s.monto_autorizado ?? s.monto)}${s.monto_autorizado != null && s.monto_autorizado !== s.monto ? ` <s class="muted">${peso(s.monto)}</s>` : ''} · ${TIPO[s.tipo] || 'Nuevo'} · ${FREC_TXT[s.frecuencia] || 'semanal'}</span>
+      <b>${esc(s.cliente_nombre)} ${relojSol(s)}${s.aviso_pagos && ['revision', 'excepcion', 'observada', 'autorizada'].includes(s.estado) ? ' <span class="chip r">⚠ Pagos adelantados</span>' : ''}${esperaEntrega(s) ? ` <span class="chip a">Se entrega desde el ${fechaCorta(entregaDesde(s))}</span>` : ''}${faltaFondos(s) ? ' <span class="chip r">Sin fondos</span>' : ''}</b><span>${peso(s.monto_autorizado ?? s.monto)}${s.monto_autorizado != null && s.monto_autorizado !== s.monto ? ` <s class="muted">${peso(s.monto)}</s>` : ''} · ${TIPO[s.tipo] || 'Nuevo'} · ${FREC_TXT[s.frecuencia] || 'semanal'}</span>
       <span class="muted">${esc(s.gerencia || '')} · ${esc(s.asesor || '')}${k === 'revision' && s.revision_por ? ' · revisando: ' + esc(nombreDe(s.revision_por) || 'mesa') : ''}${k === 'videos' || k === 'hoy' ? ' · entregado ' + esc(horaLocal(s.desembolsado)) : ''}${['observada', 'no'].includes(k) && s.motivo ? ' · ' + esc(s.motivo) : ''}</span></button>`
     return `${head('Solicitudes', 'Mesa de control: revisa cada solicitud con sus fotos, autoriza, pide corrección o rechaza. El crédito nace cuando el asesor sube el video de entrega.',
       sig ? '<button class="btn" type="button" id="ssig"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Revisar siguiente pendiente</button>' : '')}
@@ -1094,10 +1122,13 @@ function detalleSolicitud(id, tab = 'datos') {
   if (s.estado === 'excepcion' && esZonalDe(s)) acc.push(btn('observada', 'Solicitar corrección'), btn('rechazada', 'Rechazar'), btn('autorizar', 'Autorizar excepción', ''))
   if (s.estado === 'autorizada' && (esMesa() || esZonalDe(s))) acc.push(btn('cancelada', 'Cancelar'))
   if (s.estado === 'desembolsada' && s.credito_id && puede('revertir_desembolsos') && DB.cartera.some((c) => c.credito_id === s.credito_id)) acc.push(btn('revertir', 'Revertir desembolso'))
-  if (s.estado === 'autorizada' && puedeDesembolsar(s)) acc.push(btn('nolo', 'El cliente ya no lo quiso'), esperaEntrega(s) ? `<button class="btn" type="button" disabled title="Lo que se captura hoy se entrega a partir de mañana">Se entrega desde el ${fechaCorta(entregaDesde(s))}</button>` : btn('desembolsar', 'Grabar video y desembolsar', ''))
+  const falta = faltaFondos(s)
+  if (falta && puedeFondear()) acc.push(btn('fondear', 'Enviar dinero al gerente'))
+  if (s.estado === 'autorizada' && puedeDesembolsar(s)) acc.push(btn('nolo', 'El cliente ya no lo quiso'), esperaEntrega(s) ? `<button class="btn" type="button" disabled title="Lo que se captura hoy se entrega a partir de mañana">Se entrega desde el ${fechaCorta(entregaDesde(s))}</button>` : falta ? `<button class="btn" type="button" disabled title="La caja del gerente no trae lo suficiente">Sin fondos · faltan ${peso(falta)}</button>` : btn('desembolsar', 'Grabar video y desembolsar', ''))
   if (['borrador', 'observada'].includes(s.estado) && puede('crear_solicitudes')) acc.push(btn('editar', 'Corregir datos'), btn('revision', 'Enviar a mesa de control', ''))
   modal(`<div class="ph"><div><h3 style="font-size:20px">${esc(s.cliente_nombre)}</h3><div class="sub">Solicitud #${s.id} · ${esc(s.ruta || '')} (${esc(s.asesor || '')}) · ${esc(s.gerencia || '')} · capturada ${esc(s.creada || '')}</div></div><button class="x" data-close aria-label="Cerrar">×</button></div>
     ${s.aviso_pagos ? `<div class="note-card alerta"><b>⚠ Revisar antes de autorizar: pagos adelantados.</b> ${esc(s.aviso_pagos.replace(/^Pagos adelantados antes de renovar · /, ''))} Confirma con el cliente que de verdad hizo esos pagos (pestaña «Historial»).</div>` : ''}
+    ${falta ? `<div class="note-card alerta"><b>Sin fondos para entregar este crédito.</b> La caja «${esc(cajaNombre(cajaSol(s)))}» trae ${peso(traeCaja(cajaSol(s)))} y aquí se entregan ${peso(entregaSol(s))}: faltan ${peso(falta)}. No se puede desembolsar hasta que Tesorería o el dueño le envíe dinero. El plazo de ${LIMITE_H.autorizada?.[0] ?? 36} horas para entregarlo sigue corriendo.</div>` : ''}
     ${esperaEntrega(s) ? `<div class="note-card"><b>Se entrega a partir del ${fechaCorta(entregaDesde(s))}.</b> Lo que se captura hoy no se entrega el mismo día, aunque mesa de control ya lo haya autorizado.${s.tipo === 'renovacion' ? ' El crédito anterior no se liquida hasta que se entregue la renovación: mientras tanto el cliente sigue pagando normal.' : ''}</div>` : ''}
     ${s.estado === 'excepcion' && !notaZonal ? '<div class="note-card"><b>Falta la nota del gerente zonal.</b> Antes de autorizar esta renovación con excepción, el zonal debe escribir su nota en la pestaña «Conversación».</div>' : ''}
     <div class="toolbar">${estSol(s.estado)} ${tipoChip(s.tipo)} ${relojSol(s)} ${s.excepcion && s.estado !== 'excepcion' ? '<span class="chip a">Fue excepción</span>' : ''} ${faltan.length && s.estado !== 'desembolsada' ? `<span class="chip r">Faltan ${faltan.length} documentos</span>` : ''}
@@ -1155,6 +1186,7 @@ function detalleSolicitud(id, tab = 'datos') {
     const a = b.dataset.acc, err = $('#sErr')
     if (a === 'editar') return nuevaSolicitud({ editar: s })
     if (a === 'desembolsar') return grabarVideoEntrega(s)
+    if (a === 'fondear') return formMovimiento('a_gerente', { destino: cajaSol(s), monto: Math.ceil(falta) })
     if (a === 'nolo') return clienteNoQuiso(s)
     if (a === 'revertir') return revertirDesembolso(s.credito_id)
     if (a === 'revision') {
@@ -1173,7 +1205,9 @@ function detalleSolicitud(id, tab = 'datos') {
       const tope = antX ? antX.monto * (1 + PARAM('excepcion_pct', 20) / 100) : Infinity
       return formModal({
         titulo: s.estado === 'excepcion' ? 'Autorizar excepción (zonal)' : 'Autorizar solicitud',
-        nota: `${esc(s.cliente_nombre)} pidió ${peso(s.monto)}. El monto solicitado y el autorizado se guardan por separado.${s.tipo === 'renovacion' && antX && s.estado !== 'excepcion' && !esZonalDe(s) ? ` Si autorizas más de ${peso(tope)} (${PARAM('excepcion_pct', 20)} % sobre su crédito anterior), pasa al gerente zonal.` : ''}${faltan.length ? ` <b>Ojo: faltan ${faltan.length} fotos.</b>` : ''}`,
+        nota: `${esc(s.cliente_nombre)} pidió ${peso(s.monto)}. El monto solicitado y el autorizado se guardan por separado.${s.tipo === 'renovacion' && antX && s.estado !== 'excepcion' && !esZonalDe(s) ? ` Si autorizas más de ${peso(tope)} (${PARAM('excepcion_pct', 20)} % sobre su crédito anterior), pasa al gerente zonal.` : ''}${faltan.length ? ` <b>Ojo: faltan ${faltan.length} fotos.</b>` : ''}${(() => { const k = cajaSol(s); if (!k) return ''
+          const hay = traeCaja(k), pend = DB.solicitudes.filter((x) => x.estado === 'autorizada' && x.id !== s.id && cajaSol(x) === k).reduce((a, x) => a + entregaSol(x), 0)
+          return entregaSol(s) + pend > hay + 0.005 ? ` <b>Ojo, sin fondos: la caja «${esc(cajaNombre(k))}» trae ${peso(hay)}${pend ? ` y ya tiene ${peso(pend)} autorizados por entregar` : ''}.</b> Puedes autorizarlo, pero no se podrá desembolsar hasta que Tesorería o el dueño le envíe dinero.` : '' })()}`,
         boton: 'Confirmar autorización',
         campos: [{ id: 'monto', label: 'Monto autorizado (MXN)', tipo: 'number', min: 500, step: '50', req: 1, valor: s.monto_autorizado ?? s.monto }, { id: 'comentario', label: 'Dictamen o comentario (puedes pegar aquí el dictamen de ChatGPT)', tipo: 'textarea', rows: 6 }],
         guardar: async (v) => {
@@ -1307,6 +1341,8 @@ function guionEntrega(s) {
   return `Yo, ${s.cliente_nombre}, hoy ${hoy}, recibo un crédito de parte de Nexus Capital por la cantidad de ${peso(monto)}, de los cuales estaré pagando ${peso(cuota)} ${cada}${s.frecuencia === 'semanal' ? ', los días ' + dias : ''}, durante ${k.n} ${plazo}.`
 }
 function grabarVideoEntrega(s) {
+  const sinF = faltaFondos(s)
+  if (sinF) { toast(`Sin fondos: a la caja del gerente le faltan ${peso(sinF)} para entregar este crédito. Primero le deben enviar dinero.`, 'warn'); return }
   const guion = guionEntrega(s), monto = s.monto_autorizado ?? s.monto
   const ant = s.tipo === 'renovacion' && s.credito_anterior_id ? DB.cartera.find((c) => c.credito_id === s.credito_anterior_id) : null
   const entrega = monto - (ant ? ant.saldo : 0)
@@ -1598,7 +1634,7 @@ VIEWS.originacion = {
         const verDes = puede('desembolsar')
         return A.length || O.length || verDes ? `<div class="grid2">
         ${A.length || verDes ? `<div class="card panel aviso ok"><div class="ph"><div><h3>Desembolsos pendientes</h3><div class="sub">Mesa ya las autorizó. Ve con el cliente, graba el video de entrega y desembolsa.</div></div><span class="chip g">${A.length}</span></div>
-          <div class="list">${A.map((s) => `<div class="rowitem inset"><div><div class="t">${esc(s.cliente_nombre)}</div><div class="s">${peso(s.monto_autorizado ?? s.monto)} · ${TIPO[s.tipo] || 'Nuevo'} · ${esc(s.ruta || '')}</div></div><div class="m"><small>${puedeDesembolsar(s) ? `${esperaEntrega(s) ? `<span class="chip a">Se entrega desde el ${fechaCorta(entregaDesde(s))}</span>` : `<button class="btn sm" type="button" data-des="${s.id}">Grabar video y desembolsar</button>`} <button class="btn ghost sm" type="button" data-nolo="${s.id}">Ya no lo quiso</button>` : ''} ${relojSol(s)}</small></div></div>`).join('') || '<div class="empty"><b>Ninguno pendiente</b>Cuando mesa autorice una solicitud tuya, aparece aquí para entregar el dinero.</div>'}</div></div>` : ''}
+          <div class="list">${A.map((s) => `<div class="rowitem inset"><div><div class="t">${esc(s.cliente_nombre)}</div><div class="s">${peso(s.monto_autorizado ?? s.monto)} · ${TIPO[s.tipo] || 'Nuevo'} · ${esc(s.ruta || '')}</div></div><div class="m"><small>${puedeDesembolsar(s) ? `${esperaEntrega(s) ? `<span class="chip a">Se entrega desde el ${fechaCorta(entregaDesde(s))}</span>` : faltaFondos(s) ? `<span class="chip r" title="La caja del gerente no trae lo suficiente: le deben enviar dinero">Sin fondos · faltan ${peso(faltaFondos(s))}</span>` : `<button class="btn sm" type="button" data-des="${s.id}">Grabar video y desembolsar</button>`} <button class="btn ghost sm" type="button" data-nolo="${s.id}">Ya no lo quiso</button>` : ''} ${relojSol(s)}</small></div></div>`).join('') || '<div class="empty"><b>Ninguno pendiente</b>Cuando mesa autorice una solicitud tuya, aparece aquí para entregar el dinero.</div>'}</div></div>` : ''}
         ${O.length ? `<div class="card panel aviso"><div class="ph"><div><h3>Mesa pidió corrección</h3><div class="sub">Corrige o sube lo que falta y vuelve a enviar.</div></div><span class="chip a">${O.length}</span></div>
           <div class="list">${O.map((s) => `<button type="button" class="rowitem inset docrow" data-obs="${s.id}"><div><div class="t">${esc(s.cliente_nombre)}</div><div class="s">${esc(s.motivo || '')}</div></div><div class="m"><small>Abrir</small></div></button>`).join('')}</div></div>` : ''}</div>` : '' })()}
       ${(() => { const R = sc.solicitudes().filter((s) => ['rechazada', 'cancelada'].includes(s.estado) && String(s.revisado || s.creada || '').slice(0, 10) >= addDays(DB.hoy, -30)).sort((a, b) => String(b.revisado || b.creada).localeCompare(String(a.revisado || a.creada)))
@@ -2116,7 +2152,7 @@ function registrarGasto() {
     guardar: async (v) => {
       const err = (m) => { const e = new Error(m); e.userMsg = m; throw e }
       if (!(+v.monto > 0)) err('El monto debe ser mayor a cero.')
-      if (+v.monto > (S.get(v.caja) || 0) + 0.01) err(`${cajaNombre(v.caja)} sólo trae ${peso(S.get(v.caja) || 0)}.`)
+      if (+v.monto > (S.get(v.caja) || 0) + 0.01) err(`Sin fondos: ${cajaNombre(v.caja)} sólo trae ${peso(S.get(v.caja) || 0)}.`)
       const ok = await escribir(() => sb.from('movimientos_tesoreria').insert({ fecha: DB.hoy, tipo: 'egreso', caja_origen: v.caja, caja_destino: 'externo', categoria: v.categoria, concepto: v.concepto, monto: +v.monto, creado_por: DB.perfil.id }))
       return ok ? 'Gasto registrado.' : ''
     },
@@ -2672,7 +2708,7 @@ VIEWS.admin = {
     } else if (this.tab === 'parametros') {
       const L = DB.parametros.slice().sort((a, b) => a.clave.localeCompare(b.clave))
       const fmt = (x) => x.valor == null ? '<span class="pend">por definir</span>' : /pct|_pct|meta/.test(x.clave) ? x.valor + ' %' : /monto|comision_nuevo/.test(x.clave) ? peso(x.valor) : /dias/.test(x.clave) ? x.valor + ' días' : x.valor
-      const fijos = [['Hora de cierre de caja', '18:00 (lo que se registre después cuenta para el día siguiente)'], ['Rangos de atraso', '<span class="pend">provisional: 1–7 · 8–30 · +30 días</span>'], ['Cuándo cuenta el atraso', 'cuando cierra el día (18:00): el pago que toca hoy no es atraso. Los pagos diarios se cuentan de lunes a viernes'], ['Respaldos', 'base de datos: diaria, se guardan 7 días · fotos y videos: espacio privado que no se borra desde el portal']]
+      const fijos = [['Hora de cierre de caja', '18:00 (lo que se registre después cuenta para el día siguiente)'], ['Rangos de atraso', '<span class="pend">provisional: 1–7 · 8–30 · +30 días</span>'], ['Cuándo cuenta el atraso', 'cuando cierra el día (18:00): el pago que toca hoy no es atraso. Los pagos diarios se cuentan de lunes a viernes'], ['Sin fondos no se presta', 'ninguna caja puede quedar en negativo: un crédito sólo se entrega si la caja del gerente trae ese dinero, y un gasto, traslado o retiro sólo sale si su caja lo trae'], ['Respaldos', 'base de datos: diaria, se guardan 7 días · fotos y videos: espacio privado que no se borra desde el portal']]
       el.innerHTML = `<div class="card panel"><div class="ph"><div><h3>Parámetros del negocio</h3><div class="sub">Se aplican a los créditos nuevos desde que se cambian</div></div></div>
         <div class="kv">${L.map((x) => `<div class="r"><span class="k">${esc(x.descripcion)}</span><span class="v">${fmt(x)} ${esAdmin() ? `<button class="btn ghost sm" type="button" data-par="${esc(x.clave)}" style="margin-left:8px">Cambiar</button>` : ''}</span></div>`).join('') || '<div class="empty"><b>Falta aplicar la actualización de la base de datos</b></div>'}
         ${fijos.map(([k, v]) => `<div class="r"><span class="k">${k}</span><span class="v">${v}</span></div>`).join('')}
@@ -3111,7 +3147,9 @@ function resolverRetiro(id, aut) {
   const x = (DB.retiros || []).find((r) => r.id === id); if (!x) return
   formModal({ titulo: `${aut ? 'Autorizar' : 'Rechazar'} retiro de ${peso(x.monto)}`, boton: aut ? 'Autorizar y sacar el dinero' : 'Rechazar', nota: `${esc(x.concepto || '')} · sale de ${esc(cajaNombre(x.origen))}.`,
     campos: aut ? [] : [{ id: 'motivo', label: 'Motivo', tipo: 'textarea', req: 1 }],
-    guardar: async (v) => { const r = await escribir(() => sb.rpc('resolver_retiro', { p_id: id, p_ok: aut, p_motivo: v.motivo || null })); return r ? (aut ? 'Retiro autorizado: ya salió el dinero.' : 'Retiro rechazado.') : '' } })
+    guardar: async (v) => { const hay = saldos().get(x.origen) || 0
+      if (aut && x.monto > hay + 0.01) { const e = new Error('m'); e.userMsg = `Sin fondos: ${cajaNombre(x.origen)} sólo trae ${peso(hay)}.`; throw e }
+      const r = await escribir(() => sb.rpc('resolver_retiro', { p_id: id, p_ok: aut, p_motivo: v.motivo || null })); return r ? (aut ? 'Retiro autorizado: ya salió el dinero.' : 'Retiro rechazado.') : '' } })
 }
 // Comisiones: las decide el dueño (generales o por gerencia); se aplican al reporte de inmediato
 function comisionDe(oficinaId) {
@@ -3767,6 +3805,8 @@ function saldos(hasta = TODO) {
   DB.movimientos.forEach((m) => { if (m.fecha > hasta) return; if (m.caja_destino !== 'externo') add(caja(m.caja_destino, m.fecha), m.monto); if (m.caja_origen !== 'externo') add(caja(m.caja_origen, m.fecha), -m.monto) })
   DB.recaudo.forEach((r) => { if (r.fecha <= hasta) add(caja('ruta:' + r.ruta_id, r.fecha), r.monto) })
   DB.cartera.forEach((c) => { if (c.fecha_inicio <= hasta) add('gerencia:' + c.gerencia_id, -c.entregado) })
+  // Lo de este momento es lo que dice la base (la misma cuenta que usa el candado de «sin fondos»)
+  if (hasta === TODO && DB.fondos) DB.fondos.forEach((v, k) => s.set(k, v))
   return s
 }
 // Lo que cada asesor le pasó (o le pasa hoy a las 18:00) a su gerente: cobranza + gastos administrativos, día por día
@@ -3786,7 +3826,7 @@ VIEWS.tesoreria = {
     const tipos = [['todos', 'Todos los movimientos'], ['traslado', 'Traslados entre cajas'], ['egreso', 'Gastos'], ['ingreso', 'Ingresos'], ['fondeo', 'Inversión de capital'], ['retiro', 'Retiros de utilidades']]
     return `${head('Tesorería', 'El dinero de la empresa de punta a punta: Nexus Capital MX → Tesorería → Gerentes → Asesores → Clientes.',
       opcionesMovimiento().length ? '<button class="btn" type="button" id="tmovb"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Registrar movimiento de caja</button>' : '')}
-      ${retirosHtml()}
+      ${retirosHtml()}${fondosHtml()}
       <section class="kpis k5" id="tk"></section>
       <div class="card panel"><div class="ph"><div><h3>Fechas a revisar</h3><div class="sub">Cambia el flujo, el balance, la utilidad y los movimientos de abajo. Los saldos de arriba son siempre los de este momento.</div></div>${rangoHtml(this.r, 'trango')}</div></div>
       <div class="card panel"><div class="ph"><div><h3>Flujo del dinero</h3><div class="sub" id="tflsub"></div></div></div><div class="flow f5" id="tflow"></div></div>
@@ -3805,6 +3845,7 @@ VIEWS.tesoreria = {
     $('#ttipo').addEventListener('change', (e) => { this.tipo = e.target.value; this.movs() })
     $('#tmovb')?.addEventListener('click', () => movimientoCaja())
     $$('[data-rret]').forEach((b) => b.addEventListener('click', () => resolverRetiro(+b.dataset.rret, b.dataset.ok === '1')))
+    bindFondear()
     this.pintar()
   },
   pintar() {
@@ -3916,7 +3957,7 @@ function movimientoCaja(grupo) {
   $$('#mvg button').forEach((b) => b.addEventListener('click', () => movimientoCaja(b.dataset.g)))
   $$('[data-mv]').forEach((b) => b.addEventListener('click', () => formMovimiento(b.dataset.mv)))
 }
-function formMovimiento(k) {
+function formMovimiento(k, pre = {}) {
   if (k === 'gasto') return registrarGasto()
   if (k === 'sol_retiro') return solicitarRetiro()
   const S = saldos(), trae = (c) => `${cajaNombre(c)} · trae ${peso(S.get(c) || 0)}`
@@ -3937,12 +3978,12 @@ function formMovimiento(k) {
   if (C.campos?.some((c) => c.tipo === 'select' && !c.opciones.length)) { toast('Todavía no hay gerencias con rutas: dalas de alta en Administración → Estructura.', 'warn'); return }
   formModal({
     titulo: C.titulo, nota: C.nota + ' Queda en la bitácora con tu usuario, fecha y hora.', boton: 'Registrar',
-    campos: [...(C.campos || []), { id: 'monto', label: 'Monto (MXN)', tipo: 'number', min: 1, step: '0.01', req: 1 }, { id: 'concepto', label: 'Concepto', req: 1, valor: C.concepto ?? C.titulo }, { id: 'obs', label: 'Observación' }],
+    campos: [...(C.campos || []).map((c) => (pre[c.id] != null ? { ...c, valor: pre[c.id] } : c)), { id: 'monto', label: 'Monto (MXN)', tipo: 'number', min: 1, step: '0.01', req: 1, ...(pre.monto ? { valor: pre.monto } : {}) }, { id: 'concepto', label: 'Concepto', req: 1, valor: C.concepto ?? C.titulo }, { id: 'obs', label: 'Observación' }],
     guardar: async (v) => {
       const err = (m) => { const e = new Error(m); e.userMsg = m; throw e }
       if (!(+v.monto > 0)) err('El monto debe ser mayor a cero.')
       const row = C.row(v), hay = S.get(row.caja_origen) || 0
-      if (row.caja_origen !== 'externo' && +v.monto > hay + 0.01) err(`${cajaNombre(row.caja_origen)} sólo trae ${peso(hay)}.`)
+      if (row.caja_origen !== 'externo' && +v.monto > hay + 0.01) err(`Sin fondos: ${cajaNombre(row.caja_origen)} sólo trae ${peso(hay)}.${row.caja_origen === 'tesoreria' ? ' Primero Nexus Capital MX le debe mandar dinero.' : row.caja_origen === 'empresa' ? ' Primero registra una inversión de capital.' : ''}`)
       const ok = await escribir(() => sb.from('movimientos_tesoreria').insert({ ...row, fecha: DB.hoy, concepto: v.concepto, monto: +v.monto, observacion: v.obs || null, creado_por: DB.perfil.id }))
       return ok ? 'Movimiento registrado.' : ''
     },
