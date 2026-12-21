@@ -207,9 +207,9 @@ select.ctl option, select.ctl optgroup { background: #121827; color: var(--ink);
 .flow .node { flex: 1; min-width: 150px; padding: 14px; text-align: center; display: grid; gap: 3px; align-content: center; }
 .flow .node b { font-family: var(--font-d); font-size: 14px; } .flow .node span { font-size: 12px; color: var(--ink-3); }
 .flow .arr { align-self: center; color: var(--teal); font-size: 22px; font-weight: 700; }
-.kv .r { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; padding: 11px 2px; border-top: 1px solid rgba(255,255,255,.07); align-items: center; }
+.kv .r { display: grid; grid-template-columns: minmax(118px,1fr) minmax(0,auto); gap: 10px; padding: 11px 2px; border-top: 1px solid rgba(255,255,255,.07); align-items: center; }
 .kv .r:first-child { border-top: 0; }
-.kv .k { color: var(--ink-2); font-size: 13.5px; } .kv .v { font-weight: 700; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.kv .k { color: var(--ink-2); font-size: 13.5px; } .kv .v { font-weight: 700; font-size: 13.5px; font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; }
 .pend { font-size: 11px; color: var(--amber); border: 1px dashed rgba(255,200,87,.55); border-radius: 6px; padding: 1px 7px; font-weight: 600; }
 .note-card { padding: 12px 14px; font-size: 13px; color: var(--ink-2); border-radius: var(--r-md); background: rgba(46,230,207,.10); box-shadow: inset 0 0 0 1px rgba(46,230,207,.30), inset 0 1px 0 rgba(255,255,255,.12); }
 .note-card b { color: var(--ink); }
@@ -784,3 +784,9 @@ button.rowitem.opt:hover { background: rgba(255,255,255,.08); } button.rowitem.o
 .pgrid .pr { display: grid; min-width: 0; } .pgrid .pr b { font-size: 13.5px; } .pgrid .pr small { font-size: 11.5px; color: var(--ink-3); }
 .pgrid input.ctl { width: 100%; min-width: 0; }
 @media (max-width: 560px) { .pgrid { grid-template-columns: repeat(3, minmax(0,1fr)); } .pgrid .ph0:first-child { display: none; } .pgrid .pr { grid-column: 1 / -1; margin-top: 6px; } }
+
+/* Importar cartera del sistema anterior */
+.drop.on { border-color: var(--teal); background: rgba(46,230,207,.08); }
+.imp-det > summary { cursor: pointer; padding: 10px 2px; color: var(--ink-2); font-weight: 600; font-size: 13.5px; }
+.imp-det[open] > summary { margin-bottom: 8px; }
+.imp-ir .btn { flex: none; }
