@@ -45,3 +45,24 @@ No guardes la consulta. Cierra la pestaña de GitHub.
 ```
 
 Lo que debe salir: `pide_antiguedad 0 · candado_del_aval 1`. Las otras columnas son conteos de ese momento.
+
+---
+
+# Prompt · SQL 28 («Corregir datos» vuelve a guardar)
+
+Hace falta siempre que se haya corrido el archivo 26 antes del 22 dic por la noche. Sólo da un permiso; no borra ni cambia datos.
+
+```
+Trabaja SOLO en Supabase, organización "Credito y Cobranza", proyecto "credito-cobranza". No abras ni toques ningún otro proyecto u organización. No copies, muestres ni escribas contraseñas ni claves secretas en ningún lado. No cambies ninguna otra configuración.
+
+Objetivo: correr UN archivo SQL en el SQL Editor del proyecto. Si da error, DETENTE, no lo arregles y dame el mensaje exacto.
+
+1. Abre en otra pestaña: https://github.com/nxusai/AI-JARVIS/blob/claude/sleepy-feynman-w5hcqi/credito-cobranza/supabase/28_corregir_datos_con_aval.sql
+2. Copia el archivo COMPLETO con el botón "Copy raw file" de esa página y pégalo, sin cambiar nada, en una consulta nueva del SQL Editor ("New query"). Comprueba que el texto del editor sea igual al archivo: empieza con "-- Sistema de crédito y cobranza · «Corregir datos» vuelve a guardar (permiso sobre los datos nuevos de la solicitud) (NXUS AI)" y termina con "as personas_con_permiso_de_mesa;". Si se pegó otra cosa, borra el editor y vuelve a copiar.
+3. Da clic en "Run". Si aparece un aviso, elige la opción que corre la consulta (es esperado: da un permiso; no borra datos).
+4. Dame la fila de verificación completa, tal como salió, con los nombres de las columnas: datos_que_ya_se_corrigen · candados_abiertos_por_error · pide_antiguedad · solicitudes_por_estado · solicitudes_con_aval · usuarios_activos_por_cargo · cargos_que_revisan_en_mesa · personas_con_permiso_de_mesa.
+
+No guardes la consulta. Cierra la pestaña de GitHub.
+```
+
+Lo que debe salir: `datos_que_ya_se_corrigen 3 · candados_abiertos_por_error 0 · pide_antiguedad 0`. Las demás columnas son un retrato de ese momento (cuántas solicitudes hay en cada paso y quién revisa en mesa).

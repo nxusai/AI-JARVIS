@@ -1860,6 +1860,11 @@ function nuevaSolicitud({ renovar, recompra, editar } = {}) {
       Object.assign(row, { referencias: refs.some((r) => r.nombre || r.telefono) ? refs : null, ingresos: ingresos.ventas > 0 ? ingresos : null, direccion: v.direccion || null, colonia: v.colonia || null, lat, lng, direccion_negocio: v.negocio || null, lat_negocio: latn, lng_negocio: lngn,
         observaciones: v.obs || null, monto, frecuencia: v.frecuencia, tipo, estado: 'borrador' }, extra)
       if (!editar) row.creado_por = DB.perfil.id
+      // Al corregir: lo que no cambió del aval y de la antigüedad no se manda (así una corrección sencilla no depende de esos datos)
+      if (editar && DB.conAval) {
+        if ((row.antiguedad_negocio_meses ?? null) === (editar.antiguedad_negocio_meses ?? null)) delete row.antiguedad_negocio_meses
+        if (!row.requiere_aval && !editar.requiere_aval) { delete row.requiere_aval; delete row.aval }
+      }
       const ok = await escribir(() => editar ? sb.from('solicitudes').update(row).eq('id', editar.id) : sb.from('solicitudes').insert(row).select('id').single())
       if (!ok) return ''
       const nid = editar ? editar.id : ok.id

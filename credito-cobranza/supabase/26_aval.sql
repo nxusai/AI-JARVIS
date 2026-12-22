@@ -379,6 +379,8 @@ $$;
 revoke all on function public.aval_antes(), public.aval_despues(), public.aval_documento_nuevo(), public.curp_mayusculas(), public.reusar_documentos_aval(integer),
   public.aval_docs_faltan(integer), public.aval_falta(public.solicitudes), public.resolver_aval(integer, text, text), public.creditos_del_aval(text, integer), public.historial_aval(integer) from public, anon, authenticated;
 grant execute on function public.resolver_aval(integer, text, text), public.creditos_del_aval(text, integer), public.historial_aval(integer) to authenticated;
+-- Los datos nuevos de la solicitud se corrigen desde la página (la revisión del aval sólo la cambia mesa con sus botones)
+grant update (requiere_aval, aval, antiguedad_negocio_meses) on public.solicitudes to authenticated;
 
 -- Verificación
 select (select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'solicitudes'
