@@ -126,7 +126,6 @@ begin
 
   -- Al enviar a mesa de control
   if tg_op = 'UPDATE' and new.estado = 'revision' and old.estado in ('borrador', 'observada') then
-    if new.antiguedad_negocio_meses is null then raise exception 'Falta capturar la antigüedad del negocio.'; end if;
     if new.requiere_aval then
       falta := public.aval_falta(new);
       if falta is not null then raise exception 'Faltan datos del aval: %.', left(array_to_string(falta, ', '), 120); end if;

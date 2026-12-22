@@ -1045,7 +1045,6 @@ function faltaParaMesa(s) {
   const f = [], R = s.referencias || []
   ;[0, 1].forEach((i) => { const r = R[i] || {}; if (!(String(r.nombre || '').trim().length >= 3 && String(r.parentesco || '').trim().length >= 2 && String(r.telefono || '').replace(/\D/g, '').length >= 10)) f.push(`referencia ${i + 1} (nombre, parentesco y teléfono a 10 dígitos)`) })
   if (!(+s.ingresos?.ventas > 0)) f.push('ingresos y gastos del cliente')
-  if (DB.conAval && s.antiguedad_negocio_meses == null) f.push('antigüedad del negocio (toca «Corregir datos»)')
   if (s.requiere_aval) {
     const fa = avalFalta(s.aval, s.curp); if (fa.length) f.push('datos del aval: ' + fa.join(', '))
     if (s.aval_estado === 'rechazado') f.push('otro aval (mesa de control rechazó a éste)')
@@ -1721,7 +1720,6 @@ async function pdfExpediente(s) {
       if (s.aval_estado !== 'autorizado') al.push(`Mesa de control todavía no autoriza al aval (${(AVAL_EST[s.aval_estado] || AVAL_EST.pendiente)[0].toLowerCase()}).`)
       if (!D.some((d) => d.categoria === AVAL_PAGARE)) al.push('Falta el pagaré firmado por el aval (obligatorio para entregar el dinero).')
     }
-    if (DB.conAval && s.antiguedad_negocio_meses == null) al.push('No se capturó la antigüedad del negocio.')
     if (s.excepcion) al.push('Renovación con excepción: el monto pasa del tope sobre su crédito anterior y necesita al gerente zonal.')
     const ev2 = evalCapacidad(s.ingresos, monto, s.frecuencia || 'semanal', k.i, k.n); if (ev2 && ev2.c === 'r') al.push(`Capacidad de pago: con lo declarado, ${ev2.txt.toLowerCase()}.`)
     sec('ALERTAS POR VERIFICAR (no son hechos comprobados)'); if (al.length) al.forEach((x) => t('- ' + x)); else t('El sistema no marcó alertas.')
@@ -1791,7 +1789,7 @@ function nuevaSolicitud({ renovar, recompra, editar } = {}) {
     { id: 'direccion', label: 'Dirección de cobro (calle y número)', req: tipo === 'nuevo' ? 1 : 0, valor: e.direccion ?? ant?.direccion }, { id: 'colonia', label: 'Colonia', valor: e.colonia ?? ant?.colonia },
     { id: 'geon', label: 'Ubicación del negocio', tipo: 'geo', dir: 'negocio', valor: geo(e.lat_negocio ?? ant?.lat_negocio, e.lng_negocio ?? ant?.lng_negocio) },
     { id: 'negocio', label: 'Dirección del negocio', valor: e.direccion_negocio ?? ant?.direccion_negocio },
-    ...(AV ? [{ id: 'ant_a', label: 'Antigüedad del negocio: años', tipo: 'number', min: 0, step: '1', req: 1, valor: antig0 != null ? Math.floor(antig0 / 12) : '' }, { id: 'ant_m', label: 'y meses (0 a 11)', tipo: 'number', min: 0, step: '1', valor: antig0 != null ? antig0 % 12 : '' }] : []),
+    ...(AV ? [{ id: 'ant_a', label: 'Antigüedad del negocio: años (opcional)', tipo: 'number', min: 0, step: '1', valor: antig0 != null ? Math.floor(antig0 / 12) : '' }, { id: 'ant_m', label: 'y meses (0 a 11)', tipo: 'number', min: 0, step: '1', valor: antig0 != null ? antig0 % 12 : '' }] : []),
     { tipo: 'titulo', label: (tipo === 'nuevo' ? '3 · ' : '') + 'Referencias (las 2 primeras son obligatorias para mandar a mesa)' },
     ...[0, 1, 2, 3].flatMap((i) => [{ id: 'rn' + i, label: `Referencia ${i + 1}${i > 1 ? ' (opcional)' : ''}: nombre completo`, valor: R0[i]?.nombre }, { id: 'rp' + i, label: 'Parentesco o relación', valor: R0[i]?.parentesco }, { id: 'rt' + i, label: 'Teléfono (10 dígitos)', tipo: 'tel', valor: R0[i]?.telefono }]),
     { tipo: 'titulo', label: (tipo === 'nuevo' ? '4 · ' : '') + 'Ingresos y gastos del cliente' },
@@ -1837,8 +1835,10 @@ function nuevaSolicitud({ renovar, recompra, editar } = {}) {
       const extra = {}
       if (AV) {
         const aa = +v.ant_a, am = +v.ant_m || 0
-        if (v.ant_a === '' || !(aa >= 0) || !Number.isInteger(aa) || aa > 99 || !(am >= 0 && am <= 11) || !Number.isInteger(am)) err('Escribe la antigüedad del negocio: años completos y meses de 0 a 11.')
-        extra.antiguedad_negocio_meses = aa * 12 + am
+        // La antigüedad del negocio es opcional: si no se escribe, se guarda vacía y no frena nada
+        if (v.ant_a === '' && v.ant_m === '') extra.antiguedad_negocio_meses = null
+        else { if (!(aa >= 0) || !Number.isInteger(aa) || aa > 99 || !(am >= 0 && am <= 11) || !Number.isInteger(am)) err('Antigüedad del negocio: años completos y meses de 0 a 11 (o déjala vacía).')
+          extra.antiguedad_negocio_meses = aa * 12 + am }
         extra.requiere_aval = v.av_req === 'si'
         if (extra.requiere_aval) {
           const a = { nombre: v.av_nombre, curp: v.av_curp.toUpperCase().replace(/\s+/g, ''), fecha_nacimiento: v.av_fnac || null, telefono: v.av_tel, domicilio: $('#f_av_dir').value.trim(), parentesco: v.av_par, ocupacion: v.av_ocu,
