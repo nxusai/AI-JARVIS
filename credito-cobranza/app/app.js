@@ -1803,7 +1803,7 @@ function nuevaSolicitud({ renovar, recompra, editar } = {}) {
     { tipo: 'html', html: '<div class="note-card" id="fCap"></div>' },
     { id: 'obs', label: 'Observaciones', tipo: 'textarea', valor: e.observaciones },
     ...(AV ? [{ tipo: 'titulo', label: (tipo === 'nuevo' ? '6 · ' : '') + 'Aval' },
-      { id: 'av_req', label: '¿El crédito requiere aval?', tipo: 'select', req: 1, opciones: [['no', 'No'], ['si', 'Sí']], valor: av0 ? 'si' : 'no' },
+      { id: 'av_req', label: '¿El crédito requiere aval? (opcional)', tipo: 'select', opciones: [['no', 'No, sin aval'], ['si', 'Sí, lleva aval']], valor: av0 ? 'si' : 'no' },
       { tipo: 'html', html: `<div class="fgrid avalbox" id="fAval" style="grid-column:1/-1;margin-top:0" hidden><div class="note" style="grid-column:1/-1">${!editar && av0 ? '<b>Es el aval del crédito anterior.</b> Revisa sus datos y corrige lo que haya cambiado. Si ahora es otra persona, cambia su CURP y sus datos. ' : ''}Todos los datos del aval son obligatorios. Al guardar se abren sus documentos: INE por ambos lados, CURP, comprobantes de domicilio y de ingresos, foto en su domicilio, evidencia de su actividad, <b>video donde acepta ser aval</b>, aviso de privacidad y pagaré firmado.</div>` },
       { id: 'av_curp', label: 'CURP del aval (llena sola su fecha de nacimiento)', mayus: 1, valor: A0.curp }, { id: 'av_nombre', label: 'Nombre completo del aval', valor: A0.nombre },
       { id: 'av_fnac', label: 'Fecha de nacimiento', tipo: 'date', valor: A0.fecha_nacimiento }, { id: 'av_tel', label: 'Teléfono (10 dígitos)', tipo: 'tel', valor: A0.telefono },
@@ -3105,8 +3105,11 @@ function formModal({ titulo, nota = '', campos, guardar, boton = 'Guardar' }) {
     $$('#f_' + c.id + ' input').forEach((y) => { if (y !== x && (x.value === 'empresa' || y.value === 'empresa')) y.checked = false })
   })))
   campos.filter((c) => c.tipo === 'geo').forEach((c) => $(`[data-geo="${c.id}"]`).addEventListener('click', () => capturarUbicacion(c)))
-  campos.filter((c) => c.mayus).forEach((c) => { const x = $('#f_' + c.id); if (!x) return; x.style.textTransform = 'uppercase'; x.autocapitalize = 'characters'; x.spellcheck = false; x.maxLength = 18
-    x.addEventListener('input', () => { const a = x.selectionStart, b = x.selectionEnd, v = x.value.toUpperCase().replace(/\s+/g, ''); if (v !== x.value) { x.value = v; try { x.setSelectionRange(a, b) } catch {} } }) })
+  // CURP: se ve en mayúsculas mientras se escribe y se guarda en mayúsculas. No se toca el texto al teclear:
+  // en los celulares el teclado escribe «por partes» y cambiarle el texto en ese momento lo revuelve.
+  campos.filter((c) => c.mayus).forEach((c) => { const x = $('#f_' + c.id); if (!x) return; x.style.textTransform = 'uppercase'; x.autocapitalize = 'characters'; x.autocomplete = 'off'; x.spellcheck = false
+    const fija = () => { const v = x.value.toUpperCase().replace(/\s+/g, ''); if (v !== x.value) x.value = v }
+    x.addEventListener('change', fija); x.addEventListener('blur', fija) })
   $('#fm').addEventListener('submit', async (e) => {
     e.preventDefault()
     const v = {}
