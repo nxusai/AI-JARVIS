@@ -1251,9 +1251,11 @@ async function historialDe(s) {
 // Estado de cuenta del crédito anterior (para renovaciones): pagos y saldo después de cada uno
 function estadoCuenta(c, pagos = DB.pagos) {
   const ps = pagos.filter((x) => x.credito_id === c.credito_id).sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id - b.id)
-  let saldo = c.total_pagar
+  let saldo = c.origen === 'migrado' ? Math.min(c.total_pagar, c.saldo + sum(ps, (x) => x.monto)) : c.total_pagar
+  const previo = c.total_pagar - saldo
   const rows = ps.map((x) => { saldo -= x.monto; return { ...x, saldo: Math.max(0, saldo) } })
   return `<h3 class="sec-title" style="margin-top:14px">Estado de cuenta del crédito anterior #${c.credito_id}</h3>
+    ${c.origen === 'migrado' ? `<div class="note">Viene del sistema anterior${c.folio_anterior ? ` (folio ${esc(c.folio_anterior)})` : ''}: al entrar aquí ya llevaba pagado ${peso(previo)}. Abajo sólo salen los pagos registrados en este sistema.</div>` : ''}
     <div class="kv">${[['Prestado', peso(c.monto)], ['Total a pagar', peso(c.total_pagar)], ['Pago', peso(c.cuota) + ' × ' + c.num_cuotas + ' (' + (FREC_TXT[c.frecuencia] || '') + ')'], ['Pagado', peso(c.total_pagar - c.saldo) + ` · ${pct(c.total_pagar - c.saldo, c.total_pagar)} %`], ['Debe hoy', peso(c.saldo)], ['Atraso', c.dias_atraso ? c.dias_atraso + ' días' : 'Al día']].map(([l, v]) => `<div class="r"><span class="k">${l}</span><span class="v">${v}</span></div>`).join('')}</div>`
     + tabla([{ t: 'Fecha', k: 'fecha' }, { t: 'Tipo', f: (x) => x.tipo === 'liquidacion_renovacion' ? 'Liquidado al renovar' : 'Pago' }, { t: 'Monto', num: 1, f: P('monto') }, { t: 'Saldo después', num: 1, b: 1, f: P('saldo') }], rows.slice().reverse())
 }
@@ -1487,6 +1489,7 @@ async function pdfExpediente(s) {
     <div class="note" id="pdfAv">Preparando el expediente…</div>`)
   const aviso = (x) => { const e = $('#pdfAv'); if (e) e.textContent = x }
   try {
+    const peso = (n) => { const x = Math.round((Number(n) || 0) * 100) / 100; return Number.isInteger(x) ? MXN.format(x) : peso2(x) } // en el expediente los centavos sí se escriben
     const JsPDF = await cargarJsPDF(), k = condSol(s), monto = s.monto_autorizado ?? s.monto, total = monto * (1 + k.i / 100), HIST = await historialDe(s)
     const ant = HIST.creditos.find((c) => c.credito_id === s.credito_anterior_id) || null
     // 1. Fotos, videos y documentos, en el orden del expediente
@@ -1544,8 +1547,9 @@ async function pdfExpediente(s) {
     if (ant) {
       sec(`ESTADO DE CUENTA DEL CRÉDITO ANTERIOR #${ant.credito_id}`)
       const ps = HIST.pagos.filter((x) => x.credito_id === ant.credito_id).sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id - b.id)
-      let saldo = ant.total_pagar
-      if (ant.origen === 'migrado') t('Este crédito viene del sistema anterior: aquí sólo aparecen los pagos registrados en el sistema nuevo. Lo pagado antes se valida con el estado de cuenta del sistema anterior.')
+      let saldo = ant.origen === 'migrado' ? Math.min(ant.total_pagar, ant.saldo + sum(ps, (x) => x.monto)) : ant.total_pagar
+      t(`Prestado ${peso(ant.monto)} · total a pagar ${peso(ant.total_pagar)} · pago ${peso(ant.cuota)} x ${ant.num_cuotas} (${FREC_TXT[ant.frecuencia] || ''}) · pagado ${peso(ant.total_pagar - ant.saldo)} (${pct(ant.total_pagar - ant.saldo, ant.total_pagar)} %) · debe hoy ${peso(ant.saldo)} · ${ant.dias_atraso ? ant.dias_atraso + ' días de atraso' : 'al día'}`)
+      if (ant.origen === 'migrado') t(`Este crédito viene del sistema anterior: al entrar a este sistema ya llevaba pagado ${peso(ant.total_pagar - saldo)} y debía ${peso(saldo)}. Aquí sólo aparecen los pagos registrados en el sistema nuevo; lo pagado antes se valida con el estado de cuenta del sistema anterior.`)
       if (ps.length) ps.forEach((x) => { saldo -= x.monto; t(`${x.fecha} · ${x.tipo === 'liquidacion_renovacion' ? 'liquidado al renovar' : 'pago'} ${peso(x.monto)} · saldo después ${peso(Math.max(0, saldo))}`) }); else t('Sin pagos registrados en este sistema.')
     }
     sec('OBSERVACIONES DEL ASESOR (declaración para contrastar; no es evidencia ni autorización)')
