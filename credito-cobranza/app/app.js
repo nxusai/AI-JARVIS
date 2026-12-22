@@ -431,7 +431,8 @@ function showApp() {
   $('#nav').innerHTML = nav.map(([k, t]) => k === 'h' ? `<div class="nav-h">${t}</div>`
     : `<a data-view="${k}" class="${k === VIEW ? 'on' : ''}"><svg class="ic" viewBox="0 0 24 24">${ICON[k]}</svg>${t}${tag(k)}</a>`).join('')
   $$('#nav a').forEach((a) => a.addEventListener('click', () => go(a.dataset.view)))
-  if (!$('#btnPeticion')) {
+  if (!vePeticiones()) $('#btnPeticion')?.remove()
+  else if (!$('#btnPeticion')) {
     const b = document.createElement('button'); b.id = 'btnPeticion'; b.type = 'button'; b.className = 'btn ghost peticion'
     b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>Enviar petición'
     b.addEventListener('click', () => { cerrarMenu(); enviarPeticion() }); $('.side-foot').prepend(b)
@@ -2929,8 +2930,9 @@ VIEWS.importar = {
 VIEWS.admin = {
   tab: 'usuarios',
   html() {
+    if (this.tab === 'peticiones' && !vePeticiones()) this.tab = 'usuarios'
     return `${head('Administración', 'Usuarios y roles, estructura de la empresa, parámetros y bitácora. Las acciones sensibles quedan registradas.')}
-      <div class="tabs" id="atabs">${[['usuarios', 'Usuarios'], ['permisos', 'Permisos'], ['modalidades', 'Modalidades y %'], ['estructura', 'Estructura'], ['personal', 'Personal'], ['parametros', 'Parámetros'], ['peticiones', 'Peticiones'], ['bitacora', 'Bitácora']].map(([k, t]) => `<button type="button" data-t="${k}" class="${this.tab === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <div class="tabs" id="atabs">${[['usuarios', 'Usuarios'], ['permisos', 'Permisos'], ['modalidades', 'Modalidades y %'], ['estructura', 'Estructura'], ['personal', 'Personal'], ['parametros', 'Parámetros'], ['peticiones', 'Peticiones'], ['bitacora', 'Bitácora']].filter(([k]) => k !== 'peticiones' || vePeticiones()).map(([k, t]) => `<button type="button" data-t="${k}" class="${this.tab === k ? 'on' : ''}">${t}</button>`).join('')}</div>
       <div id="abody" style="display:grid;gap:14px"></div>`
   },
   init() {
@@ -3371,6 +3373,8 @@ function bajaPersona(x) {
 }
 const EST_PET = { nueva: ['🟡 Nueva', 'wait'], en_proceso: ['🔵 En proceso', 'mid'], lista: ['🟢 Lista', 'ok'], descartada: ['⚪ No aplica / ya existía', 'off'] }
 const folioPet = (x) => 'P-' + String(x.id).padStart(3, '0')
+// Peticiones: sólo el dueño las manda y las ve (y soporte, que las atiende). Los empleados no las ven ni las mandan.
+const vePeticiones = () => ['dueno', 'soporte'].includes(DB.perfil.rol)
 // Cuántas peticiones esperan algo de quien entra: soporte ve las nuevas; el dueño, las listas por confirmar
 function pendientesPet() {
   const L = DB.peticiones || []
