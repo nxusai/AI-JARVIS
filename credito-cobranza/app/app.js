@@ -1532,6 +1532,27 @@ function guionEntrega(s) {
   const hoy = new Date().toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })
   return `Yo, ${s.cliente_nombre}, hoy ${hoy}, recibo un crédito de parte de Nexus Capital por la cantidad de ${peso(monto)}, de los cuales estaré pagando ${peso(cuota)} ${cada}${s.frecuencia === 'semanal' ? ', los días ' + dias : ''}, durante ${k.n} ${plazo}.`
 }
+// ---- El video de entrega se guarda en el propio teléfono en cuanto se graba, y se borra cuando queda desembolsado.
+// Así no se pierde si se recarga la página, se cierra la ventana o falla la señal: al volver a entrar, ahí sigue.
+const VID_DIAS = 7
+function bdVideos() {
+  return new Promise((ok, no) => { try { const r = indexedDB.open('nexus-entregas', 1); r.onupgradeneeded = () => r.result.createObjectStore('videos'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); r.onblocked = () => no(new Error('bloqueada')) } catch (e) { no(e) } })
+}
+async function videoLocal(op, id, val) {
+  try {
+    const bd = await bdVideos()
+    return await new Promise((ok, no) => {
+      const tx = bd.transaction('videos', op === 'leer' ? 'readonly' : 'readwrite'), st = tx.objectStore('videos')
+      let q = null
+      if (op === 'leer') q = st.get(id)
+      else if (op === 'guardar') st.put(val, id)
+      else if (op === 'borrar') st.delete(id)
+      else if (op === 'limpiar') st.openCursor().onsuccess = (e) => { const c = e.target.result; if (!c) return; if (!(Date.now() - (c.value?.t || 0) < VID_DIAS * 864e5)) c.delete(); c.continue() }
+      tx.oncomplete = () => { bd.close(); ok(op === 'leer' ? q.result || null : true) }
+      tx.onerror = tx.onabort = () => { bd.close(); no(tx.error || new Error('bd')) }
+    })
+  } catch (e) { console.error('video local', e); return op === 'leer' ? null : false }
+}
 function grabarVideoEntrega(s) {
   const sinF = faltaFondos(s)
   if (sinF) { toast(`Sin fondos: a la caja del gerente le faltan ${peso(sinF)} para entregar este crédito. Primero le deben enviar dinero.`, 'warn'); return }
@@ -1563,7 +1584,7 @@ function grabarVideoEntrega(s) {
     $$('[data-pag]').forEach((inp) => inp.addEventListener('change', async () => {
       const f = inp.files?.[0]; if (!f) return
       err.textContent = 'Subiendo pagaré…'
-      try { const ok = await subirDocumento('solicitud', s.id, AVAL_PAGARE, f, inp.dataset.cambia ? { cambia: +inp.dataset.cambia } : {}); err.textContent = ''; if (ok) toast('Pagaré del aval guardado.'); pintaPag(); if (blob) $('#vUp').hidden = !conHay() }
+      try { const ok = await subirDocumento('solicitud', s.id, AVAL_PAGARE, f, inp.dataset.cambia ? { cambia: +inp.dataset.cambia } : {}); err.textContent = ''; if (ok) toast('Pagaré del aval guardado.'); pintaPag(); botonSubir() }
       catch (e) { err.textContent = e.userMsg || 'No se pudo subir el pagaré.' }
     }))
   }
@@ -1576,59 +1597,102 @@ function grabarVideoEntrega(s) {
     $$('[data-con]').forEach((inp) => inp.addEventListener('change', async () => {
       const f = inp.files?.[0]; if (!f) return
       err.textContent = 'Subiendo contrato…'
-      try { const ok = await subirDocumento('solicitud', s.id, 'Contrato firmado', f, inp.dataset.cambia ? { cambia: +inp.dataset.cambia } : {}); err.textContent = ''; if (ok) toast(inp.dataset.cambia ? 'Hoja del contrato cambiada.' : 'Contrato guardado.'); pintaCon(); if (blob) $('#vUp').hidden = !conHay() }
+      try { const ok = await subirDocumento('solicitud', s.id, 'Contrato firmado', f, inp.dataset.cambia ? { cambia: +inp.dataset.cambia } : {}); err.textContent = ''; if (ok) toast(inp.dataset.cambia ? 'Hoja del contrato cambiada.' : 'Contrato guardado.'); pintaCon(); botonSubir() }
       catch (e) { err.textContent = e.userMsg || 'No se pudo subir el contrato.' }
     }))
   }
   let stream = null, rec = null, chunks = [], blob = null, cara = 'environment', t0 = 0, timer = 0
   const cam = $('#vCam'), err = $('#vErr')
-  setTimeout(() => { pintaCon(); pintaPag() })
+  // subido = video que ya está guardado en el expediente (de: el video de este teléfono del que salió; null si venía de antes).
+  // Con él se puede desembolsar sin grabar ni subir otra vez (por ejemplo, si el video subió pero el desembolso no pasó).
+  const previo = docsSol(s.id).filter((d) => d.categoria === 'Video de entrega' && /^video\//.test(d.mime || '')).sort((a, b) => String(b.creado || '').localeCompare(String(a.creado || '')))[0]
+  let subido = previo ? { path: previo.path, de: null } : null
+  const faltaTxt = () => (pagHay() ? 'Ahora sube el contrato firmado para poder desembolsar.' : 'Ahora sube el contrato firmado y el pagaré firmado por el aval.')
+  const botonSubir = () => {
+    const b = $('#vUp'); if (!b || b.disabled) return
+    b.hidden = !((blob || subido) && conHay())
+    b.textContent = blob ? 'Subir video y desembolsar' : 'Desembolsar con el video guardado'
+  }
+  setTimeout(() => { pintaCon(); pintaPag(); botonSubir() })
   const parar = () => { clearInterval(timer); try { rec?.state === 'recording' && rec.stop() } catch {} stream?.getTracks().forEach((t) => t.stop()); stream = null }
   const obs = new MutationObserver(() => { if (!document.body.contains(cam)) { parar(); obs.disconnect() } }); obs.observe($('#modalHost'), { childList: true })
-  const encender = async () => {
-    stream?.getTracks().forEach((t) => t.stop())
+  // Mientras haya un video listo en pantalla no se vuelve a encender la cámara encima (sólo al pedir «Grabar otra vez»)
+  const encender = async (otraVez) => {
+    if (blob && !otraVez) return
+    stream?.getTracks().forEach((t) => t.stop()); stream = null
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: cara, width: { ideal: 640 }, height: { ideal: 480 } }, audio: true })
+      const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: cara, width: { ideal: 640 }, height: { ideal: 480 } }, audio: true })
+      if ((blob && !otraVez) || !document.body.contains(cam)) { st.getTracks().forEach((t) => t.stop()); return }
+      stream = st
       cam.srcObject = stream; cam.muted = true; cam.controls = false; await cam.play().catch(() => {})
     } catch (e) { err.textContent = 'No se pudo abrir la cámara. Da permiso de cámara y micrófono, o usa «Usar la cámara del teléfono».' }
   }
-  const listo = (b) => {
+  const listo = (b, recuperado) => {
     blob = b; parar()
     cam.srcObject = null; cam.src = URL.createObjectURL(b); cam.muted = false; cam.controls = true
-    $('#vUp').hidden = !conHay(); if (!conHay()) err.textContent = pagHay() ? 'Video listo. Ahora sube el contrato firmado para poder desembolsar.' : 'Video listo. Ahora sube el contrato firmado y el pagaré firmado por el aval.'; if ($('#vGo')) $('#vGo').textContent = 'Grabar otra vez'
+    if (!recuperado) videoLocal('guardar', s.id, { blob: b, t: Date.now(), uid: DB.perfil.id })
+    const cuando = recuperado ? new Date(recuperado).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : ''
+    err.textContent = recuperado ? `Aquí está el video que grabaste el ${cuando} y que no se había subido. Revísalo${conHay() ? ' y súbelo' : ''}; no hace falta grabarlo otra vez.${conHay() ? '' : ' ' + faltaTxt()}` : conHay() ? '' : 'Video listo. ' + faltaTxt()
+    err.style.color = recuperado ? 'var(--amber)' : ''
+    botonSubir(); if ($('#vGo')) $('#vGo').textContent = 'Grabar otra vez'
   }
+  // Al abrir: primero se busca un video guardado en este teléfono; si no hay, se enciende la cámara
+  ;(async () => {
+    await videoLocal('limpiar')
+    const v = await videoLocal('leer', s.id)
+    if (!document.body.contains(cam) || blob) return
+    if (v?.blob?.size) { listo(v.blob, v.t || Date.now()); return }
+    if (subido) { err.style.color = 'var(--amber)'; err.textContent = `El video de esta entrega ya está guardado en el expediente${previo?.creado ? ' (se subió el ' + new Date(previo.creado).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) + ')' : ''}. No hace falta grabarlo otra vez.${conHay() ? '' : ' ' + faltaTxt()}` }
+    if (puedeGrabar) encender()
+  })()
   if (puedeGrabar) {
-    encender()
     $('#vFlip').addEventListener('click', () => { cara = cara === 'environment' ? 'user' : 'environment'; if (!rec || rec.state !== 'recording') encender() })
     $('#vGo').addEventListener('click', async () => {
-      err.textContent = ''
+      err.textContent = ''; err.style.color = ''
       if (rec && rec.state === 'recording') { if (Date.now() - t0 < 5000) { err.textContent = 'Graba al menos 5 segundos.'; return } rec.stop(); return }
-      if (!stream) await encender(); if (!stream) return
-      cam.src = ''; cam.srcObject = stream; cam.muted = true; cam.controls = false; $('#vUp').hidden = true; blob = null
+      if (!stream) await encender(true); if (!stream) return
+      cam.removeAttribute('src'); cam.srcObject = stream; cam.muted = true; cam.controls = false; $('#vUp').hidden = true; blob = null; cam.play().catch(() => {})
       const tipo = ['video/mp4;codecs=avc1,mp4a', 'video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm'].find((x) => MediaRecorder.isTypeSupported?.(x)) || ''
       chunks = []
       rec = new MediaRecorder(stream, { ...(tipo ? { mimeType: tipo } : {}), videoBitsPerSecond: 900000, audioBitsPerSecond: 64000 })
       rec.ondataavailable = (e) => e.data.size && chunks.push(e.data)
-      rec.onstop = () => { $('#vRec').hidden = true; $('#vGo').textContent = 'Grabar otra vez'; listo(new Blob(chunks, { type: (rec.mimeType || tipo || 'video/webm').split(';')[0] })) }
+      rec.onstop = () => {
+        const v = new Blob(chunks, { type: (rec.mimeType || tipo || 'video/webm').split(';')[0] })
+        // Si cerraron la ventana a media grabación, lo grabado se conserva en el teléfono
+        if (!document.body.contains(cam)) { if (v.size) videoLocal('guardar', s.id, { blob: v, t: Date.now(), uid: DB.perfil.id }); return }
+        $('#vRec').hidden = true; $('#vGo').textContent = 'Grabar otra vez'; listo(v)
+      }
       rec.start(1000); t0 = Date.now(); $('#vRec').hidden = false; $('#vGo').textContent = 'Detener'
       timer = setInterval(() => { const x = Math.floor((Date.now() - t0) / 1000); $('#vT').textContent = `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`; if (x >= 180) rec.stop() }, 500)
     })
   }
   $('#vFile').addEventListener('change', (e) => { const f = e.target.files?.[0]; if (f) listo(f) })
   $('#vUp').addEventListener('click', async () => {
-    if (!blob) return
+    if (!blob && !subido) return
+    err.style.color = ''
     if (!pagHay()) { err.textContent = 'Falta el pagaré firmado por el aval.'; return }
     if (!conHay()) { err.textContent = 'Falta el contrato firmado.'; return }
-    if (blob.size > 50 * 1024 * 1024) { err.textContent = 'El video pesa más de 50 MB. Graba uno más corto (30 a 60 segundos).'; return }
-    const b = $('#vUp'); b.disabled = true; b.textContent = 'Subiendo video…'
+    // Si este mismo video ya subió (o no hay otro nuevo), no se sube dos veces: sólo falta crear el crédito
+    let path = subido && (!blob || subido.de === blob) ? subido.path : null
+    if (!path && blob.size > 50 * 1024 * 1024) { err.textContent = 'El video pesa más de 50 MB. Graba uno más corto (30 a 60 segundos).'; return }
+    const b = $('#vUp'), libre = () => { b.disabled = false; botonSubir() }
+    b.disabled = true; err.textContent = ''
     try {
-      const tipo = (blob.type || 'video/mp4').split(';')[0], ext = tipo.includes('webm') ? 'webm' : tipo.includes('quicktime') ? 'mov' : 'mp4'
-      const path = await subirDocumento('solicitud', s.id, 'Video de entrega', new File([blob], `entrega-${s.id}.${ext}`, { type: tipo }), { volver: true })
-      if (!path) { b.disabled = false; b.textContent = 'Subir video y desembolsar'; return }
+      if (!path) {
+        b.textContent = 'Subiendo video…'
+        const tipo = (blob.type || 'video/mp4').split(';')[0], ext = tipo.includes('webm') ? 'webm' : tipo.includes('quicktime') ? 'mov' : 'mp4'
+        path = await subirDocumento('solicitud', s.id, 'Video de entrega', new File([blob], `entrega-${s.id}.${ext}`, { type: tipo }), { volver: true })
+        if (!path) { libre(); return }
+        subido = { path, de: blob }
+      }
       b.textContent = 'Creando el crédito…'
       const r = await escribir(() => sb.rpc('desembolsar_solicitud', { p_id: s.id, p_video: path }))
-      if (r) { $('#modalHost').innerHTML = ''; toast(`Desembolsado: crédito #${r}. Ya aparece en su ruta.`) }
-    } catch (e) { err.textContent = e.userMsg || 'No se pudo desembolsar. Intenta de nuevo.'; b.disabled = false; b.textContent = 'Subir video y desembolsar' }
+      if (r) { videoLocal('borrar', s.id); $('#modalHost').innerHTML = ''; toast(`Desembolsado: crédito #${r}. Ya aparece en su ruta.`) } else libre()
+    } catch (e) {
+      const ya = subido && (!blob || subido.de === blob)
+      err.textContent = (e.userMsg || 'No se pudo desembolsar. Intenta de nuevo.') + (ya ? ' El video ya quedó guardado: no hay que grabarlo otra vez.' : blob ? ' El video sigue guardado en este teléfono: no lo grabes otra vez, vuelve a intentar cuando tengas señal.' : '')
+      libre()
+    }
   })
 }
 async function cargarJsPDF() {
@@ -4747,6 +4811,7 @@ function nieveNavidad() {
     if (t - t0 < 30) return   // unos 30 cuadros por segundo: suficiente y cuida la batería
     const dt = Math.min(0.06, (t - t0) / 1000); t0 = t
     ctx.clearRect(0, 0, W, H); ctx.fillStyle = '#fff'
+    if (document.getElementById('vCam')) return   // grabando el video de entrega: el teléfono se dedica a la cámara
     for (const c of copos) {
       c.y += c.v * dt; c.f += c.w * dt; c.x += Math.sin(c.f) * c.d * dt + 6 * dt
       if (c.y > H + 8) Object.assign(c, nuevo(true))
