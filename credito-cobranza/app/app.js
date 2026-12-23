@@ -2148,6 +2148,26 @@ VIEWS.creditos = {
   },
 }
 
+// «Exigible» de un día: lo que se debe cobrar ese día, crédito por crédito.
+//   hoy    = el pago que toca ese día
+//   atraso = pagos de días anteriores que el cliente no había cubierto al empezar el día
+//   total  = hoy + atraso (nunca más de lo que debe)
+//   cub    = lo que ya quedó cubierto de ese exigible con lo pagado ese día · efe = efectivo recibido ese día
+// El saldo con que amaneció el crédito se reconstruye con los pagos de ese día en adelante (sirve también para días pasados).
+function exigibleDia(car, dia) {
+  const ayer = addDays(dia, -1), r2 = (x) => Math.round(x * 100) / 100, desde = new Map(), delDia = new Map(), efe = new Map()
+  const mas = (m, k, v) => m.set(k, (m.get(k) || 0) + v)
+  DB.pagos.forEach((x) => { if (x.fecha < dia) return; mas(desde, x.credito_id, x.monto); if (x.fecha === dia) { mas(delDia, x.credito_id, x.monto); if (x.tipo !== 'liquidacion_renovacion') mas(efe, x.credito_id, x.monto) } })
+  const out = []
+  car.forEach((c) => {
+    if (c.fecha_inicio >= dia || !(c.cuota > 0)) return
+    const ini = r2(c.saldo + (desde.get(c.credito_id) || 0)); if (!(ini > 0.5)) return
+    const pagado = c.total_pagar - ini, debe = (f) => Math.max(0, Math.min(ini, r2(pagosVencidos(c, f) * c.cuota - pagado)))
+    const total = debe(dia), atraso = Math.min(total, debe(ayer)), e = efe.get(c.credito_id) || 0, cub = Math.min(total, delDia.get(c.credito_id) || 0)
+    if (total > 0.005 || e > 0) out.push({ c, total, atraso, hoy: r2(total - atraso), efe: e, cub, falta: r2(total - cub) })
+  })
+  return out
+}
 // «Clientes cobrados hoy 70 / 120»: de los clientes a los que hoy les toca pago (o traen pagos atrasados),
 // cuántos ya lo dieron COMPLETO. Varios abonos del mismo cliente cuentan una sola vez; si le falta para su pago, no cuenta.
 function cobradosHoy(rutas) {
@@ -2181,18 +2201,20 @@ VIEWS.cobranza = {
       return { ...r, cli: cobradosHoy(new Set([r.ruta_id])), cobrado: sum(hoyR, (x) => x.monto), pagos: sum(hoyR, (x) => x.pagos), prom: p, atN: new Set(at.map((c) => c.cliente_id)).size, atS: sum(at, (c) => c.saldo) }
     })
     const tot = sum(rows, (r) => r.cobrado), cli = { n: sum(rows, (r) => r.cli.n), de: sum(rows, (r) => r.cli.de) }
+    const exR = new Map(); exigibleDia(sc.cartera(), hoy).forEach((x) => exR.set(x.c.ruta_id, (exR.get(x.c.ruta_id) || 0) + x.total))
+    rows.forEach((r) => { r.exig = exR.get(r.ruta_id) || 0 }); const exig = sum(rows, (r) => r.exig)
     this.unaRuta = rows.length === 1 ? rows[0].ruta_id : null
     if (this.unaRuta) return `${head('Mi ruta de cobro', 'Toca «Cobrar» en cada cliente. Los colores dicen cómo va: verde al día, amarillo atrasado, rosa alto riesgo y rojo vencido.')}
-      <div class="statrow c5">${[['Cobrado hoy', peso(tot)], ['Clientes cobrados hoy', cobradosTxt(cli)], ['Pagos registrados hoy', NUM.format(sum(rows, (r) => r.pagos))], ['Promedio diario', peso(prom)], ['Avance vs promedio', pct(tot, prom) + '%']]
-        .map(([l, v]) => `<div class="card lift"><div class="lab">${l}</div><div class="val">${v}</div></div>`).join('')}</div>
+      <div class="statrow c5">${[['Cobrado hoy', peso(tot), `de ${peso(exig)} exigible hoy`], ['Clientes cobrados hoy', cobradosTxt(cli)], ['Pagos registrados hoy', NUM.format(sum(rows, (r) => r.pagos))], ['Promedio diario', peso(prom)], ['Avance vs promedio', pct(tot, prom) + '%']]
+        .map(([l, v, d]) => `<div class="card lift"><div class="lab">${l}</div><div class="val">${v}</div>${d ? `<div class="deq">${d}</div>` : ''}</div>`).join('')}</div>
       <div class="card panel" id="miRuta"></div><div class="note">${COBRADOS_NOTA} ${notaCierre()}</div>`
     return `${head('Cobranza', 'Cobro en efectivo por ruta: lo cobrado hoy, el ritmo normal de cada ruta y quién trae atraso. Toca una ruta para ver sus clientes por color y en su orden de visita.', '<button class="btn ghost" type="button" id="cprom">Promesas de pago</button><button class="btn ghost" type="button" id="cdia">Reporte del día</button>' + (false ? '<button class="btn" type="button" id="cpago"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Registrar pago</button>' : ''))}
-      <div class="statrow c5">${[['Cobrado hoy', peso(tot)], ['Clientes cobrados hoy', cobradosTxt(cli)], ['Pagos registrados hoy', NUM.format(sum(rows, (r) => r.pagos))], ['Promedio diario', peso(prom)], ['Avance vs promedio', pct(tot, prom) + '%']]
-        .map(([l, v]) => `<div class="card lift"><div class="lab">${l}</div><div class="val">${v}</div></div>`).join('')}</div>
+      <div class="statrow c5">${[['Cobrado hoy', peso(tot), `de ${peso(exig)} exigible hoy`], ['Clientes cobrados hoy', cobradosTxt(cli)], ['Pagos registrados hoy', NUM.format(sum(rows, (r) => r.pagos))], ['Promedio diario', peso(prom)], ['Avance vs promedio', pct(tot, prom) + '%']]
+        .map(([l, v, d]) => `<div class="card lift"><div class="lab">${l}</div><div class="val">${v}</div>${d ? `<div class="deq">${d}</div>` : ''}</div>`).join('')}</div>
       <div class="card panel"><div class="ph"><h3>Por ruta</h3></div>
-        <div class="tablewrap"><table class="tbl"><thead><tr><th>Ruta</th><th>Asesor</th><th>Gerencia</th><th class="num">Cobrado hoy</th><th class="num">Clientes cobrados</th><th class="num">Pagos</th><th class="num">Promedio diario</th><th class="num">Avance</th><th class="num">Clientes con atraso</th><th class="num">Saldo en atraso</th></tr></thead><tbody>
-        ${rows.map((r) => `<tr class="click" data-ruta="${r.ruta_id}"><td class="strong">${esc(r.ruta)}</td><td>${esc(r.asesor || '')}</td><td>${esc(r.gerencia || '')}</td><td class="num strong">${peso(r.cobrado)}</td><td class="num">${cobradosTxt(r.cli)}</td><td class="num">${r.pagos}</td><td class="num">${peso(r.prom)}</td><td class="num"><span class="st ${pct(r.cobrado, r.prom) >= 80 ? 'ok' : pct(r.cobrado, r.prom) >= 40 ? 'wait' : 'bad'}">${pct(r.cobrado, r.prom)}%</span></td><td class="num">${r.atN}</td><td class="num">${peso(r.atS)}</td></tr>`).join('')}
-        </tbody><tfoot><tr><td colspan="3">Total</td><td class="num">${peso(tot)}</td><td class="num">${cobradosTxt(cli)}</td><td class="num">${sum(rows, (r) => r.pagos)}</td><td class="num">${peso(prom)}</td><td class="num">${pct(tot, prom)}%</td><td class="num">${sum(rows, (r) => r.atN)}</td><td class="num">${peso(sum(rows, (r) => r.atS))}</td></tr></tfoot></table></div>
+        <div class="tablewrap"><table class="tbl"><thead><tr><th>Ruta</th><th>Asesor</th><th>Gerencia</th><th class="num">Exigible hoy</th><th class="num">Cobrado hoy</th><th class="num">Clientes cobrados</th><th class="num">Pagos</th><th class="num">Promedio diario</th><th class="num">Avance</th><th class="num">Clientes con atraso</th><th class="num">Saldo en atraso</th></tr></thead><tbody>
+        ${rows.map((r) => `<tr class="click" data-ruta="${r.ruta_id}"><td class="strong">${esc(r.ruta)}</td><td>${esc(r.asesor || '')}</td><td>${esc(r.gerencia || '')}</td><td class="num">${peso(r.exig)}</td><td class="num strong">${peso(r.cobrado)}</td><td class="num">${cobradosTxt(r.cli)}</td><td class="num">${r.pagos}</td><td class="num">${peso(r.prom)}</td><td class="num"><span class="st ${pct(r.cobrado, r.prom) >= 80 ? 'ok' : pct(r.cobrado, r.prom) >= 40 ? 'wait' : 'bad'}">${pct(r.cobrado, r.prom)}%</span></td><td class="num">${r.atN}</td><td class="num">${peso(r.atS)}</td></tr>`).join('')}
+        </tbody><tfoot><tr><td colspan="3">Total</td><td class="num">${peso(exig)}</td><td class="num">${peso(tot)}</td><td class="num">${cobradosTxt(cli)}</td><td class="num">${sum(rows, (r) => r.pagos)}</td><td class="num">${peso(prom)}</td><td class="num">${pct(tot, prom)}%</td><td class="num">${sum(rows, (r) => r.atN)}</td><td class="num">${peso(sum(rows, (r) => r.atS))}</td></tr></tfoot></table></div>
         <div class="note">${COBRADOS_NOTA} ${notaCierre()}</div></div>`
   },
   init() {
@@ -2679,6 +2701,7 @@ function pdfTabla(titulo, sub, cols, rows, totales = false, C = null) {
 const REPORTES = {
   general: { t: 'Resumen', d: 'Totales de todos los que tienen préstamo con la empresa en el ámbito elegido.' },
   cobranza: { t: 'Cobranza y colocación', d: 'Lo cobrado y lo colocado (nuevos, renovaciones y recompras) por asesor en las fechas que elijas; sirve para la nómina semanal.' },
+  exigible: { t: 'Exigible del día', d: 'Lo que se debe cobrar en el día por ruta, gerencia o zona: el pago que toca ese día más lo atrasado, cuánto se lleva cobrado y cuánto falta.' },
   zona: { t: 'Por zona', d: 'Deuda total por zona, con su responsable zonal.' },
   gerente: { t: 'Por gerente', d: 'Deuda de los clientes a cargo de cada gerente.' },
   ruta: { t: 'Por ruta / asesor', d: 'Cartera, atraso y cobranza de hoy por cada ruta.' },
@@ -2690,7 +2713,7 @@ const REPORTES = {
   estructura: { t: 'Estructura y responsables', d: 'Qué zonas tiene cada región, qué gerencias cada zona y qué rutas cada gerencia, con el nombre de quien responde por cada nivel.' },
   medida: { t: 'Reporte general', d: 'Un renglón por crédito, con las columnas del Excel del administrador. Elige las columnas que quieras ver y descárgalo en Excel.' },
   utilidad: { t: 'Utilidad', d: 'Intereses y gastos administrativos cobrados menos los gastos, en las fechas que elijas y por región, zona, gerencia o ruta. Sólo lo ve quien tú autorices.' },
-  contabilidad: { t: 'Contabilidad', d: 'Reportes para el contador: colocación de créditos, ingresos por cobranza, egresos, control de cartera y correcciones. Sólo consulta y descarga.' },
+  contabilidad: { t: 'Contabilidad', d: 'Reportes para el contador. «Todos los movimientos» trae cada pago de cada cliente, cada crédito entregado, ingresos, gastos y correcciones en las fechas que elijas; las demás pestañas lo muestran por separado. Sólo consulta y descarga.' },
 }
 const RCOLS = {
   clientes: 'Clientes', creditos: 'Créditos activos', base: 'Base prestada', saldo: 'Saldo (deuda)', al_dia: 'Cartera al día', atraso: 'Con atraso', normalidad: 'Normalidad %',
@@ -2731,7 +2754,7 @@ const repOculto = (k) => (REP_OCULTO[DB.perfil.rol] || []).includes(k) || (REP_P
 const agrDia = () => [['ruta', 'Por asesor'], ['gerencia', 'Por gerencia (sucursal)'], ['zona', 'Por zona']].filter(([k]) => !({ asesor: ['gerencia', 'zona'], gerente: ['gerencia', 'zona'], zonal: ['zona'] }[DB.perfil.rol] || []).includes(k))
 VIEWS.reportes = {
   pcols: PCOLS.map(([k]) => k), pliq: false,
-  csub: 'colocacion', cmod: '', uagr: 'gerencia',
+  csub: 'movimientos', cmod: '', uagr: 'gerencia',
   tab: 'general', q: '', desde: null, hasta: null, agrupar: 'ruta', cols: ['clientes', 'base', 'saldo', 'normalidad', 'cobrado', 'nuevos', 'renovado', 'seguros'],
   html() {
     if (repOculto(this.tab)) this.tab = Object.keys(REPORTES).find((k) => !repOculto(k)) || 'general'
@@ -2800,6 +2823,37 @@ VIEWS.reportes = {
       const cols = [{ t: 'Estado', k: 'estado', b: 1 }, { t: 'Clientes', k: 'clientes', num: 1, tot: (r) => sum(r, (x) => x.clientes) }, { t: 'Créditos', k: 'creditos', num: 1, tot: (r) => sum(r, (x) => x.creditos) }, { t: 'Saldo', num: 1, b: 1, f: P('saldo'), tot: T('saldo') }, { t: '% del total', num: 1, f: (r) => pct(r.saldo, tot) + '%', tot: () => '100%' }]
       body = `<div class="card panel">${hdr()}<div class="grid-rep">${tiles.map(([l, v]) => `<div class="mini inset"><div class="lab">${l}</div><div class="val">${v}</div></div>`).join('')}</div>${tabla(cols, est, true)}</div>`
       exp = () => csv('reporte_general', [['Estado', 'estado'], ['Clientes', 'clientes'], ['Créditos', 'creditos'], ['Saldo', 'saldo']], est)
+    } else if (this.tab === 'exigible') {
+      const dia = acota(this.xdia && this.xdia <= DB.hoy ? this.xdia : DB.hoy); this.xdia = dia
+      const AG = [...agrDia().map(([k, t]) => [k, k === 'ruta' ? 'Por ruta (asesor)' : t]), ['cliente', 'Cliente por cliente']]
+      if (!AG.some(([k]) => k === this.xagr)) this.xagr = AG[0][0]
+      const agr = this.xagr, D = exigibleDia(car, dia), esHoy = dia === DB.hoy, MODN = Object.fromEntries(FRECUENCIAS)
+      const tt = (k) => sum(D, (x) => x[k]), av = (cub, total) => (total > 0 ? pct(cub, total) + '%' : '—')
+      const tiles = [[esHoy ? 'Toca hoy' : 'Tocaba ese día', peso(tt('hoy'))], ['Atraso de días anteriores', peso(tt('atraso'))], ['Exigible total', peso(tt('total'))], [esHoy ? 'Cobrado hoy' : 'Cobrado ese día', peso(tt('efe'))], ['Falta por cobrar', peso(tt('falta'))], ['Avance', av(tt('cub'), tt('total'))]]
+      const ctl = `<label class="field"><label>Día</label><input class="ctl" type="date" id="xdia" value="${dia}" max="${DB.hoy}"${fmin}></label><div class="field sel"><label>Ver</label><select class="ctl" id="xagr">${AG.map(([k, t]) => `<option value="${k}"${k === agr ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`
+      const m$ = (t, k, b) => ({ t, num: 1, b, f: P(k), tot: T(k) })
+      let cols, rows, xc
+      if (agr === 'cliente') {
+        rows = D.filter((x) => x.total > 0.005).map((x) => ({ ...x, cliente: x.c.cliente, folio: x.c.credito_id, ruta: x.c.ruta || '', asesor: x.c.asesor || '', mod: MODN[x.c.frecuencia] || x.c.frecuencia, cuota: x.c.cuota, dias: x.c.dias_atraso }))
+          .sort((a, b) => String(a.ruta).localeCompare(String(b.ruta)) || b.falta - a.falta || String(a.cliente).localeCompare(String(b.cliente)))
+        cols = [{ t: 'Cliente', b: 1, f: (r) => esc(r.cliente) }, { t: 'Crédito', f: (r) => '#' + r.folio }, { t: 'Ruta', k: 'ruta' }, { t: 'Asesor', k: 'asesor' }, { t: 'Modalidad', k: 'mod' }, m$('Pago del día', 'hoy'), m$('Atraso anterior', 'atraso'), m$('Exigible total', 'total', 1), m$('Pagó', 'efe'), m$('Falta', 'falta')]
+        xc = [['Cliente', 'cliente'], ['Folio del crédito', 'folio'], ['Ruta', 'ruta'], ['Asesor', 'asesor'], ['Modalidad', 'mod'], ['Cuota', 'cuota'], ['Pago del día', 'hoy'], ['Atraso anterior', 'atraso'], ['Exigible total', 'total'], ['Pagó en el día', 'efe'], ['Falta por cobrar', 'falta']]
+      } else {
+        const G = { ruta: [(o) => o.ruta_id, (o) => o.ruta, (o) => o.asesor || '', 'Ruta', 'Asesor'], gerencia: [(o) => o.gerencia, (o) => o.gerencia, (o) => o.gerente || '', 'Gerencia (sucursal)', 'Gerente'], zona: [(o) => o.zona, (o) => o.zona, (o) => o.zonal || '', 'Zona', 'Zonal'] }[agr]
+        const M = new Map(); sc.rutas().forEach((r) => { const k = G[0](r); if (!M.has(k)) M.set(k, { nombre: G[1](r) || '', resp: G[2](r), n: 0, cl: new Set(), hoy: 0, atraso: 0, total: 0, efe: 0, cub: 0, falta: 0 }) })
+        D.forEach((x) => { const y = M.get(G[0](x.c)); if (!y) return; if (x.total > 0.005) { y.n++; y.cl.add(x.c.cliente_id) } ['hoy', 'atraso', 'total', 'efe', 'cub', 'falta'].forEach((k) => { y[k] += x[k] }) })
+        rows = [...M.values()].map((y) => ({ ...y, clientes: y.cl.size })).sort((a, b) => b.total - a.total || String(a.nombre).localeCompare(String(b.nombre)))
+        cols = [{ t: G[3], k: 'nombre', b: 1 }, { t: G[4], k: 'resp' }, { t: 'Clientes por cobrar', k: 'clientes', num: 1, tot: (r) => NUM.format(sum(r, (x) => x.clientes)) }, m$(esHoy ? 'Toca hoy' : 'Tocaba ese día', 'hoy'), m$('Atraso anterior', 'atraso'), m$('Exigible total', 'total', 1), m$('Cobrado', 'efe'), m$('Falta por cobrar', 'falta'),
+          { t: 'Avance', num: 1, f: (r) => (r.total > 0 ? `<span class="st ${pct(r.cub, r.total) >= 80 ? 'ok' : pct(r.cub, r.total) >= 40 ? 'wait' : 'bad'}">${pct(r.cub, r.total)}%</span>` : '—'), tot: (rr) => av(sum(rr, (x) => x.cub), sum(rr, (x) => x.total)) }]
+        xc = [[G[3], 'nombre'], [G[4], 'resp'], ['Clientes por cobrar', 'clientes'], ['Pago del día', 'hoy'], ['Atraso anterior', 'atraso'], ['Exigible total', 'total'], ['Cobrado', 'efe'], ['Falta por cobrar', 'falta'], ['Avance %', 'x', (r) => (r.total > 0 ? pct(r.cub, r.total) : '')]]
+      }
+      const r2x = xc.map(([t, k, f]) => [t, k, f || ((r) => (typeof r[k] === 'number' ? Math.round(r[k] * 100) / 100 : r[k]))])
+      body = `<div class="card panel">${hdr(ctl + PDF_BTN)}<div class="grid-rep">${tiles.map(([l, v]) => `<div class="mini inset"><div class="lab">${l}</div><div class="val">${v}</div></div>`).join('')}</div>
+        ${tabla(cols, rows.slice(0, 400), rows.length <= 400)}
+        ${rows.length > 400 ? `<div class="note">Se muestran 400 de ${NUM.format(rows.length)} renglones; la descarga en Excel o PDF incluye todos.</div>` : ''}
+        <div class="note"><b>Exigible</b> es todo lo que se debe cobrar el ${fechaCorta(dia)}: el pago que toca ese día más los pagos de días anteriores que el cliente no había cubierto. «Cobrado» es el efectivo recibido ese día (incluye adelantos); «avance» mide cuánto del exigible ya quedó cubierto. En la modalidad diaria no toca pago sábados ni domingos. Filtra por región, zona, gerencia o ruta con el selector de arriba a la derecha.</div></div>`
+      exp = () => csv(`exigible_${agr}_${dia}`, r2x, rows)
+      pdf = () => pdfTabla('Exigible del día', `${fechaLarga(dia)} · ${scopeLabel()} · ${AG.find(([k]) => k === agr)[1].toLowerCase()}`, r2x, rows, true)
     } else if (this.tab === 'zona') {
       const rows = agrupa(car, 'zona_id', 'zona', (c) => ({ resp: c.zonal })).sort((a, b) => b.saldo - a.saldo)
       const cols = [{ t: 'Zona', k: 'nombre', b: 1 }, { t: 'Zonal', k: 'resp' }, { t: 'Clientes', k: 'clientes', num: 1, tot: (r) => sum(r, (x) => x.clientes) }, { t: 'Créditos', k: 'creditos', num: 1, tot: (r) => sum(r, (x) => x.creditos) }, { t: 'Deuda total', num: 1, b: 1, f: P('saldo'), tot: T('saldo') }, ...cEst]
@@ -2916,12 +2970,34 @@ VIEWS.reportes = {
       const okMod = (c) => !mod || c.frecuencia === mod, MODN = Object.fromEntries(FRECUENCIAS)
       const r2 = (x) => Math.round(x * 100) / 100, capDe = (c) => (c.total_pagar > 0 ? c.monto / c.total_pagar : 1)
       // Cada columna: [título, valor, 'm' dinero | 'n' número | '' texto]
-      const SUBS = { colocacion: 'Colocación de créditos', ingresos: 'Ingresos por cobranza', egresos: 'Egresos', cartera: 'Control de cartera', correcciones: 'Correcciones y cancelaciones' }
-      if (!SUBS[this.csub]) this.csub = 'colocacion'
+      const SUBS = { movimientos: 'Todos los movimientos', colocacion: 'Colocación de créditos', ingresos: 'Ingresos por cobranza (pagos)', egresos: 'Egresos', cartera: 'Control de cartera', correcciones: 'Correcciones y cancelaciones' }
+      if (!SUBS[this.csub]) this.csub = 'movimientos'
       const sub = this.csub
       let C = [], rows = [], extra = '', nota = '', tiles = []
       const lugar = [['Sucursal (gerencia)', (c) => c.gerencia || ''], ['Zona', (c) => c.zona || ''], ['Asesor', (c) => c.asesor || '']]
-      if (sub === 'colocacion') {
+      if (sub === 'movimientos') {
+        // Un renglón por cada movimiento del rango, en orden de fecha. «Entrada» y «salida» son efectivo; lo que no mueve efectivo va aparte.
+        const L = [], deC = (c) => ({ folio: c.credito_id, cli: c.cliente || '', suc: c.gerencia || '', zona: c.zona || '', quien: c.asesor || c.ruta || '' }), nada = { folio: '', cli: '', suc: '', zona: '' }
+        car.filter((c) => esColoc(c) && enRango(c.fecha_inicio)).forEach((c) => L.push({ f: c.fecha_inicio, o: 1, id: c.credito_id, mov: 'Crédito entregado' + (c.tipo === 'renovacion' ? ' (renovación)' : c.tipo === 'recompra' ? ' (recompra)' : ''),
+          det: `Capital prestado ${peso2(c.monto)} · total a pagar ${peso2(c.total_pagar)} · ${MODN[c.frecuencia] || c.frecuencia}${c.monto - c.entregado > 0.005 ? ` · se le descontaron ${peso2(c.monto - c.entregado)} que debía` : ''}`, ent: 0, sal: c.entregado, sin: 0, cap: 0, int: 0, ...deC(c) }))
+        DB.pagos.filter((x) => enRango(x.fecha) && byId.has(x.credito_id) && rutasS.has(byId.get(x.credito_id).ruta_id)).forEach((x) => { const c = byId.get(x.credito_id), cap = r2(x.monto * capDe(c)), liq = x.tipo === 'liquidacion_renovacion'
+          L.push({ f: x.fecha, o: 2, id: x.id, mov: liq ? 'Liquidación al renovar (sin efectivo)' : 'Pago de cliente', det: liq ? 'Lo que debía se descontó de su nuevo crédito' : MODN[c.frecuencia] || c.frecuencia, ent: liq ? 0 : x.monto, sal: 0, sin: liq ? x.monto : 0, cap, int: r2(x.monto - cap), ...deC(c) }) })
+        DB.movimientos.filter((m) => enRango(m.fecha) && (cajas.has(m.caja_origen) || cajas.has(m.caja_destino))).forEach((m) => {
+          const entra = m.caja_origen === 'externo' && cajas.has(m.caja_destino), sale = m.caja_destino === 'externo' && cajas.has(m.caja_origen)
+          if (!entra && !sale && (m.caja_origen === 'externo' || m.caja_destino === 'externo')) return
+          const cr = esGA(m) ? byId.get(+(String(m.concepto || '').match(/cr[eé]dito #(\d+)/i) || [])[1]) : null
+          L.push({ f: m.fecha, o: entra ? 3 : sale ? 4 : 5, id: m.id, mov: entra ? (esGA(m) ? 'Gastos administrativos cobrados' : m.tipo === 'fondeo' ? 'Aportación de capital' : 'Otro ingreso') : sale ? (m.tipo === 'retiro' ? 'Retiro de socios' : 'Gasto') : 'Traslado entre cajas (sin efectivo)',
+            det: [m.categoria, m.concepto].filter(Boolean).join(' · '), ent: entra ? m.monto : 0, sal: sale ? m.monto : 0, sin: entra || sale ? 0 : m.monto, cap: 0, int: 0, ...nada, ...(cr ? deC(cr) : {}),
+            quien: entra ? cajaNombre(m.caja_destino) : sale ? cajaNombre(m.caja_origen) : `${cajaNombre(m.caja_origen)} → ${cajaNombre(m.caja_destino)}` }) })
+        ;(DB.reversos || []).filter((r) => enRango(fechaLocal(r.cuando))).forEach((r) => { const fol = r.datos?.credito_id ?? (r.tipo === 'desembolso' ? r.datos?.id : '') ?? '', c = byId.get(+fol)
+          L.push({ f: fechaLocal(r.cuando), o: 6, id: r.id, mov: r.tipo === 'pago' ? 'Corrección: pago cancelado' : r.tipo === 'desembolso' ? 'Corrección: desembolso revertido' : 'Corrección', det: r.motivo || '', ent: 0, sal: 0, sin: +(r.datos?.monto || 0), cap: 0, int: 0, ...nada, ...(c ? deC(c) : { folio: fol }), quien: nombreDe(r.usuario) || '' }) })
+        rows = L.sort((a, b) => a.f.localeCompare(b.f) || a.o - b.o || (a.id > b.id ? 1 : a.id < b.id ? -1 : 0))
+        C = [['Fecha', (x) => x.f], ['Movimiento', (x) => x.mov], ['Folio del crédito', (x) => x.folio, 'n'], ['Cliente', (x) => x.cli], ['Detalle', (x) => x.det], ['Entrada de dinero', (x) => x.ent, 'm'], ['Salida de dinero', (x) => x.sal, 'm'], ['Sin efectivo', (x) => x.sin, 'm'],
+          ['Capital recuperado', (x) => x.cap, 'm'], ['Intereses cobrados', (x) => x.int, 'm'], ['Sucursal (gerencia)', (x) => x.suc], ['Zona', (x) => x.zona], ['Asesor o caja', (x) => x.quien]]
+        const ent = sum(rows, (x) => x.ent), sal = sum(rows, (x) => x.sal)
+        tiles = [['Movimientos', NUM.format(rows.length)], ['Pagos de clientes', NUM.format(rows.filter((x) => x.o === 2 && x.ent > 0).length)], ['Créditos entregados', NUM.format(rows.filter((x) => x.o === 1).length)], ['Entradas de dinero', peso2(ent)], ['Salidas de dinero', peso2(sal)], ['Entradas menos salidas', peso2(ent - sal)]]
+        nota = 'Un renglón por cada movimiento, en orden de fecha: créditos entregados, cada pago de cada cliente, gastos administrativos cobrados, otros ingresos, aportaciones de capital, gastos, retiros, traslados entre cajas y correcciones. «Entrada» y «salida» son efectivo. Las liquidaciones al renovar, los traslados entre cajas y las correcciones van en «sin efectivo» porque no entra ni sale dinero de la empresa. El paso automático de lo cobrado del asesor a su gerente al cierre no se lista. Con «Excel» se descarga completo para el contador; las otras pestañas muestran lo mismo por separado.'
+      } else if (sub === 'colocacion') {
         rows = car.filter((c) => esColoc(c) && enRango(c.fecha_inicio) && okMod(c)).sort((a, b) => a.fecha_inicio.localeCompare(b.fecha_inicio) || a.credito_id - b.credito_id)
         C = [['Fecha de desembolso', (c) => c.fecha_inicio], ['Folio del crédito', (c) => c.credito_id, 'n'], ['Cliente', (c) => c.cliente], ['Tipo', (c) => TIPO[c.tipo] || 'Nuevo'], ['Modalidad', (c) => MODN[c.frecuencia] || c.frecuencia],
           ['Capital prestado', (c) => c.monto, 'm'], ['Intereses pactados', (c) => c.total_pagar - c.monto, 'm'], ['Gastos administrativos', (c) => c.seguro, 'm'], ['Total a pagar', (c) => c.total_pagar, 'm'], ['Entregado al cliente', (c) => c.entregado, 'm'], ...lugar]
@@ -2965,11 +3041,11 @@ VIEWS.reportes = {
         nota = 'Nada se borra sin dejar huella: cada pago cancelado y cada desembolso revertido se guarda aquí con su motivo, quién lo hizo y cuándo. Además, todo movimiento queda en la bitácora del sistema.'
       }
       const usaFechas = sub !== 'cartera'
-      const selMod = sub === 'egresos' || sub === 'correcciones' ? '' : `<div class="field sel"><label>Modalidad</label><select class="ctl" id="cmod"><option value="">Todas</option>${FRECUENCIAS.map(([v, t]) => `<option value="${v}"${v === mod ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`
+      const selMod = sub === 'egresos' || sub === 'correcciones' || sub === 'movimientos' ? '' : `<div class="field sel"><label>Modalidad</label><select class="ctl" id="cmod"><option value="">Todas</option>${FRECUENCIAS.map(([v, t]) => `<option value="${v}"${v === mod ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`
       body = `<div class="card panel">${hdr(selMod + (usaFechas ? rapido + fechas : '') + PDF_BTN)}
         <div class="seg" id="csub" style="margin-bottom:10px;flex-wrap:wrap">${Object.entries(SUBS).map(([k, t]) => `<button type="button" data-cs="${k}" class="${k === sub ? 'on' : ''}">${t}</button>`).join('')}</div>
         <div class="grid-rep">${tiles.map(([l, v]) => `<div class="mini inset"><div class="lab">${l}</div><div class="val">${v}</div></div>`).join('')}</div>
-        ${tablaC(C, rows.slice(0, 300), rows)}${rows.length > 300 ? `<div class="note">Se muestran 300 de ${NUM.format(rows.length)} renglones; los totales y la descarga en Excel o PDF incluyen todos.</div>` : ''}${extra}
+        <div class="${sub === 'movimientos' ? 'movs' : ''}">${tablaC(C, rows.slice(0, 300), rows)}</div>${rows.length > 300 ? `<div class="note">Se muestran 300 de ${NUM.format(rows.length)} renglones; los totales y la descarga en Excel o PDF incluyen todos.</div>` : ''}${extra}
         <div class="note">${usaFechas ? `Del ${fechaCorta(this.desde)} al ${fechaCorta(this.hasta)}. ` : ''}${nota} Filtra por región, zona, sucursal o ruta con el selector de arriba a la derecha.</div></div>`
       const xc = C.map(([t, f, k]) => [t, 'x', (r) => (k === 'm' ? r2(f(r)) : f(r))])
       exp = () => csv('contabilidad_' + sub, xc, rows)
@@ -3018,6 +3094,8 @@ VIEWS.reportes = {
     $$('#csub button').forEach((b) => b.addEventListener('click', () => { this.csub = b.dataset.cs; this.paint() }))
     $('#cmod')?.addEventListener('change', (e) => { this.cmod = e.target.value; this.paint() })
     $('#uagr')?.addEventListener('change', (e) => { this.uagr = e.target.value; this.paint() })
+    $('#xdia')?.addEventListener('change', (e) => { if (e.target.value) { this.xdia = e.target.value; this.paint() } })
+    $('#xagr')?.addEventListener('change', (e) => { this.xagr = e.target.value; this.paint() })
     $('#cx2')?.addEventListener('click', () => { const [OC, O, nom] = this._cx2; csv(nom, OC.map(([t, f, k]) => [t, 'x', (r) => (k === 'm' ? Math.round(f(r) * 100) / 100 : f(r))]), O) })
     $('#rcdet')?.addEventListener('click', () => { this.cdet = !this.cdet; this.paint() })
     $('#rcx1')?.addEventListener('click', () => this._cx[0]()); $('#rcx2')?.addEventListener('click', () => this._cx[1]())

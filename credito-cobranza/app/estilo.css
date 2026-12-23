@@ -818,3 +818,9 @@ html.navidad .brand::after { content: ""; position: absolute; left: -3px; top: -
 #barVersion { position: fixed; left: 12px; right: 12px; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); z-index: 9998; margin: 0 auto; max-width: 520px; padding: 12px 14px; border-radius: 14px; background: #06281f; color: #d6fbf1; border: 1px solid #2ee6cf; font-size: 14px; line-height: 1.35; display: flex; gap: 12px; align-items: center; justify-content: space-between; box-shadow: 0 10px 34px rgba(0,0,0,.55); }
 #barVersion .btn { flex: none; }
 @media (min-width: 821px) { #barVersion { bottom: 24px; } }
+
+/* Renglón chico bajo el número de una tarjeta (p. ej. «de $X exigible hoy») */
+.statrow .deq { font-size: 12px; color: var(--ink-2); margin-top: 2px; }
+/* Contabilidad · todos los movimientos: la fecha y el tipo no se parten en dos renglones */
+.movs .tbl td:first-child, .movs .tbl td:nth-child(2) { white-space: nowrap; }
+.movs .tbl td:nth-child(5) { min-width: 240px; font-size: 12.5px; color: var(--ink-2); }
