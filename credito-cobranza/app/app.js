@@ -11,7 +11,7 @@ const NUM = new Intl.NumberFormat('es-MX')
 const peso = (n) => MXN.format(Math.round(Number(n) || 0))
 const pesoK = (n) => (n >= 1e6 ? '$' + (n / 1e6).toFixed(1) + ' M' : n >= 1000 ? '$' + Math.round(n / 1000) + ' k' : '$' + Math.round(n))
 const pct = (a, b) => (b > 0 ? Math.round((a / b) * 100) : 0)
-// Porcentaje con 2 decimales (normalidad y efectividad, como pide el dueño: 56.62 %)
+// Porcentaje con 2 decimales (normalidad y efectividad, como pide el administrador: 56.62 %)
 const p2 = (x) => (Number.isFinite(x) ? x : 0).toFixed(2)
 const pct2 = (a, b) => (b > 0 ? p2((a / b) * 100) : '0.00')
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
@@ -32,21 +32,24 @@ const ESTADOS = [
 ]
 const ESTADO = Object.fromEntries([...ESTADOS, { k: 'liquidado', n: 'Liquidado', c: '#8892a6', s: 'pagado', st: 'off' }].map((e) => [e.k, e]))
 const ROLES = {
-  dueno: 'Dueño', direccion: 'Dirección', regional: 'Gerente regional', zonal: 'Gerente zonal', gerente: 'Gerente',
-  asesor: 'Asesor de crédito', mesa: 'Mesa de control', tesoreria: 'Tesorería', consulta: 'Consulta / auditoría', soporte: 'Soporte NXUS',
+  dueno: 'Administrador', direccion: 'Dirección', regional: 'Gerente regional', zonal: 'Gerente zonal', gerente: 'Gerente',
+  asesor: 'Asesor de crédito', mesa: 'Mesa de control', tesoreria: 'Tesorería', consulta: 'Consulta / auditoría', contador: 'Contador', soporte: 'Soporte NXUS',
 }
 const CAMPO_ROLES = ['asesor', 'gerente', 'zonal', 'regional', 'dueno', 'direccion', 'soporte']
-// Permisos que el dueño decide por cargo (Administración → Usuarios). Se validan también en la base de datos.
+// Permisos que el administrador decide por cargo (Administración → Usuarios). Se validan también en la base de datos.
 const PERMISOS = [
   ['Ver secciones', [['ver_tablero', 'Tablero'], ['ver_clientes', 'Clientes'], ['ver_originacion', 'Crear crédito'], ['ver_solicitudes', 'Solicitudes'], ['ver_creditos', 'Créditos'],
-    ['ver_cobranza', 'Cobranza'], ['ver_normalidad', 'Normalidad'], ['ver_proyecciones', 'Proyecciones'], ['ver_cajas', 'Cajas'], ['ver_tesoreria', 'Tesorería'], ['ver_reportes', 'Reportes']]],
+    ['ver_cobranza', 'Cobranza'], ['ver_normalidad', 'Normalidad'], ['ver_proyecciones', 'Proyecciones'], ['ver_cajas', 'Cajas'], ['ver_tesoreria', 'Tesorería'], ['ver_reportes', 'Reportes'], ['ver_utilidad', 'Reporte de utilidad'], ['ver_contabilidad', 'Reportes para el contador']]],
   ['Puede hacer', [['registrar_pagos', 'Registrar pagos'], ['crear_solicitudes', 'Crear y renovar créditos (solicitudes)'], ['resolver_solicitudes', 'Mesa de control: aprobar o rechazar'],
     ['registrar_gastos', 'Registrar gastos (salen de la caja del gerente)'], ['cancelar_pagos', 'Cancelar pagos registrados por error'], ['editar_datos_cliente', 'Cambiar teléfono y dirección de clientes con crédito'], ['revertir_desembolsos', 'Revertir desembolsos (el cliente ya no quiso)'], ['tesoreria_excedente', 'Pasar excedente de gerente al banco'], ['capturar_proyecciones', 'Capturar proyecciones'],
     ['desembolsar', 'Desembolsar créditos autorizados (con video)'], ['autorizar_excepciones', 'Autorizar renovaciones de más del 20 % (mesa de control)'],
     ['ordenar_ruta', 'Ordenar su ruta de cobro'], ['reasignar_cartera', 'Reasignar clientes a otra ruta'],
     ['subir_documentos', 'Subir documentos y fotos'], ['descargar_excel', 'Descargar reportes en Excel']]],
 ]
-const CARGOS_PERM = ['direccion', 'regional', 'zonal', 'gerente', 'asesor', 'mesa', 'tesoreria', 'consulta']
+const CARGOS_PERM = ['direccion', 'regional', 'zonal', 'gerente', 'asesor', 'mesa', 'tesoreria', 'consulta', 'contador']
+// El cargo «Contador» y los permisos de utilidad y contabilidad existen cuando la base ya trae la actualización 33
+const cargosPerm = () => CARGOS_PERM.filter((r) => r !== 'contador' || DB.lote10)
+const PERM_L10 = ['ver_utilidad', 'ver_contabilidad']
 const V = (...k) => k.map((x) => 'ver_' + x)
 const PERM_EXTRA = { direccion: ['desembolsar', 'reasignar_cartera', 'ordenar_ruta'], regional: ['desembolsar', 'reasignar_cartera', 'ordenar_ruta'],
   zonal: ['desembolsar', 'reasignar_cartera', 'ordenar_ruta'], mesa: ['autorizar_excepciones'], gerente: ['desembolsar', 'reasignar_cartera', 'ordenar_ruta'], asesor: ['desembolsar', 'ordenar_ruta'] }
@@ -59,8 +62,10 @@ const PERM_BASE = {
   mesa: [...V('solicitudes'), 'resolver_solicitudes'],
   tesoreria: [...V('tablero', 'clientes', 'solicitudes', 'creditos', 'cobranza', 'normalidad', 'proyecciones', 'cajas', 'tesoreria', 'reportes'), 'tesoreria_excedente', 'registrar_gastos', 'descargar_excel'],
   consulta: [...V('tablero', 'clientes', 'solicitudes', 'creditos', 'cobranza', 'normalidad', 'proyecciones', 'cajas', 'tesoreria', 'reportes'), 'descargar_excel'],
+  contador: ['ver_reportes', 'ver_contabilidad', 'descargar_excel'],
 }
 function permitido(rol, k, uid) {
+  if (PERM_L10.includes(k) && !DB.lote10) return false
   if (['dueno', 'soporte'].includes(rol)) return true
   const o = uid && (DB.permisosUsuario || []).find((q) => q.usuario === uid && q.permiso === k)
   if (o) return !!o.permitido
@@ -102,6 +107,7 @@ const ICON = {
   cobranza: '<path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>',
   cajas: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
   reportes: '<path d="M4 19V5M10 19V9M16 19v-7M22 19H2"/>',
+  documentos: '<path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
   importar: '<path d="M12 3v12M8 11l4 4 4-4M4 21h16"/>',
   normalidad: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
   tesoreria: '<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/>',
@@ -111,14 +117,14 @@ const ICON = {
 }
 const NAV = [
   ['h', 'Operación'], ['tablero', 'Tablero'], ['clientes', 'Clientes'], ['originacion', 'Crear crédito'], ['solicitudes', 'Solicitudes'], ['creditos', 'Créditos'],
-  ['cobranza', 'Cobranza'], ['normalidad', 'Normalidad'], ['proyecciones', 'Proyecciones'], ['cajas', 'Cajas'], ['tesoreria', 'Tesorería'], ['reportes', 'Reportes'],
+  ['cobranza', 'Cobranza'], ['normalidad', 'Normalidad'], ['proyecciones', 'Proyecciones'], ['cajas', 'Cajas'], ['tesoreria', 'Tesorería'], ['reportes', 'Reportes'], ['documentos', 'Documentos'],
   ['h', 'Sistema'], ['importar', 'Importar datos'], ['admin', 'Administración'],
 ]
 
 let sb = null
 let DB = null
 let SCOPE = 'emp'
-let SIM = null // «Ver como…»: el dueño ve el sistema como otro cargo, sin poder guardar
+let SIM = null // «Ver como…»: el administrador ve el sistema como otro cargo, sin poder guardar
 let VIEW = 'tablero'
 let charts = []
 
@@ -214,7 +220,7 @@ async function loadRaw(perfil) {
   try { await sb.rpc('vencer_solicitudes') } catch {}
   const desde = addDays(iso(new Date()), -400)
   const opt = async (t, b) => { try { return await fetchAll(t, b) } catch (e) { console.warn('sin acceso a', t); return [] } }
-  const [rutas, cartera, recaudo, solicitudes, movimientos, cuentas, perfiles, regiones, zonas, gerencias, oficinas, rutasT, pagos, parametros, proyecciones, personal, peticiones, documentos, permisos, condiciones, mensajes, permisosUsuario, bitacora, gestiones, comOfi, comEsq, retiros, fondos, conAval] = await Promise.all([
+  const [rutas, cartera, recaudo, solicitudes, movimientos, cuentas, perfiles, regiones, zonas, gerencias, oficinas, rutasT, pagos, parametros, proyecciones, personal, peticiones, documentos, permisos, condiciones, mensajes, permisosUsuario, bitacora, gestiones, comOfi, comEsq, retiros, fondos, conAval, reversos] = await Promise.all([
     fetchAll('v_rutas', (q) => q.order('ruta_id')),
     fetchAll('v_cartera', (q) => q.order('credito_id')),
     fetchAll('v_recaudo_diario', (q) => q.gte('fecha', desde).order('fecha')),
@@ -235,8 +241,9 @@ async function loadRaw(perfil) {
     opt('retiros_utilidad', (q) => q.order('solicitado', { ascending: false })),
     sb.rpc('saldos_cajas').then((r) => (r.error ? null : r.data), () => null),
     sb.from('solicitudes').select('requiere_aval').limit(1).then((r) => !r.error, () => false),
+    opt('reversos', (q) => q.order('cuando', { ascending: false })),
   ])
-  return { rutas, cartera, recaudo, solicitudes, movimientos, cuentas, perfiles, est: { regiones, zonas, gerencias, oficinas, rutas: rutasT }, perfil, pagos, parametros, proyecciones, personal, peticiones, documentos, permisos, condiciones, mensajes, permisosUsuario, bitacora, gestiones, comOfi, comEsq, retiros, fondos, conAval }
+  return { rutas, cartera, recaudo, solicitudes, movimientos, cuentas, perfiles, est: { regiones, zonas, gerencias, oficinas, rutas: rutasT }, perfil, pagos, parametros, proyecciones, personal, peticiones, documentos, permisos, condiciones, mensajes, permisosUsuario, bitacora, gestiones, comOfi, comEsq, retiros, fondos, conAval, reversos }
 }
 async function reload() {
   if (!sb) { toast('Modo de prueba: los cambios no se guardan.'); return }
@@ -255,7 +262,7 @@ async function loadAndShow(session) {
       return showLogin('Tu cuenta todavía no está activa. Pide al administrador que la active.')
     }
     DB = prep(await loadRaw({ ...perfil, correo: session.user.email }))
-    // Si el dueño estaba en «Ver como…» y recargó la página, sigue en esa vista
+    // Si el administrador estaba en «Ver como…» y recargó la página, sigue en esa vista
     try { const g = JSON.parse(sessionStorage.getItem('verComo') || 'null'); if (g && ['dueno', 'soporte'].includes(DB.perfil.rol)) {
       SIM = { real: DB.perfil, ...g, rutas: g.rol === 'mesa' ? null : rutasDeAmbito(g.ambito) }; DB.perfil = { ...DB.perfil, id: g.uid || DB.perfil.id, rol: g.rol, ambito: g.ambito, nombre: g.nombre } } } catch {}
     showApp()
@@ -285,6 +292,7 @@ function prep(raw) {
     proyecciones: (raw.proyecciones || []).filter((x) => x.ruta_id != null).map((x) => ({ ...x, ...(Object.fromEntries(['meta_cobro', 'meta_colocacion', 'meta_normalidad'].map((k) => [k, x[k] == null ? null : +x[k]]))) })),
     personal: raw.personal || [], peticiones: raw.peticiones || [], documentos: (raw.documentos || []).filter((d) => !d.reemplazado), docsViejos: (raw.documentos || []).filter((d) => d.reemplazado),
     cambiaDocs: !sb || !(raw.documentos || []).length || (raw.documentos || []).some((d) => 'reemplazado' in d), conAval: !sb || !!raw.conAval, permisos: raw.permisos || [],
+    lote10: (raw.permisos || []).some((x) => x.rol === 'contador'), reversos: raw.reversos || [],
     permisosUsuario: raw.permisosUsuario || [], bitacora: raw.bitacora || [], gestiones: (raw.gestiones || []).map((g) => ({ ...g, promesa_monto: g.promesa_monto == null ? null : +g.promesa_monto })), comOfi: raw.comOfi || [], comEsq: raw.comEsq || [], retiros: (raw.retiros || []).map((x) => ({ ...x, monto: +x.monto })),
     fondos: Array.isArray(raw.fondos) ? new Map(raw.fondos.map((x) => [x.caja, +x.saldo])) : null,
     condiciones: (raw.condiciones || []).map((x) => ({ ...x, interes_pct: +x.interes_pct, num_cuotas: +x.num_cuotas })), mensajes: raw.mensajes || [],
@@ -334,7 +342,7 @@ const fechaCorta = (d) => new Date(d + 'T12:00:00').toLocaleDateString('es-MX', 
 const esCampo = () => CAMPO_ROLES.includes(DB.perfil.rol)
 // Al día = menos días de atraso que el umbral (parámetro, 1 por omisión)
 const alDia = (c) => c.saldo > 0 && c.dias_atraso < PARAM('atraso_dias', 1)
-// Normalidad en dinero (fórmula del dueño): cartera al día ÷ cartera total × 100
+// Normalidad en dinero (fórmula del administrador): cartera al día ÷ cartera total × 100
 function normalidadHoy(rows) {
   const act = rows.filter((c) => c.saldo > 0), tot = sum(act, (c) => c.saldo), ok = sum(act.filter(alDia), (c) => c.saldo)
   return { tot, ok, p: tot ? (ok / tot) * 100 : 0 }
@@ -464,7 +472,7 @@ function showApp() {
 function vistasPermitidas() {
   const rol = DB.perfil.rol
   return NAV.map(([k]) => k).filter((k) => k !== 'h'
-    && (['importar', 'admin'].includes(k) ? esAdmin() : puede('ver_' + k)))
+    && (['importar', 'admin'].includes(k) ? esAdmin() : k === 'documentos' ? DB.lote10 : puede('ver_' + k)))
 }
 function abrirMenu() { $('#side').classList.add('open'); $('#scrim').classList.add('on') }
 function cerrarMenu() { $('#side').classList.remove('open'); $('#scrim').classList.remove('on') }
@@ -589,14 +597,42 @@ function head(title, desc, extra = '') {
 }
 // Rango de fechas: el mismo control en todo el sistema (Desde / Hasta y atajos)
 const ATAJOS = [['hoy', 'Hoy'], ['sem', 'Semana'], ['mes', 'Mes'], ['anio', 'Año']]
-function rangoAtajo(k, hoy = DB.hoy) {
-  return k === 'hoy' ? [hoy, hoy] : k === 'sem' ? [lunes(hoy), hoy] : k === 'mes' ? [hoy.slice(0, 8) + '01', hoy] : [hoy.slice(0, 4) + '-01-01', hoy]
+// Hasta dónde puede consultar hacia atrás cada cargo: el asesor, el mes en curso; gerente y zonal, 3 meses;
+// regional, 6 meses; administración (y los cargos de toda la empresa), todo. Vale para todas las fechas de consulta.
+const MESES_ATRAS = { gerente: 3, zonal: 3, regional: 6 }
+function fechaMin() {
+  const r = DB?.perfil?.rol, hoy = DB?.hoy
+  if (!hoy) return null
+  if (r === 'asesor') return hoy.slice(0, 8) + '01'
+  const m = MESES_ATRAS[r]; if (!m) return null
+  const d = new Date(hoy + 'T12:00:00'); d.setMonth(d.getMonth() - m)
+  return d.toISOString().slice(0, 10)
 }
-const atajosRol = () => ATAJOS.filter(([k]) => !(DB.perfil.rol === 'asesor' && k === 'anio'))
-function rangoIni(st, atajo = 'hoy') { if (!st.desde || !st.hasta) [st.desde, st.hasta] = rangoAtajo(atajo); return st }
+const acota = (f) => { const m = fechaMin(); return m && f && f < m ? m : f }
+const limiteFechasTxt = () => { const r = DB.perfil.rol; return r === 'asesor' ? 'Tu cargo consulta el mes en curso.' : MESES_ATRAS[r] ? `Tu cargo consulta hasta ${MESES_ATRAS[r]} meses atrás.` : '' }
+// Gastos administrativos: asesor y gerente sólo ven lo del día; el zonal, un día a la vez; del regional hacia arriba, por rangos
+const gaModo = () => ({ asesor: 'hoy', gerente: 'hoy', zonal: 'dia' }[DB.perfil.rol] || 'rango')
+// Las fechas de consulta (no las de captura, que van dentro de un formulario) nunca bajan del límite del cargo
+document.addEventListener('change', (e) => {
+  const x = e.target; if (!x || x.tagName !== 'INPUT' || !['date', 'month'].includes(x.type) || x.closest('#fm') || !x.value) return
+  const m = fechaMin(); if (!m) return
+  const min = x.type === 'month' ? m.slice(0, 7) : m
+  if (x.value < min) { x.value = min; toast(limiteFechasTxt(), 'warn') }
+}, true)
+document.addEventListener('focusin', (e) => {
+  const x = e.target; if (!x || x.tagName !== 'INPUT' || !['date', 'month'].includes(x.type) || x.closest('#fm')) return
+  const m = fechaMin(); if (m) x.min = x.type === 'month' ? m.slice(0, 7) : m
+}, true)
+function rangoAtajo(k, hoy = DB.hoy) {
+  const [d, h] = k === 'hoy' ? [hoy, hoy] : k === 'sem' ? [lunes(hoy), hoy] : k === 'mes' ? [hoy.slice(0, 8) + '01', hoy] : [hoy.slice(0, 4) + '-01-01', hoy]
+  return [acota(d), h]
+}
+const atajosRol = () => ATAJOS.filter(([k]) => !(fechaMin() && k === 'anio'))
+function rangoIni(st, atajo = 'hoy') { if (!st.desde || !st.hasta) [st.desde, st.hasta] = rangoAtajo(atajo); st.desde = acota(st.desde); st.hasta = acota(st.hasta); return st }
 function rangoHtml(st, id) {
   const on = (k) => { const [d, h] = rangoAtajo(k); return d === st.desde && h === st.hasta }
-  const min = DB.perfil.rol === 'asesor' ? ` min="${addDays(DB.hoy, -92)}"` : ''
+  st.desde = acota(st.desde); st.hasta = acota(st.hasta)
+  const min = fechaMin() ? ` min="${fechaMin()}"` : ''
   return `<div class="rango" id="${id}"><div class="seg">${atajosRol().map(([k, t]) => `<button type="button" data-a="${k}" class="${on(k) ? 'on' : ''}">${t}</button>`).join('')}</div>
     <label class="field"><label>Desde</label><input class="ctl" type="date" data-d value="${st.desde}" max="${DB.hoy}"${min}></label><label class="field"><label>Hasta</label><input class="ctl" type="date" data-h value="${st.hasta}" max="${DB.hoy}"${min}></label></div>`
 }
@@ -791,7 +827,9 @@ VIEWS.tablero = {
   seguros() {
     const L = DB.movimientos.filter((m) => esGA(m) && cajasAmbito().has(m.caja_destino))
     const s = (desde, hasta = DB.hoy) => sum(L.filter((m) => m.fecha >= desde && m.fecha <= hasta), (m) => m.monto)
-    const elegido = rangoTxt(this.r), tiles = [['Hoy', s(DB.hoy)], [elegido[0].toUpperCase() + elegido.slice(1), s(this.r.desde, this.r.hasta)], ['Este mes', s(DB.hoy.slice(0, 8) + '01')], ['Este año', s(DB.hoy.slice(0, 4) + '-01-01')]]
+    const elegido = rangoTxt(this.r), ga = gaModo()
+    const tiles = ga === 'hoy' ? [['Hoy', s(DB.hoy)]] : ga === 'dia' ? [['Hoy', s(DB.hoy)], ...(this.r.hasta !== DB.hoy ? [['El ' + fechaCorta(this.r.hasta), s(this.r.hasta, this.r.hasta)]] : [])]
+      : [['Hoy', s(DB.hoy)], [elegido[0].toUpperCase() + elegido.slice(1), s(this.r.desde, this.r.hasta)], ['Este mes', s(DB.hoy.slice(0, 8) + '01')], ['Este año', s(DB.hoy.slice(0, 4) + '-01-01')]]
     $('#segTab').innerHTML = tiles.map(([l, v]) => `<div class="mini inset"><div class="lab">${l}</div><div class="val">${peso(v)}</div></div>`).join('')
   },
   trend() {
@@ -947,7 +985,7 @@ function revertirDesembolso(k) {
   const nPagos = DB.pagos.filter((x) => x.credito_id === k).length, renovado = DB.cartera.find((x) => x.credito_anterior_id === k)
   const aviso = (t) => modal(`<div class="ph"><div><h3 style="font-size:19px">Revertir desembolso</h3><div class="sub">Crédito #${k} de ${esc(x0.cliente)} por ${peso(x0.monto)}</div></div><button class="x" data-close aria-label="Cerrar">×</button></div>
     <div class="note-card">${t}</div><div class="toolbar" style="justify-content:flex-end"><button class="btn" type="button" data-close>Entendido</button></div>`)
-  if (x0.origen === 'migrado') return aviso(`<b>Este crédito viene del sistema anterior</b> (crédito ${esc(x0.folio_anterior || '')}): aquí no se entregó dinero, así que no hay desembolso que revertir. Si se cargó por error, el dueño lo quita en «Importar datos».`)
+  if (x0.origen === 'migrado') return aviso(`<b>Este crédito viene del sistema anterior</b> (crédito ${esc(x0.folio_anterior || '')}): aquí no se entregó dinero, así que no hay desembolso que revertir. Si se cargó por error, el administrador lo quita en «Importar datos».`)
   if (renovado) return aviso(`<b>Este crédito ya se renovó</b> (crédito #${renovado.credito_id}). Primero revierte la renovación; al hacerlo este crédito vuelve a deber lo que debía.`)
   if (nPagos) return aviso(`<b>Este crédito ya tiene ${nPagos} pago${nPagos === 1 ? '' : 's'}.</b> Un desembolso sólo se revierte cuando el cliente no ha pagado nada. Si los pagos se capturaron por error, primero cancélalos (aquí mismo, en «Pagos del crédito», botón «Cancelar») y después revierte.`)
   const ant = x0.credito_anterior_id
@@ -966,7 +1004,7 @@ function revertirDesembolso(k) {
 const EST_SOL = { borrador: ['Borrador', 'off'], revision: ['Pendiente mesa', 'wait'], observada: ['Corrección solicitada', 'mid'], excepcion: ['Excepción · necesita nota del zonal', 'mid'],
   autorizada: ['Autorizada · falta desembolsar', 'ok'], desembolsada: ['Desembolsada', 'ok'], rechazada: ['Rechazada', 'bad'], cancelada: ['Cancelada', 'off'], vencida: ['Vencida', 'bad'], archivada: ['Archivada', 'off'] }
 // Tiempo máximo (horas) en cada bandeja de mesa y lo que pasa al vencer
-// Los tiempos de mesa y de entrega son parámetros del dueño (si la base todavía no los tiene: 24 y 36 horas)
+// Los tiempos de mesa y de entrega son parámetros del administrador (si la base todavía no los tiene: 24 y 36 horas)
 const limiteH = (e) => ({ revision: [PARAM('horas_mesa', 24), 'se rechaza por vencimiento'], excepcion: [12, 'se rechaza por vencimiento'], autorizada: [PARAM('horas_para_entregar', 36), 'pasa a vencidas (no cuentan sábado ni domingo)'], observada: [24, 'se rechaza por falta de corrección'], borrador: [48, 'se archiva'] })[e]
 // Horas entre dos momentos sin contar sábado ni domingo
 function horasHabiles(a, b) {
@@ -977,7 +1015,7 @@ function horasHabiles(a, b) {
 // Desde qué día se puede entregar: lo que se captura hoy se entrega a partir de mañana (parámetro «entrega_dias»)
 const entregaDesde = (s) => addDays(s.capturada ? fechaLocal(s.capturada) : String(s.creada || DB.hoy).slice(0, 10), PARAM('entrega_dias', 1))
 // Sin fondos no se presta: el crédito sale de la caja del gerente de su ruta. Si esa caja no trae lo que se entrega, no se desembolsa
-// hasta que Tesorería o el dueño le mande dinero. La cuenta que manda es la de la base (la misma que usa su candado).
+// hasta que Tesorería o el administrador le mande dinero. La cuenta que manda es la de la base (la misma que usa su candado).
 const entregaSol = (s) => { const ant = s.tipo === 'renovacion' && s.credito_anterior_id ? DB.cartera.find((c) => c.credito_id === s.credito_anterior_id) : null; return Math.max(0, (s.monto_autorizado ?? s.monto) - (ant ? ant.saldo : 0)) }
 const cajaSol = (s) => { const g = DB.R[s.ruta_id]?.gerencia_id; return g == null ? null : 'gerencia:' + g }
 const traeCaja = (k) => (DB.fondos ? DB.fondos.get(k) || 0 : sb ? Infinity : saldos().get(k) || 0)
@@ -992,7 +1030,7 @@ function fondosFaltantes(L = sc.solicitudes()) {
 function fondosHtml() {
   const L = fondosFaltantes(); if (!L.length) return ''
   const f = puedeFondear()
-  return `<div class="card panel aviso"><div class="ph"><div><h3>Faltan fondos para entregar créditos</h3><div class="sub">Mesa de control ya los autorizó, pero la caja del gerente no trae lo suficiente. No se pueden desembolsar hasta que ${f ? 'le envíes dinero' : 'Tesorería o el dueño le envíe dinero'}.</div></div><span class="chip r">${L.length}</span></div>
+  return `<div class="card panel aviso"><div class="ph"><div><h3>Faltan fondos para entregar créditos</h3><div class="sub">Mesa de control ya los autorizó, pero la caja del gerente no trae lo suficiente. No se pueden desembolsar hasta que ${f ? 'le envíes dinero' : 'Tesorería o el administrador le envíe dinero'}.</div></div><span class="chip r">${L.length}</span></div>
     <div class="list">${L.map((y) => `<div class="rowitem inset"><div><div class="t">Caja «${esc(cajaNombre(y.caja))}» · faltan ${peso(y.falta)}</div><div class="s">Trae ${peso(y.trae)} · ${y.n} crédito${y.n > 1 ? 's' : ''} autorizado${y.n > 1 ? 's' : ''} por entregar: ${peso(y.pide)}</div></div>
       <div class="m">${f ? `<button class="btn sm" type="button" data-fondear="${y.caja}" data-falta="${Math.ceil(y.falta)}">Enviar dinero</button>` : '<span class="chip r">Sin fondos</span>'}</div></div>`).join('')}</div></div>`
 }
@@ -1012,7 +1050,7 @@ const puedeDesembolsar = (s) => puede('desembolsar') && !!DB.R[s.ruta_id]
 const nombreDe = (uid) => (uid && (DB.perfiles.find((p) => p.id === uid) || {}).nombre) || (uid === DB.perfil.id ? DB.perfil.nombre : '') || ''
 const fechaLocal = (ts) => (ts ? iso(new Date(ts)) : '')
 const horaLocal = (ts) => (ts ? new Date(ts).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '')
-// Modalidad y porcentaje: los fija el dueño por gerencia (o para toda la empresa)
+// Modalidad y porcentaje: los fija el administrador por gerencia (o para toda la empresa)
 function condicion(rutaId, frec) {
   const g = DB.R[rutaId]?.gerencia_id
   const L = DB.condiciones.filter((c) => c.frecuencia === frec)
@@ -1020,9 +1058,17 @@ function condicion(rutaId, frec) {
   return c || { interes_pct: PARAM('interes_pct', 50), num_cuotas: PARAM('num_cuotas', 10), activo: frec !== 'diario' }
 }
 const modalidades = (rutaId) => FRECUENCIAS.filter(([f]) => condicion(rutaId, f).activo)
+// Con qué producto trabaja un grupo de rutas: el de la mayoría de sus créditos activos. Si todavía no tiene créditos
+// (o van empatados) manda lo que el administrador encendió en «Modalidades y %»: con la diaria encendida es diario.
+function productoDe(rutas) {
+  const A = DB.cartera.filter((c) => c.saldo > 0 && rutas.has(c.ruta_id)), d = A.filter((c) => c.frecuencia === 'diario').length
+  if (d * 2 !== A.length) return d * 2 > A.length ? 'diario' : 'semanal'
+  const rid = [...rutas][0]
+  return rid != null && condicion(rid, 'diario').activo ? 'diario' : 'semanal'
+}
 const condSol = (s) => { const c = condicion(s.ruta_id, s.frecuencia || 'semanal'); return { i: s.interes_pct != null ? +s.interes_pct : c.interes_pct, n: s.num_cuotas != null ? +s.num_cuotas : c.num_cuotas } }
 const FREC_TXT = { diario: 'diario', semanal: 'semanal', quincenal: 'quincenal', mensual: 'mensual' }
-// Documentos obligatorios para mandar a mesa de control (lista del dueño; la base de datos pide los mismos)
+// Documentos obligatorios para mandar a mesa de control (lista del administrador; la base de datos pide los mismos)
 const FOTOS_SOL = ['INE (frente)', 'INE (reverso)', 'Foto del cliente', 'Comprobante de domicilio', 'Carta de declaración de ingresos', 'Fotos de mercancía', 'Domicilio (frente)', 'Domicilio (lado derecho)', 'Domicilio (lado izquierdo)',
   'Negocio (frente)', 'Negocio (lado derecho)', 'Negocio (lado izquierdo)', 'Negocio interior 1', 'Negocio interior 2', 'Video del negocio (15 s)', 'Solicitud firmada']
 const FOTOS_OPC = ['Documento opcional 1', 'Documento opcional 2']
@@ -1113,7 +1159,7 @@ async function creditosAval(curp, excluir = null) {
     ...S.filter((x) => ['borrador', 'revision', 'observada', 'excepcion', 'autorizada'].includes(x.estado)).map((x) => ({ origen: 'tramite', cliente: x.cliente_nombre, ruta: x.ruta, credito_id: null, monto: x.monto_autorizado ?? x.monto, saldo: null, pago_semanal: null, dias_atraso: null, estado: x.estado })),
     ...DB.cartera.filter((c) => String(c.curp || '').toUpperCase() === curp && c.saldo > 0).map((c) => deCred(c, 'propio'))]
 }
-// Historial de cambios del aval: lo entrega la base a quien puede ver la solicitud (el resto de la bitácora es sólo del dueño)
+// Historial de cambios del aval: lo entrega la base a quien puede ver la solicitud (el resto de la bitácora es sólo del administrador)
 async function historialAval(id) {
   if (sb) { const { data, error } = await sb.rpc('historial_aval', { p_id: id }); return error ? [] : data || [] }
   return DB.bitacora.filter((b) => b.tabla === 'solicitudes' && String(b.registro) === String(id) && /^Aval/.test(b.accion)).sort((a, b) => String(a.cuando).localeCompare(String(b.cuando)))
@@ -1125,7 +1171,7 @@ const avalCredHtml = (L) => !L.length ? '<div class="note" style="margin:6px 0 0
     <div class="list" style="margin-top:6px">${L.map((x) => `<div class="rowitem inset"><div><div class="t">${esc(x.cliente)}${x.credito_id ? ` · crédito #${x.credito_id}` : ''}</div><div class="s">${{ aval: 'Es su aval', tramite: 'Aval en una solicitud en trámite', propio: 'Crédito propio' }[x.origen]} · ${esc(x.ruta || '')}${x.dias_atraso > 0 ? ` · <b style="color:var(--red)">${x.dias_atraso} ${x.dias_atraso === 1 ? 'día' : 'días'} de atraso</b>` : x.origen !== 'tramite' ? ' · al corriente' : ` · ${esc((EST_SOL[x.estado] || [x.estado])[0])}`}</div></div><div class="m">${x.saldo != null ? `<b>${peso(x.saldo)}</b><small>debe</small>` : `<b>${peso(x.monto)}</b><small>pedido</small>`}</div></div>`).join('')}</div></div>`
 const mapsUrl = (lat, lng, txt) => lat != null && lng != null ? `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`
   : txt ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(txt)}` : ''
-// Tiempos: Pendientes y Autorizadas según los parámetros del dueño · Excepción 12 h · Corrección 24 h · Borradores 48 h (ver limiteH)
+// Tiempos: Pendientes y Autorizadas según los parámetros del administrador · Excepción 12 h · Corrección 24 h · Borradores 48 h (ver limiteH)
 const BANDEJAS = [
   ['revision', 'Pendientes mesa', '#f5b83d', (s) => s.estado === 'revision', 'Ya las mandó el asesor. Ábrela, revisa y decide.'],
   ['excepcion', 'Renovaciones con excepción', '#a27bff', (s) => s.estado === 'excepcion', 'Piden más del ' + 20 + ' % sobre su crédito anterior: las revisa y decide mesa de control.'],
@@ -1177,6 +1223,8 @@ async function duplicados(curp, nombre) {
 const dupHtml = (L) => L.length ? `<div class="note-card" style="background:rgba(255,200,87,.12);box-shadow:inset 0 0 0 1px rgba(255,200,87,.45)"><b>Este cliente ya está registrado.</b>
   ${L.map((d) => `<div>${d.origen === 'cliente' ? 'Cliente' : 'Solicitud'}: ${esc(d.nombre)} · ruta ${esc(d.ruta)} · ${esc(EST_SOL[d.estado]?.[0] || d.estado)}</div>`).join('')}</div>` : ''
 // Ficha de la solicitud: Datos · Archivos · Historial · Conversación (como la mesa que usan hoy)
+// Una vez autorizada por mesa de control, la conversación del expediente se cierra
+const chatCerrado = (s) => ['autorizada', 'desembolsada', 'vencida', 'cancelada'].includes(s.estado)
 function detalleSolicitud(id, tab = 'datos') {
   const s = DB.solicitudes.find((x) => x.id === id); if (!s) return
   const ant = s.credito_anterior_id ? DB.cartera.find((c) => c.credito_id === s.credito_anterior_id) : null
@@ -1207,7 +1255,7 @@ function detalleSolicitud(id, tab = 'datos') {
   if (s.estado === 'revision' && puede('crear_solicitudes') && DB.R[s.ruta_id] && DB.cambiaDocs) acc.push(btn('editar', 'Corregir datos'))
   modal(`<div class="ph"><div><h3 style="font-size:20px">${esc(s.cliente_nombre)}</h3><div class="sub">Solicitud #${s.id} · ${esc(s.ruta || '')} (${esc(s.asesor || '')}) · ${esc(s.gerencia || '')} · capturada ${esc(s.creada || '')}</div></div><button class="x" data-close aria-label="Cerrar">×</button></div>
     ${s.aviso_pagos ? `<div class="note-card alerta"><b>⚠ Revisar antes de autorizar: pagos adelantados.</b> ${esc(s.aviso_pagos.replace(/^Pagos adelantados antes de renovar · /, ''))} Confirma con el cliente que de verdad hizo esos pagos (pestaña «Historial»).</div>` : ''}
-    ${falta ? `<div class="note-card alerta"><b>Sin fondos para entregar este crédito.</b> La caja «${esc(cajaNombre(cajaSol(s)))}» trae ${peso(traeCaja(cajaSol(s)))} y aquí se entregan ${peso(entregaSol(s))}: faltan ${peso(falta)}. No se puede desembolsar hasta que Tesorería o el dueño le envíe dinero. El plazo de ${LIMITE_H.autorizada?.[0] ?? 36} horas para entregarlo sigue corriendo.</div>` : ''}
+    ${falta ? `<div class="note-card alerta"><b>Sin fondos para entregar este crédito.</b> La caja «${esc(cajaNombre(cajaSol(s)))}» trae ${peso(traeCaja(cajaSol(s)))} y aquí se entregan ${peso(entregaSol(s))}: faltan ${peso(falta)}. No se puede desembolsar hasta que Tesorería o el administrador le envíe dinero. El plazo de ${limiteH('autorizada')?.[0] ?? 36} horas para entregarlo sigue corriendo.</div>` : ''}
     ${esperaEntrega(s) ? `<div class="note-card"><b>Se entrega a partir del ${fechaCorta(entregaDesde(s))}.</b> Lo que se captura hoy no se entrega el mismo día, aunque mesa de control ya lo haya autorizado.${s.tipo === 'renovacion' ? ' El crédito anterior no se liquida hasta que se entregue la renovación: mientras tanto el cliente sigue pagando normal.' : ''}</div>` : ''}
     ${s.requiere_aval && ['observado', 'rechazado'].includes(s.aval_estado) && abierta ? `<div class="note-card alerta"><b>${s.aval_estado === 'rechazado' ? 'Mesa de control rechazó al aval.' : 'Mesa de control pidió corregir al aval.'}</b> ${esc(s.aval_motivo || '')} ${s.aval_estado === 'rechazado' ? 'Toca «Corregir datos» y captura a otra persona como aval; después sube sus documentos y vuelve a enviarla.' : 'Corrige sus datos o cambia sus documentos y vuelve a enviarla.'}</div>` : ''}
     ${s.estado === 'autorizada' && s.requiere_aval && !docsSol(s.id).some((d) => d.categoria === AVAL_PAGARE) ? '<div class="note-card alerta"><b>Falta el pagaré firmado por el aval.</b> Sin el pagaré no se puede entregar el dinero. Súbelo en la pestaña «Archivos» o al grabar el video de entrega.</div>' : ''}
@@ -1268,12 +1316,12 @@ function detalleSolicitud(id, tab = 'datos') {
         [s.revisado, ['rechazada', 'cancelada', 'observada'].includes(s.estado) ? `${EST_SOL[s.estado][0]} · ${esc(s.motivo || '')}` : ''], [s.desembolsado, s.desembolsado ? `Desembolsada con video · ${esc(nombreDe(s.desembolsado_por))}` : ''],
         [s.aval_revisado, s.requiere_aval && s.aval_revisado ? `${esc((AVAL_EST[s.aval_estado] || [''])[0])} · ${esc(s.aval?.nombre || '')}${s.aval_motivo ? ' · ' + esc(s.aval_motivo) : ''} · ${esc(nombreDe(s.aval_revisado_por))}` : ''],].filter(([, x]) => x)
       el.innerHTML = `<h3 class="sec-title">Conversación con mesa de control</h3><div class="chat">${msgs.map((m) => `<div class="msg ${m.autor === DB.perfil.id ? 'yo' : ''}"><b>${esc(m.autor_nombre || nombreDe(m.autor) || 'Usuario')}</b><span>${esc(m.texto)}</span><small>${esc(horaLocal(m.creado))}</small></div>`).join('') || '<div class="note">Aún no hay mensajes en este expediente.</div>'}</div>
-        <form class="chatform" id="sMsg"><input class="ctl" id="sTxt" maxlength="2000" placeholder="Escribe un mensaje para ${esMesa() ? 'el asesor' : 'mesa de control'}…" autocomplete="off"><button class="btn" type="submit">Enviar</button></form>
+        ${chatCerrado(s) ? '<div class="note">La conversación se cerró cuando mesa de control autorizó el crédito: ya no se pueden enviar mensajes.</div>' : `<form class="chatform" id="sMsg"><input class="ctl" id="sTxt" maxlength="2000" placeholder="Escribe un mensaje para ${esMesa() ? 'el asesor' : 'mesa de control'}…" autocomplete="off"><button class="btn" type="submit">Enviar</button></form>`}
         <h3 class="sec-title" style="margin-top:14px">Bitácora</h3><div class="kv">${bit.map(([f, x]) => `<div class="r"><span class="k">${x}</span><span class="v muted">${esc(String(f || '').length > 10 ? horaLocal(f) : f || '')}</span></div>`).join('')}</div>
         ${s.requiere_aval || DB.conAval ? '<div id="sAvalHist"></div>' : ''}`
       if ($('#sAvalHist')) historialAval(s.id).then((L) => { const h = $('#sAvalHist'); if (!h || !L.length) return
         h.innerHTML = `<h3 class="sec-title" style="margin-top:14px">Historial del aval</h3><div class="kv">${L.map((b) => `<div class="r"><span class="k">${esc(b.accion)} · ${esc(String(b.detalle || '').replace(/^Solicitud #\d+ · /, ''))}${nombreDe(b.usuario) ? ` · ${esc(nombreDe(b.usuario))}` : ''}</span><span class="v muted">${esc(horaLocal(b.cuando))}</span></div>`).join('')}</div>` })
-      $('#sMsg').addEventListener('submit', async (e) => {
+      $('#sMsg')?.addEventListener('submit', async (e) => {
         e.preventDefault(); const txt = $('#sTxt').value.trim(); if (!txt) return
         try { const ok = await escribir(() => sb.from('solicitud_mensajes').insert({ solicitud_id: s.id, texto: txt, autor_nombre: DB.perfil.nombre || null })); if (ok) detalleSolicitud(s.id, 'conversacion') }
         catch (er) { $('#sErr').textContent = er.userMsg || 'No se pudo enviar.' }
@@ -1314,7 +1362,7 @@ function detalleSolicitud(id, tab = 'datos') {
         titulo: s.estado === 'excepcion' ? 'Autorizar excepción (zonal)' : 'Autorizar solicitud',
         nota: `${esc(s.cliente_nombre)} pidió ${peso(s.monto)}. El monto solicitado y el autorizado se guardan por separado.${s.tipo === 'renovacion' && antX && s.estado !== 'excepcion' && !esZonalDe(s) ? ` Si autorizas más de ${peso(tope)} (${PARAM('excepcion_pct', 20)} % sobre su crédito anterior), pasa al gerente zonal.` : ''}${faltan.length ? ` <b>Ojo: faltan ${faltan.length} fotos.</b>` : ''}${(() => { const k = cajaSol(s); if (!k) return ''
           const hay = traeCaja(k), pend = DB.solicitudes.filter((x) => x.estado === 'autorizada' && x.id !== s.id && cajaSol(x) === k).reduce((a, x) => a + entregaSol(x), 0)
-          return entregaSol(s) + pend > hay + 0.005 ? ` <b>Ojo, sin fondos: la caja «${esc(cajaNombre(k))}» trae ${peso(hay)}${pend ? ` y ya tiene ${peso(pend)} autorizados por entregar` : ''}.</b> Puedes autorizarlo, pero no se podrá desembolsar hasta que Tesorería o el dueño le envíe dinero.` : '' })()}`,
+          return entregaSol(s) + pend > hay + 0.005 ? ` <b>Ojo, sin fondos: la caja «${esc(cajaNombre(k))}» trae ${peso(hay)}${pend ? ` y ya tiene ${peso(pend)} autorizados por entregar` : ''}.</b> Puedes autorizarlo, pero no se podrá desembolsar hasta que Tesorería o el administrador le envíe dinero.` : '' })()}`,
         boton: 'Confirmar autorización',
         campos: [{ id: 'monto', label: 'Monto autorizado (MXN)', tipo: 'number', min: 500, step: '50', req: 1, valor: s.monto_autorizado ?? s.monto }, { id: 'comentario', label: 'Dictamen o comentario (puedes pegar aquí el dictamen de ChatGPT)', tipo: 'textarea', rows: 6 }],
         guardar: async (v) => {
@@ -1765,7 +1813,8 @@ async function pdfExpediente(s) {
   } catch (e) { console.error(e); $('#modalHost').innerHTML = ''; toast('No se pudo crear el PDF. Revisa tu conexión e intenta de nuevo.', 'warn'); detalleSolicitud(s.id) }
 }
 // Captura de solicitud: nueva, renovación (al 80 %) o recompra. Revisa duplicados por CURP o nombre.
-// La modalidad y el porcentaje los fija el dueño por gerencia: el asesor no los puede cambiar.
+// La modalidad y el porcentaje los fija el administrador por gerencia: el asesor no los puede cambiar.
+const claveCaptura = (tipo, creditoId) => 'sol.' + tipo + (creditoId ? '.' + creditoId : '')
 function nuevaSolicitud({ renovar, recompra, editar } = {}) {
   // Con la caja cerrada no se capturan solicitudes, y una que ya está en mesa no se corrige (saldría de mesa y no se podría reenviar hasta mañana)
   if (cierreSolicitudes() && (!editar || editar.estado === 'revision')) { toast(avisoCajaCerrada(editar ? 'Las solicitudes que ya están en mesa se corrigen' : 'Las solicitudes se vuelven a capturar'), 'warn'); return }
@@ -1776,7 +1825,7 @@ function nuevaSolicitud({ renovar, recompra, editar } = {}) {
   const e = editar || {}
   const ruta0 = tipo === 'nuevo' ? (e.ruta_id ?? rutas[0].ruta_id) : ant.ruta_id
   const mods = modalidades(ruta0)
-  if (!mods.length) { toast('Tu gerencia no tiene modalidades activas. Pide al dueño que las configure.', 'warn'); return }
+  if (!mods.length) { toast('Tu gerencia no tiene modalidades activas. Pide al administrador que las configure.', 'warn'); return }
   const geo = (lat, lng) => (lat != null && lng != null ? `${lat},${lng}` : '')
   const campos = []
   // Renovación o recompra: se llena con lo último que se capturó de ese cliente (se puede corregir antes de mandar a mesa)
@@ -1819,8 +1868,10 @@ function nuevaSolicitud({ renovar, recompra, editar } = {}) {
       { id: 'av_ing', label: 'Ingresos a la semana (MXN)', tipo: 'number', min: 0, step: '50', valor: A0.ingresos }, { id: 'av_gas', label: 'Gastos a la semana (MXN)', tipo: 'number', min: 0, step: '50', valor: A0.gastos },
       { tipo: 'html', html: '<div class="note-card" id="fAvalCap" style="grid-column:1/-1"></div><div id="fAvalCred" style="grid-column:1/-1"></div></div>' }] : []))
   const saldoAnt = tipo === 'renovacion' && ant ? ant.saldo : 0
+  const claveBorr = editar ? null : claveCaptura(tipo, ant?.credito_id)
   let confirmado = false
   formModal({
+    borrador: claveBorr,
     titulo: editar ? 'Corregir solicitud' : { nuevo: 'Nuevo crédito', renovacion: 'Renovar crédito', recompra: 'Recompra' }[tipo],
     nota: (editar?.estado === 'revision' ? '<b>Esta solicitud ya está en mesa de control.</b> Al guardar regresa a borrador: corrige lo que haga falta y vuelve a enviarla. ' : '') + (tipo === 'renovacion' ? `${esc(ant.cliente)} · debe ${peso(saldoAnt)} del crédito #${ant.credito_id} (prestado ${peso(ant.monto)}). Ese saldo se descuenta de lo que se le entrega.`
       : tipo === 'recompra' ? `${esc(ant.cliente)} · ya liquidó. Se crea un crédito nuevo y queda en su expediente como recompra.`
@@ -1898,7 +1949,7 @@ function nuevaSolicitud({ renovar, recompra, editar } = {}) {
   const fr = $('#f_frecuencia'), ru = $('#f_ruta')
   const cond = () => {
     const rid = ru ? +ru.value : ruta0, c = condicion(rid, fr.value)
-    $('#fCond').innerHTML = `<b>Condiciones: ${c.interes_pct} % en ${c.num_cuotas} pagos (${FREC_TXT[fr.value]}).</b> Las fija el dueño por gerencia.`
+    $('#fCond').innerHTML = `<b>Condiciones: ${c.interes_pct} % en ${c.num_cuotas} pagos (${FREC_TXT[fr.value]}).</b> Las fija el administrador por gerencia.`
   }
   ru?.addEventListener('change', () => {
     const L = modalidades(+ru.value), cur = fr.value
@@ -1906,7 +1957,7 @@ function nuevaSolicitud({ renovar, recompra, editar } = {}) {
     cond()
   })
   fr.addEventListener('change', cond); cond()
-  // Cliente con crédito: el teléfono y la dirección sólo los cambia quien el dueño autoriza
+  // Cliente con crédito: el teléfono y la dirección sólo los cambia quien el administrador autoriza
   if (ant && !puede('editar_datos_cliente')) {
     ;['direccion', 'colonia', 'negocio'].forEach((k) => { const x = $('#f_' + k); if (x && x.value) { x.readOnly = true; x.title = 'Sólo quien autorice el administrador puede cambiarlo' } })
     ;[['geo', ant.lat], ['geon', ant.lat_negocio]].forEach(([k, ya]) => { if (ya != null) $(`[data-geo="${k}"]`)?.setAttribute('hidden', '') })
@@ -1945,6 +1996,8 @@ function nuevaSolicitud({ renovar, recompra, editar } = {}) {
     if (!isNaN(new Date(f + 'T12:00:00')) && !$('#f_fnac').value) $('#f_fnac').value = f
     if (!$('#f_sexo').value) $('#f_sexo').value = m[4]
   })
+  // Al final, con todo ya conectado: recupera lo que se había escrito y sigue guardándolo mientras se captura
+  if (claveBorr) borradorForm(claveBorr, () => nuevaSolicitud({ renovar, recompra }))
 }
 VIEWS.originacion = {
   html() {
@@ -1964,6 +2017,7 @@ VIEWS.originacion = {
       ${(() => { const R = sc.solicitudes().filter((s) => ['rechazada', 'cancelada'].includes(s.estado) && String(s.revisado || s.creada || '').slice(0, 10) >= addDays(DB.hoy, -30)).sort((a, b) => String(b.revisado || b.creada).localeCompare(String(a.revisado || a.creada)))
         return R.length ? `<div class="card panel aviso"><div class="ph"><div><h3>Rechazadas o canceladas por mesa</h3><div class="sub">Últimos 30 días, con el motivo que escribió mesa de control.</div></div><span class="chip r">${R.length}</span></div>
           <div class="list">${R.map((s) => `<button type="button" class="rowitem inset docrow" data-obs="${s.id}"><div><div class="t">${esc(s.cliente_nombre)} · ${estSol(s.estado)}</div><div class="s">${esc(s.motivo || 'Sin motivo escrito')}</div></div><div class="m">${peso(s.monto)}<small>${esc(fechaDoc(s.revisado || s.creada))}</small></div></button>`).join('')}</div></div>` : '' })()}
+      ${borradorLeer(claveCaptura('nuevo')) ? `<div class="card panel aviso"><div class="ph"><div><h3>Tienes un cliente a medio capturar</h3><div class="sub">Lo que escribiste sigue guardado en este teléfono (${esc(horaLocal(new Date(borradorLeer(claveCaptura('nuevo')).t).toISOString()))}).</div></div><button class="btn" type="button" id="oseguir">Continuar captura</button></div></div>` : ''}
       <div class="card panel"><div class="ph"><div><h3>Mis solicitudes</h3><div class="sub">Pendientes y de los últimos 30 días · toca una para verla</div></div><span class="chip">${mias.length}</span></div>
         ${tabla([{ t: 'Cliente', f: (s) => `<b>${esc(s.cliente_nombre)}</b>`, }, { t: 'Tipo', f: (s) => tipoChip(s.tipo) }, { t: 'Monto', num: 1, f: P('monto') }, { t: 'Ruta', k: 'ruta' }, { t: 'Estado', f: (s) => estSol(s.estado) }, { t: 'Fotos', f: (s) => { const T = obligatorios(s).length, n = T - faltanFotos(s.id).length; return `<span class="chip ${n === T ? 'g' : 'r'}">📷 ${n}/${T}</span>${s.requiere_aval ? ' ' + avalChip(s) : ''}` } }, { t: 'Motivo', f: (s) => esc(s.motivo || '') }], mias)}</div>
       <div class="grid2">
@@ -1984,6 +2038,7 @@ VIEWS.originacion = {
     pinta()
     $('#oq').addEventListener('input', (e) => pinta(e.target.value))
     $('#onuevo')?.addEventListener('click', () => nuevaSolicitud())
+    $('#oseguir')?.addEventListener('click', () => nuevaSolicitud())
     $$('[data-des]').forEach((b) => b.addEventListener('click', () => grabarVideoEntrega(DB.solicitudes.find((s) => s.id === +b.dataset.des))))
     $$('[data-nolo]').forEach((b) => b.addEventListener('click', () => clienteNoQuiso(DB.solicitudes.find((s) => s.id === +b.dataset.nolo))))
     $$('[data-obs]').forEach((b) => b.addEventListener('click', () => detalleSolicitud(+b.dataset.obs)))
@@ -2020,6 +2075,27 @@ VIEWS.creditos = {
   },
 }
 
+// «Clientes cobrados hoy 70 / 120»: de los clientes a los que hoy les toca pago (o traen pagos atrasados),
+// cuántos ya lo dieron COMPLETO. Varios abonos del mismo cliente cuentan una sola vez; si le falta para su pago, no cuenta.
+function cobradosHoy(rutas) {
+  const hoy = DB.hoy, ayer = addDays(hoy, -1), pagHoy = new Map()
+  DB.pagos.forEach((x) => { if (x.fecha === hoy && x.tipo !== 'liquidacion_renovacion') pagHoy.set(x.credito_id, (pagHoy.get(x.credito_id) || 0) + x.monto) })
+  const cli = new Map()
+  DB.cartera.forEach((c) => {
+    if (!rutas.has(c.ruta_id) || !(c.cuota > 0)) return
+    const dio = pagHoy.get(c.credito_id) || 0, debia = c.saldo + dio
+    if (debia <= 0.5 || c.fecha_inicio >= hoy) return
+    const pagadas = Math.floor((c.total_pagar - debia) / c.cuota + 1e-4)
+    const toca = pagosVencidos(c, hoy) > pagosVencidos(c, ayer) || pagadas < pagosVencidos(c, ayer)
+    if (!toca) return
+    const y = cli.get(c.cliente_id) || { ok: true }
+    if (dio < Math.min(c.cuota, debia) - 0.005) y.ok = false
+    cli.set(c.cliente_id, y)
+  })
+  return { n: [...cli.values()].filter((y) => y.ok).length, de: cli.size }
+}
+const cobradosTxt = (k) => `${NUM.format(k.n)} / ${NUM.format(k.de)}`
+const COBRADOS_NOTA = '«Clientes cobrados hoy» cuenta a los clientes que ya dieron su pago completo, de los que hoy les toca pagar o traen pagos atrasados. Si a un cliente le falta para completar su pago, todavía no cuenta. Es sólo informativa.'
 VIEWS.cobranza = {
   html() {
     const hoy = DB.hoy, rec = sc.recaudo(), act = sc.activos()
@@ -2029,22 +2105,22 @@ VIEWS.cobranza = {
       const hoyR = recHoy.filter((x) => x.ruta_id === r.ruta_id)
       const p = sum(rec.filter((x) => x.ruta_id === r.ruta_id && x.fecha >= addDays(hoy, -14) && x.fecha < hoy), (x) => x.monto) / 14
       const at = act.filter((c) => c.ruta_id === r.ruta_id && c.dias_atraso > 0)
-      return { ...r, cobrado: sum(hoyR, (x) => x.monto), pagos: sum(hoyR, (x) => x.pagos), prom: p, atN: new Set(at.map((c) => c.cliente_id)).size, atS: sum(at, (c) => c.saldo) }
+      return { ...r, cli: cobradosHoy(new Set([r.ruta_id])), cobrado: sum(hoyR, (x) => x.monto), pagos: sum(hoyR, (x) => x.pagos), prom: p, atN: new Set(at.map((c) => c.cliente_id)).size, atS: sum(at, (c) => c.saldo) }
     })
-    const tot = sum(rows, (r) => r.cobrado)
+    const tot = sum(rows, (r) => r.cobrado), cli = { n: sum(rows, (r) => r.cli.n), de: sum(rows, (r) => r.cli.de) }
     this.unaRuta = rows.length === 1 ? rows[0].ruta_id : null
     if (this.unaRuta) return `${head('Mi ruta de cobro', 'Toca «Cobrar» en cada cliente. Los colores dicen cómo va: verde al día, amarillo atrasado, rosa alto riesgo y rojo vencido.')}
-      <div class="statrow">${[['Cobrado hoy', peso(tot)], ['Pagos registrados hoy', NUM.format(sum(rows, (r) => r.pagos))], ['Promedio diario', peso(prom)], ['Avance vs promedio', pct(tot, prom) + '%']]
+      <div class="statrow c5">${[['Cobrado hoy', peso(tot)], ['Clientes cobrados hoy', cobradosTxt(cli)], ['Pagos registrados hoy', NUM.format(sum(rows, (r) => r.pagos))], ['Promedio diario', peso(prom)], ['Avance vs promedio', pct(tot, prom) + '%']]
         .map(([l, v]) => `<div class="card lift"><div class="lab">${l}</div><div class="val">${v}</div></div>`).join('')}</div>
-      <div class="card panel" id="miRuta"></div><div class="note">${notaCierre()}</div>`
+      <div class="card panel" id="miRuta"></div><div class="note">${COBRADOS_NOTA} ${notaCierre()}</div>`
     return `${head('Cobranza', 'Cobro en efectivo por ruta: lo cobrado hoy, el ritmo normal de cada ruta y quién trae atraso. Toca una ruta para ver sus clientes por color y en su orden de visita.', '<button class="btn ghost" type="button" id="cprom">Promesas de pago</button><button class="btn ghost" type="button" id="cdia">Reporte del día</button>' + (false ? '<button class="btn" type="button" id="cpago"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Registrar pago</button>' : ''))}
-      <div class="statrow">${[['Cobrado hoy', peso(tot)], ['Pagos registrados hoy', NUM.format(sum(rows, (r) => r.pagos))], ['Promedio diario', peso(prom)], ['Avance vs promedio', pct(tot, prom) + '%']]
+      <div class="statrow c5">${[['Cobrado hoy', peso(tot)], ['Clientes cobrados hoy', cobradosTxt(cli)], ['Pagos registrados hoy', NUM.format(sum(rows, (r) => r.pagos))], ['Promedio diario', peso(prom)], ['Avance vs promedio', pct(tot, prom) + '%']]
         .map(([l, v]) => `<div class="card lift"><div class="lab">${l}</div><div class="val">${v}</div></div>`).join('')}</div>
       <div class="card panel"><div class="ph"><h3>Por ruta</h3></div>
-        <div class="tablewrap"><table class="tbl"><thead><tr><th>Ruta</th><th>Asesor</th><th>Gerencia</th><th class="num">Cobrado hoy</th><th class="num">Pagos</th><th class="num">Promedio diario</th><th class="num">Avance</th><th class="num">Clientes con atraso</th><th class="num">Saldo en atraso</th></tr></thead><tbody>
-        ${rows.map((r) => `<tr class="click" data-ruta="${r.ruta_id}"><td class="strong">${esc(r.ruta)}</td><td>${esc(r.asesor || '')}</td><td>${esc(r.gerencia || '')}</td><td class="num strong">${peso(r.cobrado)}</td><td class="num">${r.pagos}</td><td class="num">${peso(r.prom)}</td><td class="num"><span class="st ${pct(r.cobrado, r.prom) >= 80 ? 'ok' : pct(r.cobrado, r.prom) >= 40 ? 'wait' : 'bad'}">${pct(r.cobrado, r.prom)}%</span></td><td class="num">${r.atN}</td><td class="num">${peso(r.atS)}</td></tr>`).join('')}
-        </tbody><tfoot><tr><td colspan="3">Total</td><td class="num">${peso(tot)}</td><td class="num">${sum(rows, (r) => r.pagos)}</td><td class="num">${peso(prom)}</td><td class="num">${pct(tot, prom)}%</td><td class="num">${sum(rows, (r) => r.atN)}</td><td class="num">${peso(sum(rows, (r) => r.atS))}</td></tr></tfoot></table></div>
-        <div class="note">${notaCierre()}</div></div>`
+        <div class="tablewrap"><table class="tbl"><thead><tr><th>Ruta</th><th>Asesor</th><th>Gerencia</th><th class="num">Cobrado hoy</th><th class="num">Clientes cobrados</th><th class="num">Pagos</th><th class="num">Promedio diario</th><th class="num">Avance</th><th class="num">Clientes con atraso</th><th class="num">Saldo en atraso</th></tr></thead><tbody>
+        ${rows.map((r) => `<tr class="click" data-ruta="${r.ruta_id}"><td class="strong">${esc(r.ruta)}</td><td>${esc(r.asesor || '')}</td><td>${esc(r.gerencia || '')}</td><td class="num strong">${peso(r.cobrado)}</td><td class="num">${cobradosTxt(r.cli)}</td><td class="num">${r.pagos}</td><td class="num">${peso(r.prom)}</td><td class="num"><span class="st ${pct(r.cobrado, r.prom) >= 80 ? 'ok' : pct(r.cobrado, r.prom) >= 40 ? 'wait' : 'bad'}">${pct(r.cobrado, r.prom)}%</span></td><td class="num">${r.atN}</td><td class="num">${peso(r.atS)}</td></tr>`).join('')}
+        </tbody><tfoot><tr><td colspan="3">Total</td><td class="num">${peso(tot)}</td><td class="num">${cobradosTxt(cli)}</td><td class="num">${sum(rows, (r) => r.pagos)}</td><td class="num">${peso(prom)}</td><td class="num">${pct(tot, prom)}%</td><td class="num">${sum(rows, (r) => r.atN)}</td><td class="num">${peso(sum(rows, (r) => r.atS))}</td></tr></tfoot></table></div>
+        <div class="note">${COBRADOS_NOTA} ${notaCierre()}</div></div>`
   },
   init() {
     if (this.unaRuta) listaCobro($('#miRuta'), this.unaRuta)
@@ -2183,7 +2259,7 @@ function reporteDia(fecha = DB.hoy, agr = 'ruta', sel = null) {
   }).filter((x) => x.cobN || x.nN || x.rN || x.gN || agr === 'ruta')
   const T = (k) => sum(rows, (x) => x[k])
   modal(`<div class="ph"><div><h3 style="font-size:20px">Reporte del día</h3><div class="sub">Cobranza y colocación del ${fechaCorta(fecha)}. ${agr === 'ruta' ? '<b>Toca un asesor</b> para ver cliente por cliente lo que hizo ese día y cómo empezó y terminó su caja.' : ''}</div></div><button class="x" data-close aria-label="Cerrar">×</button></div>
-    <div class="toolbar"><input class="ctl" type="date" id="rdF" value="${fecha}"><div class="field sel"><select class="ctl" id="rdA">${[['ruta', 'Por asesor'], ['gerencia', 'Por gerencia (sucursal)'], ['zona', 'Por zona']].map(([v, t]) => `<option value="${v}"${v === agr ? ' selected' : ''}>${t}</option>`).join('')}</select></div></div>
+    <div class="toolbar"><input class="ctl" type="date" id="rdF" value="${fecha}"><div class="field sel"><select class="ctl" id="rdA"${agrDia().length < 2 ? ' hidden' : ''}>${agrDia().map(([v, t]) => `<option value="${v}"${v === agr ? ' selected' : ''}>${t}</option>`).join('')}</select></div></div>
     <div class="tablewrap"><table class="tbl"><thead><tr><th>${G[2]}</th><th class="num">Cobros</th><th class="num">Cobrado</th><th class="num">Nuevos</th><th class="num">Colocado nuevos</th><th class="num">Renovaciones</th><th class="num">Colocado renov.</th><th class="num">Gestiones</th><th class="num">Promesas</th></tr></thead><tbody>
     ${rows.map((x) => `<tr class="${agr === 'ruta' ? 'click' : ''}${sel === x.k ? ' on' : ''}" data-rd="${x.k}"><td class="strong">${esc(x.nombre || '')}</td><td class="num">${x.cobN}</td><td class="num strong">${peso(x.cob)}</td><td class="num">${x.nN}</td><td class="num">${peso(x.n)}</td><td class="num">${x.rN}</td><td class="num">${peso(x.r)}</td><td class="num">${x.gN}</td><td class="num">${x.pN}</td></tr>`).join('')}
     </tbody><tfoot><tr><td>Total</td><td class="num">${T('cobN')}</td><td class="num">${peso(T('cob'))}</td><td class="num">${T('nN')}</td><td class="num">${peso(T('n'))}</td><td class="num">${T('rN')}</td><td class="num">${peso(T('r'))}</td><td class="num">${T('gN')}</td><td class="num">${T('pN')}</td></tr></tfoot></table></div>
@@ -2236,7 +2312,7 @@ function mapaCobros(fecha = DB.hoy, ruta = '') {
     mapa.fitBounds(pts, { padding: [30, 30], maxZoom: 16 })
   }).catch(() => { const el = $('#mpMapa'); if (el) el.innerHTML = '<div class="empty"><b>No se pudo cargar el mapa</b>Revisa tu conexión. Abajo está la lista con el enlace a cada ubicación.</div>' })
 }
-// Estado de cuenta de un crédito y carta de liquidación (plantilla del dueño), para imprimir o guardar en PDF
+// Estado de cuenta de un crédito y carta de liquidación (plantilla del administrador), para imprimir o guardar en PDF
 function imprimir(html) {
   let host = $('#printHost'); if (!host) { host = document.createElement('div'); host.id = 'printHost'; document.body.appendChild(host) }
   host.innerHTML = html
@@ -2383,19 +2459,29 @@ function ticketPago(c, monto, folio, obs) {
   $('#tRen')?.addEventListener('click', () => nuevaSolicitud({ renovar: c.credito_id }))
   $('#tShare')?.addEventListener('click', () => navigator.share({ title: 'Comprobante de pago', text: txt }).catch(() => {}))
 }
-// Modalidad y porcentaje por gerencia (lo decide el dueño). Sin regla propia, la gerencia usa la de la empresa.
+// Modalidad y porcentaje por gerencia (lo decide el administrador). Sin regla propia, la gerencia usa la de la empresa.
 function pintarCondiciones(el) {
   const puedeEditar = ['dueno', 'soporte', 'direccion'].includes(DB.perfil.rol)
   const filas = [{ id: null, nombre: 'Toda la empresa (regla general)' }, ...DB.gerencias.map((g) => ({ id: g.id, nombre: g.nombre }))]
   const celda = (g, f) => {
     const propia = DB.condiciones.find((c) => c.gerencia_id === g.id && c.frecuencia === f)
     const c = propia || (g.id != null ? DB.condiciones.find((x) => x.gerencia_id == null && x.frecuencia === f) : null)
-    const txt = !c ? '<span class="muted">—</span>' : c.activo ? `${+c.interes_pct} % · ${c.num_cuotas} pagos` : `<span class="muted">${+c.interes_pct} % · ${c.num_cuotas} pagos</span> <em class="chip">apagada</em>`
+    const sw = (on) => `<span class="swm${on ? ' on' : ''}" aria-hidden="true"><i></i></span><span class="swt">${on ? 'Encendida' : 'Apagada'}</span>`
+    const txt = !c ? '<span class="muted">—</span>' : c.activo ? `${sw(true)}<span class="cnd">${+c.interes_pct} % · ${c.num_cuotas} pagos</span>` : `${sw(false)}<span class="cnd muted">${+c.interes_pct} % · ${c.num_cuotas} pagos</span>`
     return `<td class="${propia || g.id == null ? '' : 'hereda'}">${puedeEditar ? `<button type="button" class="celda" data-cg="${g.id ?? ''}" data-cf="${f}">${txt}</button>` : txt}</td>`
   }
-  el.innerHTML = `<div class="card panel"><div class="ph"><div><h3>Modalidades y porcentaje por gerencia</h3><div class="sub">El asesor sólo ve las modalidades activas de su gerencia y no puede cambiar el porcentaje. En gris: usa la regla de la empresa. «Apagada»: ya está configurada pero no se ofrece; tócala para encenderla.</div></div></div>
-    <div class="tablewrap"><table class="tbl cond"><thead><tr><th>Gerencia</th>${FRECUENCIAS.map(([, t]) => `<th>${t}</th>`).join('')}</tr></thead><tbody>
-    ${filas.map((g) => `<tr><td class="strong">${esc(g.nombre)}</td>${FRECUENCIAS.map(([f]) => celda(g, f)).join('')}</tr>`).join('')}</tbody></table></div>
+  // Con qué modalidad trabaja cada gerencia: las encendidas y cuántos créditos activos lleva en cada una
+  const trabaja = (g) => {
+    if (g.id == null) return '<span class="muted">—</span>'
+    const rutas = new Set(Object.values(DB.R).filter((r) => r.gerencia_id === g.id).map((r) => r.ruta_id)), A = DB.cartera.filter((c) => c.saldo > 0 && rutas.has(c.ruta_id))
+    const on = FRECUENCIAS.filter(([f]) => { const c = DB.condiciones.find((x) => x.gerencia_id === g.id && x.frecuencia === f) || DB.condiciones.find((x) => x.gerencia_id == null && x.frecuencia === f); return c ? c.activo : f !== 'diario' })
+    const cuenta = FRECUENCIAS.map(([f, t]) => [t, A.filter((c) => c.frecuencia === f).length]).filter(([, n]) => n)
+    const prod = rutas.size ? productoDe(rutas) : null
+    return `<b>${on.map(([, t]) => t).join(', ').replace(/, ([^,]*)$/, ' y $1') || 'Ninguna encendida'}</b>${cuenta.length ? `<small>Créditos activos: ${cuenta.map(([t, n]) => `${t} ${n}`).join(' · ')}</small>` : '<small>Sin créditos activos todavía</small>'}${prod ? `<small>Comisiones: producto ${prod}</small>` : ''}`
+  }
+  el.innerHTML = `<div class="card panel"><div class="ph"><div><h3>Modalidades y porcentaje por gerencia</h3><div class="sub">El asesor sólo ve las modalidades encendidas de su gerencia y no puede cambiar el porcentaje. <b>Interruptor verde: encendida.</b> Gris: apagada (ya está configurada pero no se ofrece; tócala para encenderla). Con fondo gris: usa la regla de la empresa.</div></div></div>
+    <div class="tablewrap"><table class="tbl cond"><thead><tr><th>Gerencia</th>${FRECUENCIAS.map(([, t]) => `<th>${t}</th>`).join('')}<th>Trabaja con</th></tr></thead><tbody>
+    ${filas.map((g) => `<tr><td class="strong">${esc(g.nombre)}</td>${FRECUENCIAS.map(([f]) => celda(g, f)).join('')}<td class="trab">${trabaja(g)}</td></tr>`).join('')}</tbody></table></div>
     ${DB.condiciones.length ? '' : '<div class="note">Falta aplicar la actualización 08 de la base de datos.</div>'}</div>`
   $$('[data-cf]', el).forEach((b) => b.addEventListener('click', () => {
     const gid = b.dataset.cg === '' ? null : +b.dataset.cg, f = b.dataset.cf
@@ -2502,6 +2588,20 @@ function tabla(cols, rows, totals) {
 }
 const P = (k) => (r) => peso(r[k])
 const T = (k) => (rows) => peso(sum(rows, (r) => r[k]))
+// Tabla a partir de columnas [título, valor(renglón), 'm' dinero | 'n' número | '' texto]. Los totales salen de «todos» (aunque se muestren menos renglones).
+function tablaC(C, rows, todos = rows) {
+  return tabla(C.map(([t, f, k], i) => ({ t, num: k ? 1 : 0, b: i === 0 ? 1 : 0, f: (r) => (k === 'm' ? peso2(f(r)) : esc(f(r) ?? '')), tot: k === 'm' ? () => peso2(sum(todos, f)) : undefined })), rows, C.some(([, , k]) => k === 'm'))
+}
+// PDF (por la impresión del navegador) de un reporte en tabla. cols: [título, clave, valor(renglón)] como en csv()
+function pdfTabla(titulo, sub, cols, rows, totales = false, C = null) {
+  const val = (c, r) => (c[2] ? c[2](r) : r[c[1]]), esNum = (ci) => (C ? !!C[ci][2] : rows.length > 0 && typeof val(cols[ci], rows[0]) === 'number')
+  const esDin = (ci) => (C ? C[ci][2] === 'm' : esNum(ci) && !/créditos|folio|días/i.test(cols[ci][0]))
+  const fmt = (ci, v) => (esDin(ci) ? peso2(v) : esc(v ?? ''))
+  imprimir(`<div class="pg"><img src="logo-nexus.png" alt="Nexus Capital" class="plogo"><h1>${esc(titulo)}</h1><p class="psub">NEXUS CAPITAL MX · ${esc(sub)} · ${NUM.format(rows.length)} renglones · impreso ${new Date().toLocaleString('es-MX')} por ${esc(DB.perfil.nombre || '')}</p>
+    <table class="pt prep"><tr>${cols.map((c, i) => `<th${esNum(i) ? ' style="text-align:right"' : ''}>${esc(c[0])}</th>`).join('')}</tr>
+    ${rows.map((r) => `<tr>${cols.map((c, i) => `<td${esNum(i) ? ' style="text-align:right"' : ''}>${fmt(i, val(c, r))}</td>`).join('')}</tr>`).join('')}
+    ${totales && rows.length ? `<tr>${cols.map((c, i) => `<th${esNum(i) ? ' style="text-align:right"' : ''}>${i === 0 ? 'Total' : esDin(i) ? peso2(sum(rows, (r) => val(c, r))) : ''}</th>`).join('')}</tr>` : ''}</table></div>`)
+}
 const REPORTES = {
   general: { t: 'Resumen', d: 'Totales de todos los que tienen préstamo con la empresa en el ámbito elegido.' },
   cobranza: { t: 'Cobranza y colocación', d: 'Lo cobrado y lo colocado (nuevos, renovaciones y recompras) por asesor en las fechas que elijas; sirve para la nómina semanal.' },
@@ -2514,13 +2614,15 @@ const REPORTES = {
   comisiones: { t: 'Comisiones', d: 'La comisión de cobranza depende de la normalidad (tramos), con garantía semanal si queda abajo; más clientes nuevos y renovaciones. Distinta para diario y semanal, asesores y gerentes.' },
   seguros: { t: 'Gastos administrativos', d: 'Gastos administrativos cobrados por ruta.' },
   estructura: { t: 'Estructura y responsables', d: 'Qué zonas tiene cada región, qué gerencias cada zona y qué rutas cada gerencia, con el nombre de quien responde por cada nivel.' },
-  medida: { t: 'Reporte general', d: 'Un renglón por crédito, con las columnas del Excel del dueño. Elige las columnas que quieras ver y descárgalo en Excel.' },
+  medida: { t: 'Reporte general', d: 'Un renglón por crédito, con las columnas del Excel del administrador. Elige las columnas que quieras ver y descárgalo en Excel.' },
+  utilidad: { t: 'Utilidad', d: 'Intereses y gastos administrativos cobrados menos los gastos, en las fechas que elijas y por región, zona, gerencia o ruta. Sólo lo ve quien tú autorices.' },
+  contabilidad: { t: 'Contabilidad', d: 'Reportes para el contador: colocación de créditos, ingresos por cobranza, egresos, control de cartera y correcciones. Sólo consulta y descarga.' },
 }
 const RCOLS = {
   clientes: 'Clientes', creditos: 'Créditos activos', base: 'Base prestada', saldo: 'Saldo (deuda)', al_dia: 'Cartera al día', atraso: 'Con atraso', normalidad: 'Normalidad %',
   cobrado: 'Cobrado', nuevos: 'Clientes nuevos', colocado: 'Colocado (base)', renovado: 'Renovaciones (entregado)', seguros: 'Gastos administrativos',
 }
-// Planilla «A la medida» (Excel del dueño, 30 nov): un renglón por crédito
+// Planilla «A la medida» (Excel del administrador, 30 nov): un renglón por crédito
 const PCOLS = [['ruta', 'Ruta'], ['cliente', 'Cliente'], ['desembolso', 'Fecha de desembolso'], ['vencimiento', 'Fecha de vencimiento'], ['ultimo', 'Fecha último pago'],
   ['ncred', 'Cantidad de créditos'], ['base', 'Base'], ['valor', 'Valor del crédito'], ['atraso', 'Atraso (pagos)'], ['saldo', 'Saldo'], ['cuota', 'Valor cuota'],
   ['vencido', 'Vencido (días)'], ['esperado', 'Pago esperado'], ['acumulado', 'Pago acumulado'], ['corriente', 'Pago para estar al corriente'], ['dia', 'Día de pago'],
@@ -2547,12 +2649,20 @@ function filaPlanilla(c, hoy) {
 // Reportes que el asesor no ve (confidencialidad)
 const OCULTO_ASESOR = ['seguros']
 const esAsesor = () => DB.perfil.rol === 'asesor'
+const REP_OCULTO = { asesor: ['seguros', 'zona', 'gerente'], gerente: ['zona', 'gerente'], zonal: ['zona'] }
+const REP_PERMISO = { utilidad: 'ver_utilidad', contabilidad: 'ver_contabilidad' }
+// El contador sólo ve sus reportes; utilidad y contabilidad, sólo quien tenga ese permiso
+const repOculto = (k) => (REP_OCULTO[DB.perfil.rol] || []).includes(k) || (REP_PERMISO[k] ? !puede(REP_PERMISO[k]) : DB.perfil.rol === 'contador')
+// Agrupaciones del reporte del día que le sirven a cada cargo
+const agrDia = () => [['ruta', 'Por asesor'], ['gerencia', 'Por gerencia (sucursal)'], ['zona', 'Por zona']].filter(([k]) => !({ asesor: ['gerencia', 'zona'], gerente: ['gerencia', 'zona'], zonal: ['zona'] }[DB.perfil.rol] || []).includes(k))
 VIEWS.reportes = {
   pcols: PCOLS.map(([k]) => k), pliq: false,
+  csub: 'colocacion', cmod: '', uagr: 'gerencia',
   tab: 'general', q: '', desde: null, hasta: null, agrupar: 'ruta', cols: ['clientes', 'base', 'saldo', 'normalidad', 'cobrado', 'nuevos', 'renovado', 'seguros'],
   html() {
-    return `${head('Reportes', 'Cada reporte se puede ver para toda la empresa o por región, zona, gerencia o ruta, y descargar en Excel.', '<button class="btn ghost" type="button" id="rmapa">Mapa de cobros</button><button class="btn ghost" type="button" id="rdia">Reporte del día por asesor</button><button class="btn ghost" type="button" id="rprom">Promesas de pago</button>')}
-      <div class="tabs" id="rtabs">${Object.entries(REPORTES).filter(([k]) => !(esAsesor() && OCULTO_ASESOR.includes(k))).map(([k, r]) => `<button type="button" data-t="${k}" class="${this.tab === k ? 'on' : ''}">${r.t}</button>`).join('')}</div>
+    if (repOculto(this.tab)) this.tab = Object.keys(REPORTES).find((k) => !repOculto(k)) || 'general'
+    return `${head('Reportes', 'Cada reporte se puede ver para toda la empresa o por región, zona, gerencia o ruta, y descargar en Excel.', DB.perfil.rol === 'contador' ? '' : '<button class="btn ghost" type="button" id="rmapa">Mapa de cobros</button><button class="btn ghost" type="button" id="rdia">Reporte del día por asesor</button><button class="btn ghost" type="button" id="rprom">Promesas de pago</button>')}
+      <div class="tabs" id="rtabs">${Object.entries(REPORTES).filter(([k]) => !repOculto(k)).map(([k, r]) => `<button type="button" data-t="${k}" class="${this.tab === k ? 'on' : ''}">${r.t}</button>`).join('')}</div>
       <div id="rbody"></div>`
   },
   init() {
@@ -2564,10 +2674,18 @@ VIEWS.reportes = {
   },
   paint() {
     if (!this.desde) { this.hasta = DB.hoy; this.desde = lunes(DB.hoy) }
+    this.desde = acota(this.desde); this.hasta = acota(this.hasta)
+    // Gastos administrativos: sólo el día (asesor y gerente) o un día a la vez (zonal)
+    const ga = this.tab === 'seguros' ? gaModo() : 'rango'
+    if (ga === 'hoy') this.desde = this.hasta = DB.hoy
+    else if (ga === 'dia') this.desde = this.hasta
     const car = sc.cartera(), act = car.filter((c) => c.saldo > 0), R = REPORTES[this.tab]
-    const fechas = `<label class="field"><label>Desde</label><input class="ctl" type="date" id="rd" value="${this.desde}" max="${DB.hoy}"></label><label class="field"><label>Hasta</label><input class="ctl" type="date" id="rh" value="${this.hasta}" max="${DB.hoy}"></label>`
+    const fmin = fechaMin() ? ` min="${fechaMin()}"` : ''
+    const fechas = ga === 'hoy' ? '<span class="chip">Sólo lo de hoy</span>' : ga === 'dia' ? `<label class="field"><label>Día</label><input class="ctl" type="date" id="rh" value="${this.hasta}" max="${DB.hoy}"${fmin}></label>`
+      : `<label class="field"><label>Desde</label><input class="ctl" type="date" id="rd" value="${this.desde}" max="${DB.hoy}"${fmin}></label><label class="field"><label>Hasta</label><input class="ctl" type="date" id="rh" value="${this.hasta}" max="${DB.hoy}"${fmin}></label>`
     const enRango = (f) => f >= this.desde && f <= this.hasta
-    let body = '', exp = null
+    let body = '', exp = null, pdf = null
+    const PDF_BTN = puede('descargar_excel') ? '<button class="btn ghost" id="bpdf" type="button">PDF</button>' : ''
     const hdr = (extra = '') => `<div class="ph"><div><h3>${R.t}</h3><div class="sub">${R.d} · ${esc(scopeLabel())}</div></div><div class="toolbar">${extra}${puede('descargar_excel') ? '<button class="btn ghost" id="bxls" type="button"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 11l4 4 4-4M4 21h16"/></svg>Excel</button>' : ''}</div></div>`
     const cEst = [
       { t: 'Al día', k: 'al_dia', num: 1, f: P('al_dia'), tot: T('al_dia') }, { t: 'Atrasado', k: 'atrasado', num: 1, f: P('atrasado'), tot: T('atrasado') },
@@ -2575,7 +2693,7 @@ VIEWS.reportes = {
       { t: '% con atraso', num: 1, f: (r) => pct(r.atraso, r.saldo) + '%', tot: (rows) => pct(sum(rows, (r) => r.atraso), sum(rows, (r) => r.saldo)) + '%' },
     ]
     const porAsesor = (L, extra = () => ({})) => { const m = new Map(); sc.rutas().forEach((r) => m.set(r.ruta_id, { ruta_id: r.ruta_id, oficina_id: r.oficina_id, ruta: r.ruta, asesor: r.asesor || '', oficina: r.gerencia, gerente: r.gerente, ...extra() })); return m }
-    const rapido = `<div class="seg" id="rper">${[['sem', 'Esta semana'], ['semp', 'Semana pasada'], ['mes', 'Este mes'], ...(esAsesor() ? [] : [['anio', 'Este año']])].map(([k, t]) => `<button type="button" data-per="${k}">${t}</button>`).join('')}</div>`
+    const rapido = `<div class="seg" id="rper">${[['sem', 'Esta semana'], ['semp', 'Semana pasada'], ['mes', 'Este mes'], ...(fechaMin() ? [] : [['anio', 'Este año']])].filter(([k]) => !(esAsesor() && k === 'semp' && addDays(lunes(DB.hoy), -1) < fechaMin())).map(([k, t]) => `<button type="button" data-per="${k}">${t}</button>`).join('')}</div>`
     if (this.tab === 'cobranza') {
       const rid = new Map(DB.cartera.map((c) => [c.credito_id, c])), rutas = new Set(sc.rutas().map((r) => r.ruta_id))
       const P0 = DB.pagos.filter((x) => x.tipo !== 'liquidacion_renovacion' && enRango(x.fecha) && rutas.has(rid.get(x.credito_id)?.ruta_id)).map((x) => ({ ...x, c: rid.get(x.credito_id) }))
@@ -2650,8 +2768,8 @@ VIEWS.reportes = {
         body = `<div class="card panel">${hdr(fechas)}${tabla(cols, rows, true)}<div class="note">«Entregado» en renovaciones = nuevo crédito menos lo que debía el cliente.</div></div>`
         exp = () => csv('nuevos_y_renovaciones', [['Asesor', 'asesor'], ['Ruta', 'ruta'], ['Nuevos', 'nuevos'], ['Base nuevos', 'base_nuevos'], ['Renovaciones', 'renov'], ['Renovaciones base', 'base_ren'], ['Renovaciones entregado', 'entregado_ren'], ['Recompras', 'recompras'], ['Base recompras', 'base_rec']], rows)
       } else {
-        // Producto de cada asesor: la modalidad de la mayoría de sus créditos activos
-        const prod = (rutas) => { const A = act.filter((c) => rutas.has(c.ruta_id)); return A.filter((c) => c.frecuencia === 'diario').length > A.length / 2 ? 'diario' : 'semanal' }
+        // Producto de cada asesor: la modalidad de la mayoría de sus créditos activos; sin créditos, la que tiene encendida su gerencia
+        const prod = productoDe
         const sem = Math.max(1, Math.round((dias(this.desde, this.hasta) + 1) / 7))
         const fila = (y, rutas, cargo) => { const pr = prod(rutas), e = esquema(cargo + '_' + pr), nor = normalidadAl(this.hasta, rutas), k = calcComision(e, y.cobrado, nor, y.nuevos, y.entregado_ren, sem)
           return { ...y, prod: pr, norm: nor, esq: e, k, pct: k?.pct, c_cob: k?.cCob, gar: k?.garantia, c_nue: k?.cNue, c_ren: k?.cRen, total: k?.total } }
@@ -2683,9 +2801,105 @@ VIEWS.reportes = {
       const semanas = [...sem.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([k, v]) => ({ semana: 'Semana del ' + fechaCorta(k), monto: v }))
       body = `<div class="card panel">${hdr(fechas)}<div class="grid-rep">${[['Total cobrado', peso(sum(rows, (r) => r.monto))], ['Créditos con gastos adm.', NUM.format(sum(rows, (r) => r.n))], ['Por crédito', peso(PARAM('seguro_monto', 150))]].map(([l, v]) => `<div class="mini inset"><div class="lab">${l}</div><div class="val">${v}</div></div>`).join('')}</div>
         ${tabla([{ t: 'Asesor', k: 'asesor', b: 1 }, { t: 'Ruta', k: 'ruta' }, { t: 'Créditos', k: 'n', num: 1, tot: (r) => sum(r, (x) => x.n) }, { t: 'Gastos adm. cobrados', num: 1, b: 1, f: P('monto'), tot: T('monto') }], rows, true)}
-        <h3 class="sec-title">Por semana</h3>${tabla([{ t: 'Semana', k: 'semana', b: 1 }, { t: 'Cobrado', num: 1, f: P('monto'), tot: T('monto') }], semanas, true)}
-        <div class="note">Los gastos administrativos entran a la caja del asesor; la deuda del cliente no cambia.</div></div>`
+        ${ga === 'rango' ? `<h3 class="sec-title">Por semana</h3>${tabla([{ t: 'Semana', k: 'semana', b: 1 }, { t: 'Cobrado', num: 1, f: P('monto'), tot: T('monto') }], semanas, true)}` : ''}
+        <div class="note">Los gastos administrativos entran a la caja del asesor; la deuda del cliente no cambia.${ga === 'hoy' ? ' Tu cargo ve sólo los del día.' : ga === 'dia' ? ' Tu cargo los consulta un día a la vez.' : ''}</div></div>`
       exp = () => csv('gastos_administrativos', [['Asesor', 'asesor'], ['Ruta', 'ruta'], ['Créditos', 'n'], ['Gastos administrativos', 'monto']], rows)
+    } else if (this.tab === 'utilidad') {
+      // Utilidad = intereses + gastos administrativos cobrados − gastos. «Al prestar» cuenta todo el interés el día que se entrega el crédito; «cobrada», el que ya entró.
+      const cajas = cajasAmbito(), rutasS = new Set(sc.rutas().map((r) => r.ruta_id)), byId = new Map(DB.cartera.map((c) => [c.credito_id, c]))
+      const N = { ruta: ['ruta_id', 'ruta', 'Ruta'], gerencia: ['gerencia_id', 'gerencia', 'Gerencia'], zona: ['zona_id', 'zona', 'Zona'], region: ['region_id', 'region', 'Región'] }[this.uagr] || ['gerencia_id', 'gerencia', 'Gerencia']
+      const G = new Map(), fila = (k, nombre) => { let y = G.get(k); if (!y) { y = { k, nombre, n: 0, coloc: 0, pactado: 0, cobrado: 0, interes: 0, ga: 0, gastos: 0 }; G.set(k, y) } return y }
+      sc.rutas().forEach((r) => fila(r[N[0]], this.uagr === 'ruta' ? `${r.ruta} · ${r.asesor || ''}` : r[N[1]]))
+      car.filter((c) => esColoc(c) && enRango(c.fecha_inicio)).forEach((c) => { const y = fila(c[N[0]], c[N[1]]); y.n++; y.coloc += c.monto; y.pactado += c.total_pagar - c.monto })
+      DB.pagos.forEach((x) => { if (x.tipo === 'liquidacion_renovacion' || !enRango(x.fecha)) return; const c = byId.get(x.credito_id); if (!c || !rutasS.has(c.ruta_id)) return
+        const y = fila(c[N[0]], c[N[1]]); y.cobrado += x.monto; y.interes += c.total_pagar > 0 ? x.monto * (c.total_pagar - c.monto) / c.total_pagar : 0 })
+      // A qué renglón va el dinero de una caja: la del asesor a su ruta; la del gerente a su gerencia; Nexus Capital y Tesorería, aparte
+      const deCaja = (k) => { const [t, id] = String(k).split(':')
+        if (t === 'ruta') { const r = DB.R[id]; return r ? fila(r[N[0]], r[N[1]]) : null }
+        if (t === 'gerencia' || t === 'oficina') { const r = Object.values(DB.R).find((x) => String(t === 'gerencia' ? x.gerencia_id : x.oficina_id) === id); if (!r) return null
+          return this.uagr === 'ruta' ? fila('g:' + r.gerencia_id, `Caja del gerente · ${r.gerencia}`) : fila(r[N[0]], r[N[1]]) }
+        return fila('_emp', 'Nexus Capital MX y Tesorería') }
+      let retiros = 0
+      DB.movimientos.forEach((m) => { if (!enRango(m.fecha)) return
+        if (esGA(m)) { if (cajas.has(m.caja_destino)) { const y = deCaja(m.caja_destino); if (y) y.ga += m.monto } return }
+        if (m.caja_destino !== 'externo' || !cajas.has(m.caja_origen)) return
+        if (m.tipo === 'egreso') { const y = deCaja(m.caja_origen); if (y) y.gastos += m.monto } else if (m.tipo === 'retiro') retiros += m.monto })
+      const rows = [...G.values()].map((y) => ({ ...y, uPrestar: y.pactado + y.ga - y.gastos, uCobrada: y.interes + y.ga - y.gastos })).filter((y) => y.n || y.cobrado || y.ga || y.gastos || !String(y.k).startsWith('_'))
+        .sort((a, b) => (String(a.k).startsWith('_') ? 1 : 0) - (String(b.k).startsWith('_') ? 1 : 0) || b.uCobrada - a.uCobrada)
+      const tt = (k) => sum(rows, (r) => r[k])
+      const cols = [{ t: N[2], k: 'nombre', b: 1 }, { t: 'Créditos entregados', k: 'n', num: 1, tot: (rr) => sum(rr, (x) => x.n) }, { t: 'Capital prestado', num: 1, f: P('coloc'), tot: T('coloc') }, { t: 'Interés de préstamos nuevos', num: 1, f: P('pactado'), tot: T('pactado') },
+        { t: 'Cobrado', num: 1, f: P('cobrado'), tot: T('cobrado') }, { t: 'Interés cobrado', num: 1, f: P('interes'), tot: T('interes') }, { t: 'Gastos adm. cobrados', num: 1, f: P('ga'), tot: T('ga') }, { t: 'Gastos', num: 1, f: P('gastos'), tot: T('gastos') },
+        { t: 'Utilidad al prestar', num: 1, b: 1, f: P('uPrestar'), tot: T('uPrestar') }, { t: 'Utilidad cobrada', num: 1, b: 1, f: P('uCobrada'), tot: T('uCobrada') }]
+      const tiles = [['Interés de préstamos nuevos', peso(tt('pactado'))], ['Interés cobrado', peso(tt('interes'))], ['Gastos adm. cobrados', peso(tt('ga'))], ['Gastos', peso(tt('gastos'))], ['Utilidad al prestar', peso(tt('uPrestar'))], ['Utilidad cobrada', peso(tt('uCobrada'))]]
+      const xcols = [[N[2], 'nombre'], ['Créditos entregados', 'n'], ['Capital prestado', 'coloc'], ['Interés de préstamos nuevos', 'pactado'], ['Cobrado', 'cobrado'], ['Interés cobrado', 'x', (r) => Math.round(r.interes * 100) / 100], ['Gastos adm. cobrados', 'ga'], ['Gastos', 'gastos'], ['Utilidad al prestar', 'x', (r) => Math.round(r.uPrestar * 100) / 100], ['Utilidad cobrada', 'x', (r) => Math.round(r.uCobrada * 100) / 100]]
+      const sel = `<div class="field sel"><label>Ver por</label><select class="ctl" id="uagr">${[['region', 'Región'], ['zona', 'Zona'], ['gerencia', 'Gerencia'], ['ruta', 'Ruta']].map(([v, t]) => `<option value="${v}"${v === this.uagr ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`
+      body = `<div class="card panel">${hdr(sel + rapido + fechas + PDF_BTN)}<div class="grid-rep">${tiles.map(([l, v]) => `<div class="mini inset"><div class="lab">${l}</div><div class="val">${v}</div></div>`).join('')}</div>${tabla(cols, rows, true)}
+        <div class="note">Del ${fechaCorta(this.desde)} al ${fechaCorta(this.hasta)}. <b>Utilidad al prestar</b> = interés de los créditos entregados en esas fechas + gastos administrativos cobrados − gastos. <b>Utilidad cobrada</b> = interés que ya entró con los pagos + gastos administrativos cobrados − gastos. Los gastos que salen de la caja de un gerente se cargan a su gerencia; los de Nexus Capital MX y Tesorería van en su propio renglón (sólo viendo toda la empresa).${retiros ? ` En estas fechas se retiraron ${peso(retiros)} de utilidades; los retiros no son gasto.` : ''} Este reporte sólo lo ve quien tú autorices en Administración → Permisos.</div></div>`
+      exp = () => csv('utilidad', xcols, rows)
+      pdf = () => pdfTabla('Utilidad', `Del ${fechaLarga(this.desde)} al ${fechaLarga(this.hasta)} · ${scopeLabel()}`, xcols, rows, true)
+    } else if (this.tab === 'contabilidad') {
+      const cajas = cajasAmbito(), rutasS = new Set(sc.rutas().map((r) => r.ruta_id)), byId = new Map(DB.cartera.map((c) => [c.credito_id, c])), mod = this.cmod
+      const okMod = (c) => !mod || c.frecuencia === mod, MODN = Object.fromEntries(FRECUENCIAS)
+      const r2 = (x) => Math.round(x * 100) / 100, capDe = (c) => (c.total_pagar > 0 ? c.monto / c.total_pagar : 1)
+      // Cada columna: [título, valor, 'm' dinero | 'n' número | '' texto]
+      const SUBS = { colocacion: 'Colocación de créditos', ingresos: 'Ingresos por cobranza', egresos: 'Egresos', cartera: 'Control de cartera', correcciones: 'Correcciones y cancelaciones' }
+      if (!SUBS[this.csub]) this.csub = 'colocacion'
+      const sub = this.csub
+      let C = [], rows = [], extra = '', nota = '', tiles = []
+      const lugar = [['Sucursal (gerencia)', (c) => c.gerencia || ''], ['Zona', (c) => c.zona || ''], ['Asesor', (c) => c.asesor || '']]
+      if (sub === 'colocacion') {
+        rows = car.filter((c) => esColoc(c) && enRango(c.fecha_inicio) && okMod(c)).sort((a, b) => a.fecha_inicio.localeCompare(b.fecha_inicio) || a.credito_id - b.credito_id)
+        C = [['Fecha de desembolso', (c) => c.fecha_inicio], ['Folio del crédito', (c) => c.credito_id, 'n'], ['Cliente', (c) => c.cliente], ['Tipo', (c) => TIPO[c.tipo] || 'Nuevo'], ['Modalidad', (c) => MODN[c.frecuencia] || c.frecuencia],
+          ['Capital prestado', (c) => c.monto, 'm'], ['Intereses pactados', (c) => c.total_pagar - c.monto, 'm'], ['Gastos administrativos', (c) => c.seguro, 'm'], ['Total a pagar', (c) => c.total_pagar, 'm'], ['Entregado al cliente', (c) => c.entregado, 'm'], ...lugar]
+        tiles = [['Créditos', NUM.format(rows.length)], ['Nuevos', NUM.format(rows.filter((c) => c.tipo === 'nuevo').length)], ['Renovaciones', NUM.format(rows.filter((c) => c.tipo === 'renovacion').length)], ['Capital prestado', peso2(sum(rows, (c) => c.monto))], ['Intereses pactados', peso2(sum(rows, (c) => c.total_pagar - c.monto))], ['Gastos administrativos', peso2(sum(rows, (c) => c.seguro))]]
+        nota = 'Créditos entregados en estas fechas. «Gastos administrativos» es el cargo que se cobra al entregar (antes «seguro»). En renovaciones, «entregado al cliente» ya descuenta lo que debía del crédito anterior. No incluye la cartera que se trajo del sistema anterior.'
+      } else if (sub === 'ingresos') {
+        rows = DB.pagos.filter((x) => enRango(x.fecha) && byId.has(x.credito_id) && rutasS.has(byId.get(x.credito_id).ruta_id) && okMod(byId.get(x.credito_id))).map((x) => { const c = byId.get(x.credito_id), cap = r2(x.monto * capDe(c)); return { ...x, c, cap, int: r2(x.monto - cap) } })
+          .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id - b.id)
+        C = [['Fecha de pago', (x) => x.fecha], ['Folio del crédito', (x) => x.credito_id, 'n'], ['Cliente', (x) => x.c.cliente], ['Modalidad', (x) => MODN[x.c.frecuencia] || x.c.frecuencia], ['Pago recibido', (x) => x.monto, 'm'], ['Recuperación de capital', (x) => x.cap, 'm'], ['Intereses cobrados', (x) => x.int, 'm'], ['Recargos', () => 0, 'm'],
+          ['Forma de pago', (x) => (x.tipo === 'liquidacion_renovacion' ? 'Liquidación al renovar (sin efectivo)' : 'Efectivo')], ...lugar.map(([t, f]) => [t, (x) => f(x.c)])]
+        const O = DB.movimientos.filter((m) => enRango(m.fecha) && m.caja_origen === 'externo' && cajas.has(m.caja_destino) && ['ingreso', 'fondeo'].includes(m.tipo))
+        const ga = sum(O.filter(esGA), (m) => m.monto), otros = sum(O.filter((m) => !esGA(m) && m.tipo === 'ingreso'), (m) => m.monto), cap = sum(O.filter((m) => m.tipo === 'fondeo'), (m) => m.monto)
+        tiles = [['Pagos', NUM.format(rows.length)], ['Recibido de clientes', peso2(sum(rows, (x) => x.monto))], ['Recuperación de capital', peso2(sum(rows, (x) => x.cap))], ['Intereses cobrados', peso2(sum(rows, (x) => x.int))], ['Gastos adm. cobrados', peso2(ga)], ['Otros ingresos', peso2(otros)]]
+        const OC = [['Fecha', (m) => m.fecha], ['Tipo', (m) => (esGA(m) ? 'Gastos administrativos' : m.tipo === 'fondeo' ? 'Aportación de capital (no es ingreso)' : 'Otro ingreso')], ['Concepto', (m) => [m.categoria, m.concepto].filter(Boolean).join(' · ')], ['Entra a', (m) => cajaNombre(m.caja_destino)], ['Monto', (m) => m.monto, 'm']]
+        this._cx2 = [OC, O, 'otros_ingresos']
+        extra = `<h3 class="sec-title" style="margin-top:12px">Otros ingresos y aportaciones (${O.length})</h3>${tablaC(OC, O.slice(0, 300))}${puede('descargar_excel') && O.length ? '<div class="toolbar"><button class="btn ghost sm" type="button" id="cx2">Excel: otros ingresos</button></div>' : ''}${cap ? `<div class="note">Aportaciones de capital en estas fechas: ${peso2(cap)}. Se listan para cuadrar la caja, pero no son ingreso.</div>` : ''}`
+        nota = 'Cada pago se reparte entre capital e interés en la misma proporción del crédito (capital prestado ÷ total a pagar). El sistema no cobra recargos, por eso esa columna va en cero. Todos los pagos se reciben en efectivo; «liquidación al renovar» es lo que debía el cliente y se descontó de su nuevo crédito.'
+      } else if (sub === 'egresos') {
+        const clase = (m) => (m.tipo === 'retiro' ? 'Retiros de socios' : m.tipo !== 'egreso' ? 'Otros egresos' : /sueldo|n[oó]mina|comisi|aguinaldo/i.test(`${m.categoria} ${m.concepto}`) ? 'Sueldos y comisiones' : 'Gastos operativos y administrativos')
+        rows = DB.movimientos.filter((m) => enRango(m.fecha) && m.caja_destino === 'externo' && cajas.has(m.caja_origen)).map((m) => ({ ...m, clase: clase(m) })).sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id - b.id)
+        C = [['Fecha', (m) => m.fecha], ['Clasificación', (m) => m.clase], ['Concepto', (m) => m.categoria || ''], ['Detalle', (m) => m.concepto || ''], ['Sale de', (m) => cajaNombre(m.caja_origen)], ['Monto', (m) => m.monto, 'm']]
+        const porClase = ['Sueldos y comisiones', 'Gastos operativos y administrativos', 'Retiros de socios', 'Otros egresos'].map((k) => [k, peso2(sum(rows.filter((m) => m.clase === k), (m) => m.monto))])
+        tiles = [...porClase, ['Total de egresos', peso2(sum(rows, (m) => m.monto))]]
+        const porCon = new Map(); rows.forEach((m) => { const k = m.clase + '|' + (m.categoria || 'Sin concepto'); porCon.set(k, (porCon.get(k) || 0) + m.monto) })
+        const RC = [...porCon.entries()].map(([k, v]) => ({ clase: k.split('|')[0], con: k.split('|')[1], monto: v })).sort((a, b) => a.clase.localeCompare(b.clase) || b.monto - a.monto)
+        extra = `<h3 class="sec-title" style="margin-top:12px">Por concepto</h3>${tablaC([['Clasificación', (r) => r.clase], ['Concepto', (r) => r.con], ['Monto', (r) => r.monto, 'm']], RC)}`
+        nota = 'Todo el dinero que sale de las cajas del ámbito elegido: gastos y retiros. La nómina y las comisiones se clasifican como «sueldos y comisiones» por el tipo de gasto con que se registraron. La modalidad no aplica a los egresos.'
+      } else if (sub === 'cartera') {
+        rows = act.filter(okMod).map((c) => { const cap = r2(c.saldo * capDe(c)); return { ...c, cap, int: r2(c.saldo - cap) } }).sort((a, b) => String(a.gerencia).localeCompare(String(b.gerencia)) || a.credito_id - b.credito_id)
+        C = [['Folio del crédito', (c) => c.credito_id, 'n'], ['Cliente', (c) => c.cliente], ['Modalidad', (c) => MODN[c.frecuencia] || c.frecuencia], ['Fecha de desembolso', (c) => c.fecha_inicio], ['Capital prestado', (c) => c.monto, 'm'], ['Saldo por cobrar', (c) => c.saldo, 'm'],
+          ['Capital pendiente de recuperar', (c) => c.cap, 'm'], ['Intereses pendientes de cobrar', (c) => c.int, 'm'], ['Días de atraso', (c) => c.dias_atraso, 'n'], ...lugar]
+        tiles = [['Créditos vigentes', NUM.format(rows.length)], ['Saldo por cobrar', peso2(sum(rows, (c) => c.saldo))], ['Capital pendiente', peso2(sum(rows, (c) => c.cap))], ['Intereses pendientes', peso2(sum(rows, (c) => c.int))]]
+        const S = new Map(); rows.forEach((c) => { const y = S.get(c.gerencia_id) || { suc: c.gerencia || '', zona: c.zona || '', n: 0, saldo: 0, cap: 0, int: 0 }; y.n++; y.saldo += c.saldo; y.cap += c.cap; y.int += c.int; S.set(c.gerencia_id, y) })
+        extra = `<h3 class="sec-title" style="margin-top:12px">Por sucursal</h3>${tablaC([['Sucursal (gerencia)', (r) => r.suc], ['Zona', (r) => r.zona], ['Créditos', (r) => r.n, 'n'], ['Saldo por cobrar', (r) => r.saldo, 'm'], ['Capital pendiente', (r) => r.cap, 'm'], ['Intereses pendientes', (r) => r.int, 'm']], [...S.values()])}`
+        nota = 'Cartera vigente al día de hoy (no depende de las fechas). El saldo de cada crédito se reparte entre capital e interés en la misma proporción del crédito.'
+      } else {
+        const U = (r) => nombreDe(r.usuario) || ''
+        rows = (DB.reversos || []).filter((r) => enRango(fechaLocal(r.cuando)))
+        C = [['Fecha', (r) => horaLocal(r.cuando)], ['Qué se corrigió', (r) => ({ pago: 'Pago cancelado', desembolso: 'Desembolso revertido' }[r.tipo] || r.tipo)], ['Motivo', (r) => r.motivo], ['Folio del crédito', (r) => r.datos?.credito_id ?? r.datos?.id ?? '', 'n'], ['Monto', (r) => +(r.datos?.monto || 0), 'm'], ['Fecha original', (r) => r.datos?.fecha || r.datos?.fecha_inicio || ''], ['Quién lo hizo', U]]
+        tiles = [['Correcciones', NUM.format(rows.length)], ['Monto corregido', peso2(sum(rows, (r) => +(r.datos?.monto || 0)))]]
+        nota = 'Nada se borra sin dejar huella: cada pago cancelado y cada desembolso revertido se guarda aquí con su motivo, quién lo hizo y cuándo. Además, todo movimiento queda en la bitácora del sistema.'
+      }
+      const usaFechas = sub !== 'cartera'
+      const selMod = sub === 'egresos' || sub === 'correcciones' ? '' : `<div class="field sel"><label>Modalidad</label><select class="ctl" id="cmod"><option value="">Todas</option>${FRECUENCIAS.map(([v, t]) => `<option value="${v}"${v === mod ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`
+      body = `<div class="card panel">${hdr(selMod + (usaFechas ? rapido + fechas : '') + PDF_BTN)}
+        <div class="seg" id="csub" style="margin-bottom:10px;flex-wrap:wrap">${Object.entries(SUBS).map(([k, t]) => `<button type="button" data-cs="${k}" class="${k === sub ? 'on' : ''}">${t}</button>`).join('')}</div>
+        <div class="grid-rep">${tiles.map(([l, v]) => `<div class="mini inset"><div class="lab">${l}</div><div class="val">${v}</div></div>`).join('')}</div>
+        ${tablaC(C, rows.slice(0, 300), rows)}${rows.length > 300 ? `<div class="note">Se muestran 300 de ${NUM.format(rows.length)} renglones; los totales y la descarga en Excel o PDF incluyen todos.</div>` : ''}${extra}
+        <div class="note">${usaFechas ? `Del ${fechaCorta(this.desde)} al ${fechaCorta(this.hasta)}. ` : ''}${nota} Filtra por región, zona, sucursal o ruta con el selector de arriba a la derecha.</div></div>`
+      const xc = C.map(([t, f, k]) => [t, 'x', (r) => (k === 'm' ? r2(f(r)) : f(r))])
+      exp = () => csv('contabilidad_' + sub, xc, rows)
+      pdf = () => pdfTabla(SUBS[sub], `${usaFechas ? `Del ${fechaLarga(this.desde)} al ${fechaLarga(this.hasta)}` : 'Al ' + fechaLarga(DB.hoy)} · ${scopeLabel()}${mod && selMod ? ' · modalidad ' + MODN[mod] : ''}`, xc, rows, true, C)
     } else if (this.tab === 'estructura') {
       const porRuta = new Map(); act.forEach((c) => { const y = porRuta.get(c.ruta_id) || { cl: new Set(), saldo: 0 }; y.cl.add(c.cliente_id); y.saldo += c.saldo; porRuta.set(c.ruta_id, y) })
       const rows = sc.rutas().map((r) => ({ ...r, clientes: porRuta.get(r.ruta_id)?.cl.size || 0, saldo: porRuta.get(r.ruta_id)?.saldo || 0 }))
@@ -2726,6 +2940,11 @@ VIEWS.reportes = {
     }
     $('#rbody').innerHTML = body
     $('#bxls')?.addEventListener('click', exp)
+    $('#bpdf')?.addEventListener('click', () => pdf?.())
+    $$('#csub button').forEach((b) => b.addEventListener('click', () => { this.csub = b.dataset.cs; this.paint() }))
+    $('#cmod')?.addEventListener('change', (e) => { this.cmod = e.target.value; this.paint() })
+    $('#uagr')?.addEventListener('change', (e) => { this.uagr = e.target.value; this.paint() })
+    $('#cx2')?.addEventListener('click', () => { const [OC, O, nom] = this._cx2; csv(nom, OC.map(([t, f, k]) => [t, 'x', (r) => (k === 'm' ? Math.round(f(r) * 100) / 100 : f(r))]), O) })
     $('#rcdet')?.addEventListener('click', () => { this.cdet = !this.cdet; this.paint() })
     $('#rcx1')?.addEventListener('click', () => this._cx[0]()); $('#rcx2')?.addEventListener('click', () => this._cx[1]())
     $$('[data-per]').forEach((b) => b.addEventListener('click', () => { const h = DB.hoy, k = b.dataset.per
@@ -2733,7 +2952,7 @@ VIEWS.reportes = {
       else if (k === 'mes') { this.desde = h.slice(0, 8) + '01'; this.hasta = h } else { this.desde = h.slice(0, 4) + '-01-01'; this.hasta = h }
       this.paint() }))
     $('#rd')?.addEventListener('change', (e) => { if (e.target.value) { this.desde = e.target.value; this.paint() } })
-    $('#rh')?.addEventListener('change', (e) => { if (e.target.value) { this.hasta = e.target.value; this.paint() } })
+    $('#rh')?.addEventListener('change', (e) => { if (e.target.value) { this.hasta = e.target.value; if (this.desde > this.hasta || !$('#rd')) this.desde = this.hasta; this.paint() } })
     $('#rag')?.addEventListener('change', (e) => { this.agrupar = e.target.value; this.paint() })
     $('#rcom')?.addEventListener('click', editarComisiones)
     $('#rcesq')?.addEventListener('click', () => configurarComisiones())
@@ -2748,7 +2967,7 @@ VIEWS.reportes = {
 }
 
 // ============================================================ importar la cartera del sistema anterior
-// El dueño sube la «Planilla recaudador» (Excel) de cada ruta; aquí se revisa y la base la carga con importar_cartera
+// El administrador sube la «Planilla recaudador» (Excel) de cada ruta; aquí se revisa y la base la carga con importar_cartera
 // (supabase/22_importar_cartera.sql). Entran los clientes y sus créditos con lo que deben hoy: las cajas no se mueven
 // y esos créditos no cuentan como colocación. Subir otra vez una planilla más reciente sólo actualiza saldos.
 async function cargarXLSX() {
@@ -2953,7 +3172,7 @@ VIEWS.admin = {
   html() {
     if (this.tab === 'peticiones' && !vePeticiones()) this.tab = 'usuarios'
     return `${head('Administración', 'Usuarios y roles, estructura de la empresa, parámetros y bitácora. Las acciones sensibles quedan registradas.')}
-      <div class="tabs" id="atabs">${[['usuarios', 'Usuarios'], ['permisos', 'Permisos'], ['modalidades', 'Modalidades y %'], ['estructura', 'Estructura'], ['personal', 'Personal'], ['parametros', 'Parámetros'], ['peticiones', 'Peticiones'], ['bitacora', 'Bitácora']].filter(([k]) => k !== 'peticiones' || vePeticiones()).map(([k, t]) => `<button type="button" data-t="${k}" class="${this.tab === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <div class="tabs" id="atabs">${[['usuarios', 'Usuarios'], ['permisos', 'Permisos'], ['modalidades', 'Modalidades y %'], ['estructura', 'Estructura'], ['traslado', 'Traslado de clientes'], ['personal', 'Personal'], ['parametros', 'Parámetros'], ['peticiones', 'Peticiones'], ['bitacora', 'Bitácora']].filter(([k]) => k !== 'peticiones' || vePeticiones()).map(([k, t]) => `<button type="button" data-t="${k}" class="${this.tab === k ? 'on' : ''}">${t}</button>`).join('')}</div>
       <div id="abody" style="display:grid;gap:14px"></div>`
   },
   init() {
@@ -3014,6 +3233,8 @@ VIEWS.admin = {
       $$('details.tnode').forEach((d) => d.addEventListener('toggle', () => { if (d.open) this.abiertos.add(d.dataset.k); else this.abiertos.delete(d.dataset.k) }))
       $('#treeAbrir')?.addEventListener('click', () => $$('details.tnode').forEach((d) => { d.open = true }))
       $('#treeCerrar')?.addEventListener('click', () => $$('details.tnode').forEach((d) => { d.open = false }))
+    } else if (this.tab === 'traslado') {
+      pintarTraslado(el)
     } else if (this.tab === 'personal') {
       const P6 = (f) => addDays(f, 365 * 6)
       const qp = norm(this.qp || ''), okq = (x) => !qp || norm([x.nombre, x.puesto, x.curp, x.telefono, x.correo, x.ambito].filter(Boolean).join(' ')).includes(qp)
@@ -3107,12 +3328,42 @@ function toast(msg, tipo = 'ok') {
   clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true }, 3800)
 }
 const esAdmin = () => ADMIN_ROLES.includes(DB.perfil.rol)
-function formModal({ titulo, nota = '', campos, guardar, boton = 'Guardar' }) {
+// Captura a medias: lo que se va escribiendo se guarda en el propio teléfono (48 horas) para que no se pierda
+// si la persona se sale, se le cierra la página o la refresca. Las fotos no se guardan aquí: se suben después.
+const BORR = 'cc.captura.'
+const borradorLeer = (clave) => { try { const j = JSON.parse(localStorage.getItem(BORR + clave) || 'null'); return j && j.u === DB.perfil.id && Date.now() - j.t < 48 * 36e5 && Object.keys(j.v || {}).length ? j : null } catch { return null } }
+const borradorQuitar = (clave) => { try { localStorage.removeItem(BORR + clave) } catch {} }
+function borradorForm(clave, alReiniciar) {
+  const fm = $('#fm'), els = () => $$('input[id], select[id], textarea[id]', fm).filter((x) => x.type !== 'file')
+  const previo = borradorLeer(clave)
+  if (previo) {
+    els().forEach((x) => {
+      if (!(x.id in previo.v) || x.readOnly) return
+      const v = previo.v[x.id]
+      if (x.type === 'checkbox') x.checked = !!v
+      else if (x.tagName === 'SELECT') { if ([...x.options].some((o) => o.value === String(v))) x.value = v }
+      else x.value = v
+      if (x.type === 'hidden') { const g = $('#g_' + x.id.slice(2)); if (g && v) g.textContent = 'Ubicación guardada ✓' }
+      else x.dispatchEvent(new Event(x.tagName === 'SELECT' || x.type === 'checkbox' ? 'change' : 'input', { bubbles: true }))
+    })
+    fm.insertAdjacentHTML('afterbegin', `<div class="note-card" style="grid-column:1/-1" id="fmBorr"><b>Recuperamos lo que ya habías escrito</b> (${esc(horaLocal(new Date(previo.t).toISOString()))}). Revisa y continúa. <button class="btn ghost sm" type="button" id="fmBlanco">Empezar en blanco</button></div>`)
+    $('#fmBlanco').addEventListener('click', () => { borradorQuitar(clave); alReiniciar?.() })
+  }
+  let t = 0
+  const guarda = () => { clearTimeout(t); t = setTimeout(() => {
+    if (!document.body.contains(fm)) return
+    const v = {}; els().forEach((x) => { const y = x.type === 'checkbox' ? x.checked : x.value; if (y !== '' && y !== false) v[x.id] = y })
+    try { localStorage.setItem(BORR + clave, JSON.stringify({ u: DB.perfil.id, t: Date.now(), v })) } catch {}
+  }, 300) }
+  fm.addEventListener('input', guarda); fm.addEventListener('change', guarda)
+}
+function formModal({ titulo, nota = '', campos, guardar, boton = 'Guardar', borrador = null }) {
   const f = (c) => {
     const id = 'f_' + c.id, req = c.req ? ' required' : ''
     if (c.tipo === 'select') return `<label class="fl"><span>${c.label}${c.req ? ' *' : ''}</span><div class="field sel" style="display:block"><select class="ctl" id="${id}" style="width:100%"${req}>${c.opciones.map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(c.valor ?? '') ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></div></label>`
     if (c.tipo === 'check') return `<label class="fl chk"><input type="checkbox" id="${id}"${c.valor ? ' checked' : ''}> <span>${c.label}</span></label>`
     if (c.tipo === 'foto') return `<div class="fl"><span>${c.label}</span><div class="geo"><label class="btn ghost sm"><input type="file" accept="image/*" capture="environment" id="${id}" hidden onchange="this.closest('.geo').querySelector('.muted').textContent = this.files[0] ? 'Foto lista ✓' : ''">Tomar foto</label><span class="muted"></span></div></div>`
+    if (c.tipo === 'archivo') return `<label class="fl" style="grid-column:1/-1"><span>${c.label}${c.req ? ' *' : ''}</span><input class="ctl" type="file" accept="${c.accept || 'application/pdf,image/*'}" id="${id}" style="width:100%"></label>`
     if (c.tipo === 'multi') {
       const sel = new Set(String(c.valor || '').split(',').filter(Boolean))
       let g = ''
@@ -3142,12 +3393,13 @@ function formModal({ titulo, nota = '', campos, guardar, boton = 'Guardar' }) {
   $('#fm').addEventListener('submit', async (e) => {
     e.preventDefault()
     const v = {}
-    campos.forEach((c) => { if (c.tipo === 'titulo' || c.tipo === 'html') return; const el = $('#f_' + c.id); v[c.id] = c.tipo === 'check' ? el.checked : c.tipo === 'foto' ? (el.files?.[0] || null) : c.tipo === 'multi' ? $$('input:checked', el).map((x) => x.value).join(',') : el.value.trim() })
+    campos.forEach((c) => { if (c.tipo === 'titulo' || c.tipo === 'html') return; const el = $('#f_' + c.id); v[c.id] = c.tipo === 'check' ? el.checked : ['foto', 'archivo'].includes(c.tipo) ? (el.files?.[0] || null) : c.tipo === 'multi' ? $$('input:checked', el).map((x) => x.value).join(',') : el.value.trim() })
     const falta = campos.find((c) => c.req && c.id && !v[c.id])
     if (falta) { $('#fmErr').textContent = `Falta: ${falta.label}.`; return }
     const b = $('#fmOk'); b.disabled = true; b.textContent = 'Guardando…'
     try {
       const msg = await guardar(v)
+      if (borrador) borradorQuitar(borrador)
       $('#modalHost').innerHTML = ''
       if (msg) toast(msg)
     } catch (err) {
@@ -3163,7 +3415,7 @@ function capturarUbicacion(c) {
   st.textContent = 'Buscando ubicación…'
   navigator.geolocation.getCurrentPosition(async (pos) => {
     const lat = +pos.coords.latitude.toFixed(6), lng = +pos.coords.longitude.toFixed(6)
-    inp.value = `${lat},${lng}`
+    inp.value = `${lat},${lng}`; inp.dispatchEvent(new Event('change', { bubbles: true }))
     st.innerHTML = `Ubicación capturada ✓ (±${Math.round(pos.coords.accuracy)} m) · <a href="${mapsUrl(lat, lng)}" target="_blank" rel="noopener">ver</a>`
     const dir = c.dir && $('#f_' + c.dir), col = c.col && $('#f_' + c.col)
     if (!dir || dir.value.trim()) return
@@ -3171,7 +3423,7 @@ function capturarUbicacion(c) {
       const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&accept-language=es`)
       const a = (await r.json()).address || {}
       const calle = [a.road || a.pedestrian || a.street, a.house_number].filter(Boolean).join(' ')
-      if (calle && !dir.value.trim()) dir.value = calle
+      if (calle && !dir.value.trim()) { dir.value = calle; dir.dispatchEvent(new Event('change', { bubbles: true })) }
       const colonia = a.neighbourhood || a.suburb || a.quarter || a.village || ''
       if (col && colonia && !col.value.trim()) col.value = colonia
     } catch {}
@@ -3180,7 +3432,7 @@ function capturarUbicacion(c) {
 }
 const SIN_RED = 'Sin conexión a internet: NO se guardó. Inténtalo de nuevo cuando tengas señal.'
 function errorAmigable(error) {
-  const m = String(error?.message || error || '')
+  const m = String(error?.message || error || '').replace(/Due\u00f1o/g, 'Administrador').replace(/due\u00f1o/g, 'administrador')
   const e = new Error(m)
   e.userMsg = !navigator.onLine || /failed to fetch|network|load failed/i.test(m) ? SIN_RED
     : /row-level security|permission|Sólo mesa/i.test(m) ? (/Sólo mesa/.test(m) ? m : 'Tu cuenta no tiene permiso para este cambio.')
@@ -3241,15 +3493,15 @@ async function subirDocumento(tipo, id, categoria, file, opt = {}) {
   if (SIM) { toast('Vista de prueba («Ver como»): no se guarda nada.', 'warn'); return false }
   if (!navigator.onLine) throw errorAmigable('network')
   const esVideo = /^video\/(mp4|webm|quicktime)$/.test(file.type)
-  const okTipo = esVideoCat(categoria) ? esVideo : /^(image\/(jpeg|png|webp|heic|heif)|application\/pdf)$/.test(file.type)
-  if (!okTipo) { const e = new Error('tipo'); e.userMsg = esVideoCat(categoria) ? 'Aquí va un video (MP4 o MOV).' : 'Sólo se aceptan fotos (JPG, PNG, HEIC) o PDF.'; throw e }
+  const okTipo = esVideoCat(categoria) && tipo !== 'empresa' ? esVideo : /^(image\/(jpeg|png|webp|heic|heif)|application\/pdf)$/.test(file.type)
+  if (!okTipo) { const e = new Error('tipo'); e.userMsg = esVideoCat(categoria) && tipo !== 'empresa' ? 'Aquí va un video (MP4 o MOV).' : 'Sólo se aceptan fotos (JPG, PNG, HEIC) o PDF.'; throw e }
   const f = esVideo ? file : await reducirImagen(file)
   if (f.size > (esVideo ? 50 : 10) * 1024 * 1024) { const e = new Error('tam'); e.userMsg = `El archivo pesa más de ${esVideo ? 50 : 10} MB.`; throw e }
   const ext = f.type === 'application/pdf' ? 'pdf' : f.type === 'video/quicktime' ? 'mov' : f.type.split('/')[1].replace('jpeg', 'jpg')
   const path = `${tipo}/${id}/${Date.now()}-${slug(categoria)}.${ext}`
   const up = await sb.storage.from('expedientes').upload(path, f, { contentType: f.type, upsert: false })
   if (up.error) throw errorAmigable(up.error)
-  const row = { tipo, entidad_id: id, categoria, nombre: file.name.slice(0, 120), path, mime: f.type, tamano: f.size, subido_por: DB.perfil.id }
+  const row = { tipo, entidad_id: id, categoria, nombre: (opt.nombre || file.name).slice(0, 120), path, mime: f.type, tamano: f.size, subido_por: DB.perfil.id }
   // Cambiar una foto equivocada: se guarda la nueva y la anterior pasa al historial (no se borra)
   if (opt.cambia) {
     const ins = await sb.from('documentos').insert(row).select('id').single()
@@ -3302,11 +3554,44 @@ function panelDocs(el, tipo, id, { puede = true, extra = [], titulo = 'Documento
 }
 async function fotoEn(img, path) { try { if (sb && path) img.src = await blobDe(path) } catch {} }
 
-// Tablero → toca un color: quiénes son esos clientes (con el ámbito elegido), Excel y reasignar a otra ruta
+// Administración → «Traslado de clientes»: se elige la ruta de donde salen, se marcan los clientes y la ruta a la que pasan
+const TRAS = { de: null, a: null, q: '' }
+function pintarTraslado(el) {
+  const rutas = Object.values(DB.R).slice().sort((a, b) => String(a.ruta).localeCompare(String(b.ruta)))
+  if (rutas.length < 2) { el.innerHTML = '<div class="card panel"><div class="empty"><b>Hace falta más de una ruta</b>Da de alta las rutas en «Estructura».</div></div>'; return }
+  if (!rutas.some((r) => r.ruta_id === TRAS.de)) TRAS.de = rutas[0].ruta_id
+  if (!rutas.some((r) => r.ruta_id === TRAS.a) || TRAS.a === TRAS.de) TRAS.a = rutas.find((r) => r.ruta_id !== TRAS.de).ruta_id
+  const op = (sel, sin) => rutas.filter((r) => r.ruta_id !== sin).map((r) => `<option value="${r.ruta_id}"${r.ruta_id === sel ? ' selected' : ''}>${esc(r.ruta)} · ${esc(r.asesor || 'sin asesor')} · ${esc(r.gerencia || '')}</option>`).join('')
+  const todos = porCliente(DB.cartera.filter((c) => c.ruta_id === TRAS.de)).sort((a, b) => (b.saldo > 0) - (a.saldo > 0) || String(a.cliente).localeCompare(String(b.cliente)))
+  const q = norm(TRAS.q), L = q ? todos.filter((c) => norm(`${c.cliente} ${c.codigo || ''} ${c.colonia || ''}`).includes(q)) : todos
+  el.innerHTML = `<div class="card panel"><div class="ph"><div><h3>Traslado de clientes</h3><div class="sub">Pasa clientes de una ruta a otra. El cliente se va con su crédito, sus pagos y su expediente; el asesor anterior deja de verlo. Cada traslado queda en la bitácora.</div></div></div>
+    <div class="toolbar"><div class="field sel"><label>De la ruta</label><select class="ctl" id="trDe">${op(TRAS.de)}</select></div>
+      <div class="field sel"><label>A la ruta</label><select class="ctl" id="trA">${op(TRAS.a, TRAS.de)}</select></div>
+      <input class="ctl" id="trQ" placeholder="Buscar cliente…" value="${esc(TRAS.q)}" style="max-width:220px"></div>
+    <div class="tablewrap"><table class="tbl"><thead><tr><th><input type="checkbox" id="trAll" aria-label="Seleccionar todos"></th><th>Cliente</th><th class="num">Créditos activos</th><th class="num">Debe</th><th>Estado</th><th>Colonia</th></tr></thead><tbody>
+    ${L.slice(0, 600).map((c) => `<tr><td><input type="checkbox" data-tr="${c.cliente_id}" aria-label="Seleccionar"></td><td class="strong">${esc(c.cliente)}</td><td class="num">${c.activos}</td><td class="num">${peso(c.saldo)}</td><td>${c.saldo > 0 ? estadoChip(c.estado) : '<span class="chip">Liquidado</span>'}</td><td>${esc(c.colonia || '')}</td></tr>`).join('') || `<tr><td colspan="6"><div class="empty"><b>Sin clientes</b>${q ? 'Nadie coincide con la búsqueda.' : 'Esta ruta no tiene clientes.'}</div></td></tr>`}
+    </tbody></table></div>
+    <div class="toolbar reasig"><span class="muted" id="trN">Marca los clientes que se van a trasladar (${NUM.format(todos.length)} en la ruta)</span><button class="btn" type="button" id="trGo" disabled>Trasladar</button></div></div>`
+  const sel = () => $$('[data-tr]:checked', el).map((x) => +x.dataset.tr)
+  const upd = () => { const n = sel().length; $('#trN').textContent = n ? `${n} cliente(s) pasan a ${DB.R[TRAS.a]?.ruta || ''}` : `Marca los clientes que se van a trasladar (${NUM.format(todos.length)} en la ruta)`; $('#trGo').disabled = !n; $('#trGo').textContent = n ? `Trasladar ${n}` : 'Trasladar' }
+  $$('[data-tr]', el).forEach((x) => x.addEventListener('change', upd))
+  $('#trAll').addEventListener('change', (ev) => { $$('[data-tr]', el).forEach((x) => { x.checked = ev.target.checked }); upd() })
+  $('#trDe').addEventListener('change', (ev) => { TRAS.de = +ev.target.value; TRAS.q = ''; pintarTraslado(el) })
+  $('#trA').addEventListener('change', (ev) => { TRAS.a = +ev.target.value; upd() })
+  $('#trQ').addEventListener('input', (ev) => { TRAS.q = ev.target.value; clearTimeout(pintarTraslado.t); pintarTraslado.t = setTimeout(() => { pintarTraslado(el); const x = $('#trQ'); x.focus(); x.setSelectionRange(x.value.length, x.value.length) }, 350) })
+  $('#trGo').addEventListener('click', async () => {
+    const ids = sel(), rid = TRAS.a, b = $('#trGo'), de = DB.R[TRAS.de]?.ruta || '', a = DB.R[rid]?.ruta || ''
+    if (!ids.length || !confirm(`¿Pasar ${ids.length} cliente(s) de ${de} a ${a}?`)) return
+    b.disabled = true; b.textContent = 'Trasladando…'
+    try { const n = await escribir(() => sb.rpc('reasignar_clientes', { p_clientes: ids, p_ruta: rid })); if (n !== false) toast(`${typeof n === 'number' ? n : ids.length} cliente(s) pasaron de ${de} a ${a}.`); else upd() }
+    catch (er) { toast(er.userMsg || 'No se pudo hacer el traslado.', 'warn'); upd() }
+  })
+}
+// Tablero → toca un color: quiénes son esos clientes (con el ámbito elegido) y Excel
 function clientesPorEstado(k) {
   const e = ESTADO[k]; if (!e) return
   const L = porCliente(sc.cartera()).filter((c) => c.estado === k).sort((a, b) => b.dias - a.dias || b.saldo - a.saldo)
-  const reasig = puede('reasignar_cartera') && sc.rutas().length > 1
+  const reasig = false // el traslado de clientes se hace en Administración → «Traslado de clientes»
   const rutas = sc.rutas()
   modal(`<div class="ph"><div><h3 style="font-size:20px"><span class="dot" style="background:${e.c};display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px"></span>${e.n} · ${NUM.format(L.length)} clientes</h3>
       <div class="sub">${e.s} · deben ${peso(sum(L, (c) => c.saldo))} · ${esc(scopeLabel())} (cambia el ámbito en el tablero para filtrar por asesor, gerencia o zona)</div></div><button class="x" data-close aria-label="Cerrar">×</button></div>
@@ -3332,9 +3617,9 @@ function clientesPorEstado(k) {
     catch (er) { toast(er.userMsg || 'No se pudo reasignar.', 'warn'); b.disabled = false; b.textContent = 'Reasignar' }
   })
 }
-// «Ver como…»: el dueño ve exactamente las pantallas de un cargo (y de una persona) para capacitar. No guarda nada.
+// «Ver como…»: el administrador ve exactamente las pantallas de un cargo (y de una persona) para capacitar. No guarda nada.
 function verComo() {
-  const cargos = CARGOS_PERM.map((r) => [r, ROLES[r]])
+  const cargos = cargosPerm().map((r) => [r, ROLES[r]])
   const gente = (rol) => DB.perfiles.filter((u) => u.rol === rol && u.activo !== false)
   const ops = (rol) => [['', '— Elegir sólo el ámbito —'], ...gente(rol).map((u) => [u.id, `${u.nombre || u.correo} · ${ambitoNombre(u.ambito || 'empresa')}`])]
   formModal({
@@ -3409,9 +3694,9 @@ function bajaPersona(x) {
 }
 const EST_PET = { nueva: ['🟡 Nueva', 'wait'], en_proceso: ['🔵 En proceso', 'mid'], lista: ['🟢 Lista', 'ok'], descartada: ['⚪ No aplica / ya existía', 'off'] }
 const folioPet = (x) => 'P-' + String(x.id).padStart(3, '0')
-// Peticiones: sólo el dueño las manda y las ve (y soporte, que las atiende). Los empleados no las ven ni las mandan.
+// Peticiones: sólo el administrador las manda y las ve (y soporte, que las atiende). Los empleados no las ven ni las mandan.
 const vePeticiones = () => ['dueno', 'soporte'].includes(DB.perfil.rol)
-// Cuántas peticiones esperan algo de quien entra: soporte ve las nuevas; el dueño, las listas por confirmar
+// Cuántas peticiones esperan algo de quien entra: soporte ve las nuevas; el administrador, las listas por confirmar
 function pendientesPet() {
   const L = DB.peticiones || []
   if (DB.perfil.rol === 'soporte') return L.filter((x) => x.estado === 'nueva').length
@@ -3434,7 +3719,7 @@ function enviarPeticion() {
 
 // ---------------------------------------------------------------- Comisiones por normalidad (P-029)
 // Cada esquema: tramos de normalidad → % de lo cobrado; abajo del último tramo, 0 % y garantía semanal (nunca se suman);
-// más un monto por cliente nuevo y un % de lo entregado en renovaciones. El dueño los cambia cuando quiera.
+// más un monto por cliente nuevo y un % de lo entregado en renovaciones. El administrador los cambia cuando quiera.
 const ESQ_NOM = { asesor_diario: 'Asesor · diario', asesor_semanal: 'Asesor · semanal', gerente_diario: 'Gerente · diario', gerente_semanal: 'Gerente · semanal' }
 const ESQ_DEF = {
   asesor_diario: { tramos: [[95, 7], [90, 5], [85, 3]], garantia: 2000, nuevo: null, ren: 0 },
@@ -3488,23 +3773,23 @@ function configurarComisiones(clave = 'asesor_diario') {
   })
   $('#f_clave').addEventListener('change', (ev) => configurarComisiones(ev.target.value))
 }
-// Retiro de utilidad: tesorería lo solicita y sólo sale con la autorización del dueño
+// Retiro de utilidad: tesorería lo solicita y sólo sale con la autorización del administrador
 function retirosHtml() {
   const L = (DB.retiros || []).filter((x) => x.estado === 'pendiente'), dueno = ['dueno', 'soporte'].includes(DB.perfil.rol) && !SIM
   if (!L.length) return ''
-  return `<div class="card panel aviso"><div class="ph"><div><h3>Retiros de utilidad por autorizar</h3><div class="sub">${dueno ? 'Sin tu autorización no sale dinero de la empresa.' : 'Esperan la autorización del dueño.'}</div></div><span class="chip a">${L.length}</span></div>
+  return `<div class="card panel aviso"><div class="ph"><div><h3>Retiros de utilidad por autorizar</h3><div class="sub">${dueno ? 'Sin tu autorización no sale dinero de la empresa.' : 'Esperan la autorización del administrador.'}</div></div><span class="chip a">${L.length}</span></div>
     <div class="list">${L.map((x) => `<div class="rowitem inset"><div><div class="t">${peso(x.monto)} · ${esc(x.categoria || 'Utilidades')}</div><div class="s">${esc(x.concepto || '')} · sale de ${esc(cajaNombre(x.origen))} · pidió ${esc(nombreDe(x.solicitado_por) || '')} · ${esc(horaLocal(x.solicitado))}</div></div>
       <div class="m">${dueno ? `<button class="btn sm" type="button" data-rret="${x.id}" data-ok="1">Autorizar</button> <button class="btn ghost sm" type="button" data-rret="${x.id}" data-ok="0">Rechazar</button>` : '<span class="chip a">Pendiente</span>'}</div></div>`).join('')}</div></div>`
 }
 function solicitarRetiro() {
   const hay = saldos().get('empresa') || 0
-  formModal({ titulo: 'Solicitar retiro de utilidades', boton: 'Mandar al dueño', nota: `Sale de Nexus Capital MX (trae ${peso(hay)}). El retiro no sale hasta que el dueño lo autorice. Queda en la bitácora.`,
+  formModal({ titulo: 'Solicitar retiro de utilidades', boton: 'Mandar al administrador', nota: `Sale de Nexus Capital MX (trae ${peso(hay)}). El retiro no sale hasta que el administrador lo autorice. Queda en la bitácora.`,
     campos: [{ id: 'categoria', label: 'Para', tipo: 'select', req: 1, opciones: [['Utilidades', 'Utilidades'], ['Aguinaldos', 'Aguinaldos'], ['Otro', 'Otro']] },
       { id: 'monto', label: 'Monto (MXN)', tipo: 'number', min: 1, step: '0.01', req: 1 }, { id: 'concepto', label: 'Concepto', req: 1 }],
     guardar: async (v) => {
       if (+v.monto > hay + 0.01) { const e = new Error('m'); e.userMsg = `Nexus Capital MX sólo trae ${peso(hay)}.`; throw e }
       const ok = await escribir(() => sb.from('retiros_utilidad').insert({ origen: 'empresa', categoria: v.categoria, monto: +v.monto, concepto: v.concepto }))
-      return ok ? 'Retiro solicitado: espera la autorización del dueño.' : '' } })
+      return ok ? 'Retiro solicitado: espera la autorización del administrador.' : '' } })
 }
 function resolverRetiro(id, aut) {
   const x = (DB.retiros || []).find((r) => r.id === id); if (!x) return
@@ -3514,7 +3799,7 @@ function resolverRetiro(id, aut) {
       if (aut && x.monto > hay + 0.01) { const e = new Error('m'); e.userMsg = `Sin fondos: ${cajaNombre(x.origen)} sólo trae ${peso(hay)}.`; throw e }
       const r = await escribir(() => sb.rpc('resolver_retiro', { p_id: id, p_ok: aut, p_motivo: v.motivo || null })); return r ? (aut ? 'Retiro autorizado: ya salió el dinero.' : 'Retiro rechazado.') : '' } })
 }
-// Comisiones: las decide el dueño (generales o por gerencia); se aplican al reporte de inmediato
+// Comisiones: las decide el administrador (generales o por gerencia); se aplican al reporte de inmediato
 function comisionDe(oficinaId) {
   // Las comisiones de una gerencia se guardan en su oficina principal y aplican a todas sus rutas
   const ger = DB.est.oficinas.find((x) => +x.id === +oficinaId)?.gerencia_id
@@ -3555,30 +3840,92 @@ function editarComisiones(ofi = '') {
   $('#f_ofi').addEventListener('change', (ev) => editarComisiones(ev.target.value))
 }
 
+// ============================================================ documentos de la empresa
+// Formatos y documentos de uso diario. Sólo el administrador los sube, descarga y quita; los demás los ven y los imprimen.
+const docsEmpresa = () => DB.documentos.filter((d) => d.tipo === 'empresa')
+const adminDocs = () => ['dueno', 'soporte'].includes(DB.perfil.rol)
+async function verDocEmpresa(d, imprimirYa = false) {
+  if (!sb) { toast('Modo de prueba: no hay archivos.'); return }
+  try {
+    const u = await blobDe(d.path), img = /^image\//.test(d.mime || ''), enLinea = img || navigator.pdfViewerEnabled !== false
+    modal(`<div class="ph"><div><h3 style="font-size:19px">${esc(d.nombre)}</h3><div class="sub">${esc(d.categoria)} · subido ${esc(fechaCorta(String(d.creado).slice(0, 10)))}</div></div><button class="x" data-close aria-label="Cerrar">×</button></div>
+      ${img ? `<img src="${u}" alt="${esc(d.nombre)}" style="max-width:100%;max-height:70vh;border-radius:14px;justify-self:center">` : enLinea ? `<iframe id="deFr" src="${u}#toolbar=0&navpanes=0" title="${esc(d.nombre)}" style="width:100%;height:70vh;border:0;border-radius:12px;background:#fff"></iframe>` : '<div class="empty"><b>Documento PDF</b>Este teléfono no lo muestra dentro de la página: ábrelo para verlo e imprimirlo.</div>'}
+      <div class="toolbar" style="justify-content:flex-end">${enLinea ? '<button class="btn" type="button" id="deImp">Imprimir</button>' : `<a class="btn" href="${u}" target="_blank" rel="noopener">Abrir documento</a>`}${adminDocs() ? `<a class="btn ghost" href="${u}" download="${esc(d.nombre.replace(/[\\/:*?"<>|]+/g, ' '))}.${/pdf/.test(d.mime || '') ? 'pdf' : (d.mime || 'image/jpg').split('/')[1].replace('jpeg', 'jpg')}">Descargar</a>` : ''}</div>`)
+    const imp = () => { if (img) return imprimir(`<div class="pg pimg"><img src="${u}" alt=""></div>`)
+      try { const w = $('#deFr').contentWindow; w.focus(); w.print() } catch { window.open(u, '_blank', 'noopener') } }
+    $('#deImp')?.addEventListener('click', imp)
+    if (imprimirYa && enLinea) setTimeout(imp, img ? 100 : 900)
+  } catch (e) { toast(e.userMsg || 'No se pudo abrir el archivo.', 'warn') }
+}
+function subirDocEmpresa() {
+  const carpetas = [...new Set(['General', ...docsEmpresa().map((d) => d.categoria)])]
+  formModal({
+    titulo: 'Subir documento', boton: 'Subir', nota: 'PDF o foto de hasta 10 MB. Todos lo podrán ver e imprimir; sólo tú lo puedes descargar o quitar.',
+    campos: [{ id: 'nombre', label: 'Nombre del documento', req: 1 },
+      { tipo: 'html', html: `<label class="fl"><span>Carpeta</span><input class="ctl" id="f_carpeta" list="deCarp" value="General" maxlength="60" style="width:100%"><datalist id="deCarp">${carpetas.map((c) => `<option value="${esc(c)}">`).join('')}</datalist></label>` },
+      { id: 'archivo', label: 'Archivo (PDF o foto)', tipo: 'archivo', req: 1 }],
+    guardar: async (v) => {
+      const carpeta = ($('#f_carpeta').value || '').trim() || 'General'
+      const ok = await subirDocumento('empresa', 0, carpeta, v.archivo, { nombre: v.nombre })
+      return ok ? 'Documento guardado.' : ''
+    },
+  })
+}
+VIEWS.documentos = {
+  q: '',
+  html() {
+    const adm = adminDocs()
+    return `${head('Documentos', adm ? 'Los formatos y documentos de la empresa en un solo lugar. Sólo tú puedes subirlos, descargarlos o quitarlos; los demás los ven y los imprimen.' : 'Los formatos y documentos de la empresa. Puedes verlos e imprimirlos.',
+      adm ? '<button class="btn" type="button" id="deNuevo"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Subir documento</button>' : '')}
+      <div class="card panel"><div class="ph"><div><h3>Documentos de la empresa</h3><div class="sub" id="deSub"></div></div><input class="ctl" id="deQ" placeholder="Buscar documento…" value="${esc(this.q)}" style="max-width:240px"></div><div id="deLista"></div></div>`
+  },
+  init() {
+    $('#deNuevo')?.addEventListener('click', () => subirDocEmpresa())
+    $('#deQ').addEventListener('input', (e) => { this.q = e.target.value; this.lista() })
+    this.lista()
+  },
+  lista() {
+    const adm = adminDocs(), q = norm(this.q)
+    const L = docsEmpresa().filter((d) => !q || norm(`${d.nombre} ${d.categoria}`).includes(q)).sort((a, b) => String(a.categoria).localeCompare(String(b.categoria)) || String(a.nombre).localeCompare(String(b.nombre)))
+    $('#deSub').textContent = `${NUM.format(docsEmpresa().length)} documento(s)`
+    const carp = [...new Set(L.map((d) => d.categoria))]
+    $('#deLista').innerHTML = carp.map((c) => `<h3 class="sec-title" style="margin-top:10px">${esc(c)}</h3><div class="list">${L.filter((d) => d.categoria === c).map((d) => `<div class="rowitem inset"><div><div class="t">${/pdf/.test(d.mime || '') ? '📄' : '🖼️'} ${esc(d.nombre)}</div><div class="s">Subido ${esc(fechaCorta(String(d.creado).slice(0, 10)))}${d.tamano ? ' · ' + (d.tamano / 1048576 < 0.1 ? Math.round(d.tamano / 1024) + ' KB' : (d.tamano / 1048576).toFixed(1) + ' MB') : ''}</div></div>
+      <div class="m" style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn ghost sm" type="button" data-dev="${d.id}">Ver</button><button class="btn ghost sm" type="button" data-dei="${d.id}">Imprimir</button>${adm ? `<button class="btn ghost sm" type="button" data-deq="${d.id}">Quitar</button>` : ''}</div></div>`).join('')}</div>`).join('')
+      || `<div class="empty"><b>${q ? 'Nada coincide con la búsqueda' : 'Todavía no hay documentos'}</b>${adm && !q ? 'Toca «Subir documento» para guardar el primero.' : ''}</div>`
+    const doc = (id) => docsEmpresa().find((d) => d.id === +id)
+    $$('[data-dev]').forEach((b) => b.addEventListener('click', () => verDocEmpresa(doc(b.dataset.dev))))
+    $$('[data-dei]').forEach((b) => b.addEventListener('click', () => verDocEmpresa(doc(b.dataset.dei), true)))
+    $$('[data-deq]').forEach((b) => b.addEventListener('click', async () => {
+      const d = doc(b.dataset.deq); if (!d || !confirm(`¿Quitar «${d.nombre}» de los documentos? Los demás ya no lo verán.`)) return
+      try { const ok = await escribir(() => sb.rpc('quitar_documento_empresa', { p_id: d.id })); if (ok) toast('Documento quitado.') } catch (e) { toast(e.userMsg || 'No se pudo quitar.', 'warn') }
+    }))
+  },
+}
 // ============================================================ permisos por cargo
-// Explicación corta de cada permiso (lo que ve el dueño)
+// Explicación corta de cada permiso (lo que ve el administrador)
 const PERM_DESC = {
   ver_tablero: 'Resumen de su cartera, normalidad y cobranza del día', ver_clientes: 'Sus clientes y su expediente', ver_originacion: 'Pantalla para capturar créditos nuevos y renovaciones',
   ver_solicitudes: 'Solicitudes en revisión, aprobadas y rechazadas', ver_creditos: 'Los créditos de su ámbito con su saldo y atraso', ver_cobranza: 'Lo cobrado y los clientes por cobrar de su ámbito',
   ver_normalidad: 'Porcentaje de cartera al día y comparativos', ver_proyecciones: 'Metas y logros de su gerencia (o de las que le tocan)', ver_cajas: 'Dinero en caja: el asesor ve la suya, el gerente las de su gerencia',
   ver_tesoreria: 'Flujo del dinero y movimientos de sus cajas (Nexus Capital MX y Tesorería sólo quien ve toda la empresa)', ver_reportes: 'Reportes de cartera, comisiones y gastos de su ámbito',
+  ver_utilidad: 'Reporte de utilidad (interés menos gastos). Apagado para todos: enciéndelo sólo a quien tú decidas', ver_contabilidad: 'Reportes para el contador: colocación, ingresos por cobranza, egresos y control de cartera. Sólo consulta y descarga',
   registrar_pagos: 'Cobrar a los clientes desde el celular', crear_solicitudes: 'Capturar créditos nuevos, renovaciones y recompras', resolver_solicitudes: 'Mesa de control: autorizar, pedir corrección, rechazar o cancelar',
   registrar_gastos: 'Gasolina, papelería y otros gastos; salen de la caja del gerente', cancelar_pagos: 'Quitar un pago capturado por error (queda guardado con su motivo)', editar_datos_cliente: 'Sólo las personas de confianza: evita que un asesor cambie teléfonos o direcciones antes de irse', revertir_desembolsos: 'Deshacer un crédito que el cliente ya no quiso (sin pagos)', tesoreria_excedente: 'Sacar dinero de más de la caja de un gerente y depositarlo al banco',
   capturar_proyecciones: 'Capturar por ruta la proyección de cobranza, colocación y normalidad (la autoriza el zonal)', subir_documentos: 'INE, comprobantes y fotos del expediente', descargar_excel: 'Bajar los reportes a Excel',
   desembolsar: 'Grabar el video de entrega y convertir la solicitud autorizada en crédito', autorizar_excepciones: 'Renovaciones que piden más del 20 % sobre su crédito anterior',
-  ordenar_ruta: 'Acomodar a los clientes en el orden en que se les cobra', reasignar_cartera: 'Pasar clientes de una ruta a otra (desde el tablero)',
+  ordenar_ruta: 'Acomodar a los clientes en el orden en que se les cobra', reasignar_cartera: 'Pasar un cliente a otra ruta desde su ficha (el traslado de varios clientes se hace en Administración)',
 }
-let permCargo = (() => { try { const v = localStorage.getItem('permCargo'); return CARGOS_PERM.includes(v) ? v : 'asesor' } catch { return 'asesor' } })()
+let permCargo = (() => { try { const v = localStorage.getItem('permCargo'); return CARGOS_PERM.includes(v) && v !== 'contador' ? v : 'asesor' } catch { return 'asesor' } })()
 function matrizPermisos() {
   const dueno = ['dueno', 'soporte'].includes(DB.perfil.rol), r = permCargo
   const fila = ([k, t]) => `<label class="perm inset${dueno ? '' : ' ro'}"><span><b>${t}</b><small>${PERM_DESC[k] || ''}</small></span>
     <span class="sw"><input type="checkbox" data-perm="${r}|${k}"${permitido(r, k) ? ' checked' : ''}${dueno ? '' : ' disabled'} aria-label="${esc(t)}"><i></i></span></label>`
-  return `<div class="card panel" id="permisos"><div class="ph"><div><h3>Permisos por cargo</h3><div class="sub">${dueno ? 'Elige un cargo y enciende o apaga lo que puede ver y hacer. Se guarda al instante.' : 'Sólo el dueño puede cambiarlos.'} El dueño siempre tiene todo.</div></div></div>
-    <div class="note-card"><b>Dos cosas distintas:</b><br>• <b>Aquí (permisos)</b> decides <b>QUÉ</b> pantallas ve y qué puede hacer cada cargo.<br>• <b>DE QUIÉN</b> son los datos que ve lo decide su <b>ámbito</b> (Usuarios → Editar): el asesor sólo ve su ruta, el gerente su gerencia, el zonal su zona, el regional su región y el dueño o dirección toda la empresa.<br>Ejemplo: si al asesor le prendes «Cajas», ve <b>sólo su caja</b>, no la de los demás. Lo revisa la base de datos: aunque quisiera, no puede ver lo de otros.</div>
-    <div class="field sel" style="display:block"><label for="pcargo">Cargo</label><select class="ctl" id="pcargo" style="width:100%">${CARGOS_PERM.map((x) => `<option value="${x}"${x === r ? ' selected' : ''}>${esc(ROLES[x])}</option>`).join('')}</select></div>
+  return `<div class="card panel" id="permisos"><div class="ph"><div><h3>Permisos por cargo</h3><div class="sub">${dueno ? 'Elige un cargo y enciende o apaga lo que puede ver y hacer. Se guarda al instante.' : 'Sólo el administrador puede cambiarlos.'} El administrador siempre tiene todo.</div></div></div>
+    <div class="note-card"><b>Dos cosas distintas:</b><br>• <b>Aquí (permisos)</b> decides <b>QUÉ</b> pantallas ve y qué puede hacer cada cargo.<br>• <b>DE QUIÉN</b> son los datos que ve lo decide su <b>ámbito</b> (Usuarios → Editar): el asesor sólo ve su ruta, el gerente su gerencia, el zonal su zona, el regional su región y el administrador o dirección toda la empresa.<br>Ejemplo: si al asesor le prendes «Cajas», ve <b>sólo su caja</b>, no la de los demás. Lo revisa la base de datos: aunque quisiera, no puede ver lo de otros.</div>
+    <div class="field sel" style="display:block"><label for="pcargo">Cargo</label><select class="ctl" id="pcargo" style="width:100%">${cargosPerm().map((x) => `<option value="${x}"${x === r ? ' selected' : ''}>${esc(ROLES[x])}</option>`).join('')}</select></div>
     <div class="pinfo">Con el cargo <b>${esc(ROLES[r] || '')}</b> se ven los datos de <b>${esc(veTxt(r))}</b>.${r === 'mesa' ? ' Mesa sólo ve solicitudes y el historial del cliente, nunca la cartera.' : ''}</div>
     ${PERMISOS.map(([g, L]) => `<h3 class="sec-title" style="margin-top:4px">${g}</h3><div class="perms">${L.map(fila).join('')}</div>`).join('')}
-    <div class="note">Cada quien sólo ve la parte de la empresa de sus rutas. Lo de «Puede hacer» también lo revisa la base de datos: si no lo tiene, el sistema lo rechaza. Mesa de control es externa: aunque le prendas secciones, nunca ve la cartera ni los clientes; sólo las solicitudes y el historial del cliente de cada una. Dar de alta usuarios, estructura y parámetros es sólo de dueño y dirección.</div></div>`
+    <div class="note">Cada quien sólo ve la parte de la empresa de sus rutas. Lo de «Puede hacer» también lo revisa la base de datos: si no lo tiene, el sistema lo rechaza. Mesa de control es externa: aunque le prendas secciones, nunca ve la cartera ni los clientes; sólo las solicitudes y el historial del cliente de cada una. Dar de alta usuarios, estructura y parámetros es sólo de administrador y dirección.</div></div>`
 }
 function pintarPermisos() {
   const el = document.getElementById('permisos'); if (!el) return
@@ -3698,8 +4045,8 @@ function editarNivel(tipo, id) {
   })
 }
 // Cada cargo ve un nivel de la empresa: el asesor su ruta, el gerente su gerencia, el zonal su zona y el regional su región.
-// Dueño, dirección, mesa y tesorería ven toda la empresa. Consulta / auditoría: lo que el dueño le marque.
-const NIVEL_CARGO = { asesor: 'ruta', gerente: 'gerencia', zonal: 'zona', regional: 'region', dueno: 'empresa', direccion: 'empresa', mesa: 'empresa', tesoreria: 'empresa', soporte: 'empresa', consulta: null }
+// Administrador, dirección, mesa y tesorería ven toda la empresa. Consulta / auditoría: lo que el administrador le marque.
+const NIVEL_CARGO = { asesor: 'ruta', gerente: 'gerencia', zonal: 'zona', regional: 'region', dueno: 'empresa', direccion: 'empresa', mesa: 'empresa', tesoreria: 'empresa', soporte: 'empresa', contador: 'empresa', consulta: null }
 const NIVEL_TXT = { ruta: 'su ruta (o sus rutas)', gerencia: 'su gerencia', zona: 'su zona', region: 'su región', empresa: 'toda la empresa' }
 const veTxt = (rol) => NIVEL_CARGO[rol] === undefined ? '' : NIVEL_CARGO[rol] ? NIVEL_TXT[NIVEL_CARGO[rol]] : 'lo que le marques (puede ser toda la empresa)'
 // ¿El ámbito guardado corresponde a su cargo? (gerencia y oficina son lo mismo)
@@ -3766,7 +4113,7 @@ function ambitoNombre(a) {
   const ofi = (x) => { const o = DB.est.oficinas.find((y) => 'oficina:' + y.id === x); const g = o && DB.est.gerencias.find((y) => y.id === o.gerencia_id); return g ? 'Gerencia · ' + g.nombre : x }
   return [...new Set(L.map((x) => (O.find(([v]) => v === x) || [x, x.startsWith('oficina:') ? ofi(x) : x])[1]))].join(' + ')
 }
-const cargoOpciones = () => Object.entries(ROLES).filter(([k]) => !['soporte', 'dueno'].includes(k) || (k === 'dueno' && ['soporte', 'dueno'].includes(DB.perfil.rol)))
+const cargoOpciones = () => Object.entries(ROLES).filter(([k]) => (k !== 'contador' || DB.lote10) && (!['soporte', 'dueno'].includes(k) || (k === 'dueno' && ['soporte', 'dueno'].includes(DB.perfil.rol))))
 function editarUsuario(u) {
   if (!u) return
   formModal({
@@ -3842,7 +4189,7 @@ function invitarUsuario() {
 }
 
 // ============================================================ Normalidad
-// Normalidad (fórmula del dueño) = cartera al día ÷ cartera total × 100, en dinero.
+// Normalidad (fórmula del administrador) = cartera al día ÷ cartera total × 100, en dinero.
 // Como dato de apoyo se muestra también lo cobrado contra lo que tocaba cobrar.
 function agenda(desde, hasta) {
   const m = new Map()
@@ -3871,13 +4218,13 @@ VIEWS.normalidad = {
     const hoy = DB.hoy
     this.fechas()
     const mes = hoy.slice(0, 7), mesAnt = addDays(hoy.slice(0, 8) + '01', -1).slice(0, 7), anio = +hoy.slice(0, 4)
-    if (!this.A) this.ajustarComp()
+    if (!this.A || (this.comp === 'anio' && ['asesor', 'gerente'].includes(DB.perfil.rol))) this.ajustarComp()
     return `${head('Normalidad', `Cartera al día ÷ cartera total, en dinero. Meta: ${PARAM('meta_normalidad', 95)} %.`,
       rangoHtml(this.r, 'nrango'))}
       <section class="kpis" id="nk"></section>
       <div class="card panel"><div class="ph"><div><h3>Normalidad por día</h3><div class="sub" id="ngsub"></div></div></div><div class="chart-box" style="height:250px"><canvas id="nchart"></canvas></div></div>
       <div class="card panel"><div class="ph"><div><h3>Comparar periodos</h3><div class="sub">Un día contra otro, un mes contra otro o un año contra otro</div></div>
-        <div class="seg" id="ncomp">${[['dia', 'Día vs día'], ['mes', 'Mes vs mes'], ['anio', 'Año vs año']].filter(([k]) => !(esAsesor() && k === 'anio')).map(([k, t]) => `<button type="button" data-c="${k}" class="${this.comp === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>
+        <div class="seg" id="ncomp">${[['dia', 'Día vs día'], ['mes', 'Mes vs mes'], ['anio', 'Año vs año']].filter(([k]) => !(['asesor', 'gerente'].includes(DB.perfil.rol) && k === 'anio')).map(([k, t]) => `<button type="button" data-c="${k}" class="${this.comp === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>
         <div class="toolbar" id="ncompIn"></div>
         <div class="statrow" id="ncompK" style="grid-template-columns:repeat(3,minmax(0,1fr))"></div>
         <div class="chart-box" style="height:240px"><canvas id="ncchart"></canvas></div></div>
@@ -3887,8 +4234,9 @@ VIEWS.normalidad = {
   },
   ajustarComp() {
     const hoy = DB.hoy
-    if (this.comp === 'dia') { this.A = addDays(hoy, -7); this.B = hoy }
-    else if (this.comp === 'mes') { this.A = addDays(hoy.slice(0, 8) + '01', -1).slice(0, 7); this.B = hoy.slice(0, 7) }
+    if (this.comp === 'anio' && ['asesor', 'gerente'].includes(DB.perfil.rol)) this.comp = 'mes'
+    if (this.comp === 'dia') { this.A = acota(addDays(hoy, -7)); this.B = hoy }
+    else if (this.comp === 'mes') { this.A = acota(addDays(hoy.slice(0, 8) + '01', -1)).slice(0, 7); this.B = hoy.slice(0, 7) }
     else { this.A = String(+hoy.slice(0, 4) - 1); this.B = hoy.slice(0, 4) }
   },
   init() {
@@ -4209,13 +4557,10 @@ VIEWS.tesoreria = {
       opcionesMovimiento().length ? '<button class="btn" type="button" id="tmovb"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Registrar movimiento de caja</button>' : '')}
       ${retirosHtml()}${fondosHtml()}
       <section class="kpis k5" id="tk"></section>
-      <div class="card panel"><div class="ph"><div><h3>Fechas a revisar</h3><div class="sub">Cambia el flujo, el balance, la utilidad y los movimientos de abajo. Los saldos de arriba son siempre los de este momento.</div></div>${rangoHtml(this.r, 'trango')}</div></div>
+      <div class="card panel"><div class="ph"><div><h3>Fechas a revisar</h3><div class="sub">Cambia el flujo, el balance y los movimientos de abajo. Los saldos de arriba son siempre los de este momento.</div></div>${rangoHtml(this.r, 'trango')}</div></div>
       <div class="card panel"><div class="ph"><div><h3>Flujo del dinero</h3><div class="sub" id="tflsub"></div></div></div><div class="flow f5" id="tflow"></div></div>
-      <div class="grid2">
-        <div class="card panel"><div class="ph"><div><h3>Balance de caja</h3><div class="sub" id="tbsub"></div></div></div><div class="kv" id="tbal"></div></div>
-        <div class="card panel"><div class="ph"><div><h3>Utilidad</h3><div class="sub" id="tusub"></div></div></div><div class="kv" id="tutil"></div>
-          <div class="note">El sistema actual cuenta todo el interés como utilidad el día que se presta. Aquí ves las dos: la que se reconoce al prestar y la que realmente entra al cobrar.</div></div>
-      </div>
+      <div class="card panel"><div class="ph"><div><h3>Balance de caja</h3><div class="sub" id="tbsub"></div></div></div><div class="kv" id="tbal"></div>
+        ${puede('ver_utilidad') ? '<div class="note">La utilidad ahora está en Reportes → «Utilidad».</div>' : ''}</div>
       <div class="grid2">
         <div class="card panel"><div class="ph"><div><h3>Cajas</h3><div class="sub">Lo que trae cada quien en este momento</div></div><span class="chip" id="tcnt"></span></div><div class="list" id="tcajas"></div></div>
         <div class="card panel"><div class="ph"><div><h3>Movimientos</h3><div class="sub" id="tmsub"></div></div><div class="toolbar"><div class="field sel"><select class="ctl" id="ttipo" aria-label="Tipo de movimiento">${tipos.map(([k, t]) => `<option value="${k}"${this.tipo === k ? ' selected' : ''}>${t}</option>`).join('')}</select></div>${puede('descargar_excel') ? '<button class="btn ghost sm" type="button" id="tmx">Excel</button>' : ''}</div></div><div id="tmov"></div></div>
@@ -4264,9 +4609,6 @@ VIEWS.tesoreria = {
     const ratio = sum(act, (c) => c.total_pagar - c.monto) / Math.max(1, sum(act, (c) => c.total_pagar))
     const dev = sum(act.filter((c) => esColoc(c) && c.fecha_inicio >= desde && c.fecha_inicio <= hasta), (c) => c.total_pagar - c.monto)
     const cob = rec * ratio, gastos = sumM((m) => m.tipo === 'egreso' && m.caja_destino === 'externo' && isIn(m.caja_origen))
-    $('#tusub').textContent = `Interés menos gastos · ${lab}`
-    $('#tutil').innerHTML = row('Interés de préstamos nuevos (al prestar)', peso(dev)) + row('Interés cobrado (aprox.)', peso(cob)) + row('− Gastos', peso(gastos))
-      + row('Utilidad al prestar', peso(dev - gastos), 'strong') + row('Utilidad cobrada', peso(cob - gastos), 'strong')
 
     // Flujo: siempre los cinco pasos, en el orden en que camina el dinero
     const es = (k, p) => (p.endsWith(':') ? k.startsWith(p) : k === p)
@@ -4324,8 +4666,8 @@ function opcionesMovimiento() {
   if (tes) O.push({ g: 'out', k: 'a_gerente', t: 'Enviar dinero a un gerente', d: 'Sale de Tesorería para que el gerente coloque' })
   if (tes) O.push({ g: 'out', k: 'a_empresa', t: 'Regresar dinero a Nexus Capital MX', d: 'Sale de Tesorería y vuelve a la empresa' })
   if (gas) O.push({ g: 'out', k: 'gasto', t: 'Gasto', d: 'Gasolina, papelería, nómina, renta u otro' })
-  if (dueno && ve) O.push({ g: 'out', k: 'retiro', t: 'Retiro de utilidades', d: 'Sale dinero de Nexus Capital MX para el dueño' })
-  else if (ve && (admin || rol === 'tesoreria')) O.push({ g: 'out', k: 'sol_retiro', t: 'Solicitar retiro de utilidades', d: 'No sale hasta que el dueño lo autorice' })
+  if (dueno && ve) O.push({ g: 'out', k: 'retiro', t: 'Retiro de utilidades', d: 'Sale dinero de Nexus Capital MX para el administrador' })
+  else if (ve && (admin || rol === 'tesoreria')) O.push({ g: 'out', k: 'sol_retiro', t: 'Solicitar retiro de utilidades', d: 'No sale hasta que el administrador lo autorice' })
   return O
 }
 function movimientoCaja(grupo) {
@@ -4352,7 +4694,7 @@ function formMovimiento(k, pre = {}) {
     a_gerente: { titulo: 'Enviar dinero a un gerente', nota: `Sale de Tesorería (trae ${peso(S.get('tesoreria') || 0)}) y entra a la caja del gerente para colocar.`, concepto: 'Dinero para colocar',
       campos: [{ id: 'destino', label: 'Entra a la caja del gerente', tipo: 'select', req: 1, opciones: gers }], row: (v) => ({ tipo: 'traslado', caja_origen: 'tesoreria', caja_destino: v.destino, categoria: 'Envío a gerente' }) },
     a_empresa: { titulo: 'Regresar dinero a Nexus Capital MX', nota: `Sale de Tesorería (trae ${peso(S.get('tesoreria') || 0)}) y vuelve a Nexus Capital MX.`, concepto: 'Regreso a Nexus Capital MX', row: () => ({ tipo: 'traslado', caja_origen: 'tesoreria', caja_destino: 'empresa', categoria: 'Regreso a Nexus Capital MX' }) },
-    retiro: { titulo: 'Retiro de utilidades', nota: `Sale de Nexus Capital MX (trae ${peso(S.get('empresa') || 0)}). Sólo el dueño lo hace directo; los demás lo solicitan y tú lo autorizas.`, concepto: 'Retiro de utilidades',
+    retiro: { titulo: 'Retiro de utilidades', nota: `Sale de Nexus Capital MX (trae ${peso(S.get('empresa') || 0)}). Sólo el administrador lo hace directo; los demás lo solicitan y tú lo autorizas.`, concepto: 'Retiro de utilidades',
       campos: [{ id: 'categoria', label: 'Para', tipo: 'select', req: 1, opciones: [['Utilidades', 'Utilidades'], ['Aguinaldos', 'Aguinaldos'], ['Otro retiro', 'Otro']] }], row: (v) => ({ tipo: 'retiro', caja_origen: 'empresa', caja_destino: 'externo', categoria: v.categoria }) },
   }[k]
   if (!C) return

@@ -3,7 +3,7 @@
 // Netlify (SUPABASE_SECRET_KEY). La página nunca la ve.
 // Sólo un administrador activo (dueño, dirección o soporte) puede invitar.
 
-const ROLES = ['direccion', 'regional', 'zonal', 'gerente', 'asesor', 'mesa', 'tesoreria', 'consulta']
+const ROLES = ['direccion', 'regional', 'zonal', 'gerente', 'asesor', 'mesa', 'tesoreria', 'consulta', 'contador']
 // El cargo de dueño sólo lo puede dar soporte NXUS o el mismo dueño.
 const ROLES_DUENO = [...ROLES, 'dueno']
 const AMBITO = /^empresa$|^(region|zona|gerencia|oficina|ruta):[0-9]+(,(region|zona|gerencia|oficina|ruta):[0-9]+)*$/
@@ -25,7 +25,7 @@ async function enlaceNuevo(url, adm, id, correo, origin, puedeRestablecer = fals
   if (!ur.ok) return { status: 404, error: 'No encontré esa cuenta.' }
   const u = await ur.json()
   const entro = !!(u.user || u).last_sign_in_at
-  if (entro && !puedeRestablecer) return { status: 409, error: 'Esa persona ya entró al sistema: sólo el dueño puede darle un enlace para cambiar su contraseña.' }
+  if (entro && !puedeRestablecer) return { status: 409, error: 'Esa persona ya entró al sistema: sólo el administrador puede darle un enlace para cambiar su contraseña.' }
   for (const type of entro ? ['recovery'] : ['invite', 'recovery']) {
     const r = await fetch(`${url}/auth/v1/admin/generate_link`, { method: 'POST', headers: adm, body: JSON.stringify({ type, email: correo, redirect_to: origin }) })
     const j = await r.json().catch(() => ({}))
@@ -76,10 +76,10 @@ export default async (req) => {
   if (!nombre || !CORREO.test(correo)) return resp(400, { error: 'Revisa el nombre y el correo.' })
   const permitidos = ['dueno', 'soporte'].includes(perfil.rol) ? ROLES_DUENO : ROLES
   if (!permitidos.includes(rol) || !AMBITO.test(ambito)) return resp(400, { error: 'Cargo o ámbito no válido.' })
-  if (rol === 'dueno' && ambito !== 'empresa') return resp(400, { error: 'El dueño ve toda la empresa: elige «Toda la empresa».' })
+  if (rol === 'dueno' && ambito !== 'empresa') return resp(400, { error: 'El administrador ve toda la empresa: elige «Toda la empresa».' })
   // Cada cargo ve su nivel: asesor su ruta, gerente su gerencia, zonal su zona, regional su región
   const NIVEL = { asesor: ['ruta'], gerente: ['gerencia', 'oficina'], zonal: ['zona'], regional: ['region'] }
-  if (['direccion', 'mesa', 'tesoreria'].includes(rol) && ambito !== 'empresa') return resp(400, { error: 'Ese cargo ve toda la empresa.' })
+  if (['direccion', 'mesa', 'tesoreria', 'contador'].includes(rol) && ambito !== 'empresa') return resp(400, { error: 'Ese cargo ve toda la empresa.' })
   if (NIVEL[rol] && !ambito.split(',').every((a) => NIVEL[rol].includes(a.split(':')[0]))) return resp(400, { error: 'El ámbito no corresponde al cargo: el asesor lleva rutas, el gerente gerencias, el zonal zonas y el regional regiones.' })
 
   // Se genera el enlace de invitación SIN mandar correo (el correo de Supabase sin SMTP propio
