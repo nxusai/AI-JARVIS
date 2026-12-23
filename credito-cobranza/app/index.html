@@ -17,8 +17,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="preload" as="image" href="fondo.jpg" media="(min-width: 821px)">
-<link rel="preload" as="image" href="fondo-movil.jpg" media="(max-width: 820px)">
+<script>
+// Tema de Navidad: se quita solo el 7 de enero de 2027 (hora de México) y vuelve el fondo de siempre
+(function () {
+  var nav = Date.now() < Date.parse('2027-01-07T00:00:00-06:00')
+  if (nav) document.documentElement.classList.add('navidad')
+  var movil = window.matchMedia(nav ? '(orientation: portrait)' : '(max-width: 820px)').matches
+  var l = document.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.href = (nav ? 'navidad-' : '') + (movil ? 'fondo-movil.jpg' : 'fondo.jpg')
+  document.head.appendChild(l)
+})()
+</script>
 <link rel="stylesheet" href="estilo.css">
 <!--CONFIG-->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" integrity="sha384-bs/nf9FbdNouRbMiFcrcZfLXYPKiPaGVGplVbv7dLGECccEXDW+S3zjqSKR5ZEaD" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>

@@ -4725,3 +4725,35 @@ function formMovimiento(k, pre = {}) {
 }
 
 boot()
+
+// ============================================================ tema de Navidad: copos de nieve
+// Sólo mientras index.html tenga encendido el tema. No estorba los clics, no sale al imprimir y se detiene con la pestaña oculta.
+function nieveNavidad() {
+  if (reduceMotion || document.getElementById('nieve')) return
+  const cv = document.createElement('canvas'); cv.id = 'nieve'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv)
+  const ctx = cv.getContext('2d'); if (!ctx) { cv.remove(); return }
+  const lite = document.documentElement.classList.contains('lite')
+  let W = 0, H = 0, copos = []
+  const nuevo = (arriba) => { const capa = Math.random()
+    return { x: Math.random() * W, y: arriba ? -10 : Math.random() * H, r: 0.8 + capa * 2.6, v: 22 + capa * 55, a: 0.35 + capa * 0.5, f: Math.random() * 6.28, w: 0.6 + Math.random() * 1.2, d: 8 + capa * 22 } }
+  const medir = () => {
+    const k = Math.min(window.devicePixelRatio || 1, lite ? 1 : 2)
+    W = window.innerWidth; H = window.innerHeight; cv.width = Math.round(W * k); cv.height = Math.round(H * k); ctx.setTransform(k, 0, 0, k, 0, 0)
+    copos = Array.from({ length: Math.round(Math.min(lite ? 60 : 170, (W * H) / (lite ? 16000 : 9000))) }, () => nuevo(false))
+  }
+  let t0 = 0
+  const paso = (t) => {
+    requestAnimationFrame(paso)
+    if (t - t0 < 30) return   // unos 30 cuadros por segundo: suficiente y cuida la batería
+    const dt = Math.min(0.06, (t - t0) / 1000); t0 = t
+    ctx.clearRect(0, 0, W, H); ctx.fillStyle = '#fff'
+    for (const c of copos) {
+      c.y += c.v * dt; c.f += c.w * dt; c.x += Math.sin(c.f) * c.d * dt + 6 * dt
+      if (c.y > H + 8) Object.assign(c, nuevo(true))
+      if (c.x > W + 8) c.x = -6
+      ctx.globalAlpha = c.a; ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, 6.2832); ctx.fill()
+    }
+  }
+  window.addEventListener('resize', medir); medir(); requestAnimationFrame(paso)
+}
+if (document.documentElement.classList.contains('navidad')) nieveNavidad()
