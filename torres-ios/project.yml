@@ -1,0 +1,49 @@
+# Torres Empire (el Centro de trabajo de Mi Semago / Abuelito) para iPhone y iPad. XcodeGen arma el proyecto de Xcode con este archivo
+# (lo corre la Mac de GitHub Actions: .github/workflows/torres-ios.yml).
+name: TorresEmpire
+options:
+  bundleIdPrefix: org.nxusai
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+targets:
+  TorresEmpire:
+    type: application
+    platform: iOS
+    sources: [TorresEmpire]
+    scheme: {}
+    info:
+      path: TorresEmpire/Info.plist
+      properties:
+        CFBundleDisplayName: Torres Empire
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen:
+          UIColorName: Fondo
+        UIStatusBarStyle: UIStatusBarStyleLightContent
+        UIViewControllerBasedStatusBarAppearance: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSMicrophoneUsageDescription: Para hablarle a la IA del Centro de trabajo o dictar.
+        NSCameraUsageDescription: Para tomar fotos y subirlas al Centro de trabajo.
+        NSPhotoLibraryUsageDescription: Para subir fotos y archivos al Centro de trabajo.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.nxusai.torresempire
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_BITCODE: false
