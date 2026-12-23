@@ -2505,6 +2505,19 @@ function registrarPago(creditoId) {
   // Si hoy ya tiene un pago, se avisa antes de registrar otro (para no capturarlo dos veces)
   const yaHoy = (c) => { const L = DB.pagos.filter((x) => x.credito_id === c.credito_id && x.fecha === diaOp() && x.tipo !== 'liquidacion_renovacion')
     return L.length ? `<br><b style="color:#ffd27a">Ojo: hoy ya tiene ${L.length === 1 ? 'un pago registrado' : L.length + ' pagos registrados'} por ${peso(sum(L, (x) => x.monto))}. Revisa antes de registrar otro.</b>` : '' }
+  // Candado: si el crédito ya tiene un pago hoy, no se guarda otro hasta marcar que es un pago distinto.
+  // Se pregunta a la base en ese momento (la pantalla puede estar atrasada); sin respuesta, se usa lo que hay en pantalla.
+  let avisados = ''
+  const revisaRepetido = async (c, err) => {
+    let L = DB.pagos.filter((x) => x.credito_id === c.credito_id && x.fecha === diaOp() && x.tipo !== 'liquidacion_renovacion')
+    if (sb && !SIM) { try { const r = await sb.from('pagos').select('id, monto, creado, tipo').eq('credito_id', c.credito_id).eq('fecha', diaOp()); if (!r.error && r.data) L = r.data.filter((x) => x.tipo !== 'liquidacion_renovacion') } catch {} }
+    if (!L.length) { $('#pOtroL')?.remove(); return }
+    const clave = c.credito_id + ':' + L.map((x) => x.id).sort().join(','), hora = (x) => (x.creado ? ' (' + new Date(x.creado).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }) + ')' : '')
+    if (avisados === clave && $('#pOtro')?.checked) return
+    avisados = clave; $('#pOtroL')?.remove()
+    $('#fmErr').insertAdjacentHTML('beforebegin', '<label class="fl chk" id="pOtroL" style="grid-column:1/-1"><input type="checkbox" id="pOtro"> <span>Sí, el cliente me dio OTRO pago hoy, aparte del que ya está registrado</span></label>')
+    err(`NO se guardó: este crédito ya tiene hoy ${L.map((x) => `un pago de ${peso(+x.monto)}${hora(x)}`).join(' y ')}. Si es el mismo pago, cierra esta ventana. Si el cliente te dio otro, marca la casilla y vuelve a tocar «Registrar abono».`)
+  }
   const info = (c) => c ? `<div class="pinfo"><b>${esc(c.cliente)}</b> · crédito #${c.credito_id} · ${estadoChip(c.estado)}<br>Pago ${peso(c.cuota)} · debe ${peso(c.saldo)} · ${c.cuotas_pagadas}/${c.num_cuotas} pagos${c.dias_atraso ? ` · <b style="color:#ff9a9a">${c.dias_atraso} día${c.dias_atraso === 1 ? '' : 's'} de atraso</b>` : ''}${alCorriente(c) > 0 ? `<br><b style="color:#ffd27a">Para estar al corriente hoy: ${peso(alCorriente(c))}</b>` : ''}
     <br>${esc([c.direccion, c.colonia].filter(Boolean).join(', ') || '')}${c.telefono || c.celular ? ' · tel. ' + esc(c.celular || c.telefono) : ''}${c.observaciones ? `<br><span class="muted">${esc(c.observaciones)}</span>` : ''}${yaHoy(c)}</div>` : ''
   formModal({
@@ -2522,6 +2535,7 @@ function registrarPago(creditoId) {
       const err = (t) => { const e = new Error(t); e.userMsg = t; throw e }
       if (!(m > 0)) err('El monto debe ser mayor a cero.')
       if (m > c.saldo + 0.01) err(`El pago no puede ser mayor a lo que debe (${peso(c.saldo)}).`)
+      await revisaRepetido(c, err)
       if (!sb) { setTimeout(() => ticketPago(c, m, 0, v.obs), 60); return 'Modo de prueba: el pago no se guardó.' }
       const base = { credito_id: c.credito_id, monto: m, observacion: v.obs || null }, geo = geoPago ? { lat: geoPago.lat, lng: geoPago.lng, precision_m: geoPago.acc } : {}
       // Se guarda dónde se registró el pago (para el mapa de cobros). Si la base todavía no tiene esas columnas, se guarda sin ubicación.
@@ -2533,7 +2547,7 @@ function registrarPago(creditoId) {
     },
   })
   const sel = $('#f_credito'), mon = $('#f_monto')
-  sel?.addEventListener('change', () => { const c = act.find((x) => x.credito_id === +sel.value); if (c) { mon.value = Math.min(c.cuota, c.saldo); $('#pInfo').innerHTML = info(c) } })
+  sel?.addEventListener('change', () => { const c = act.find((x) => x.credito_id === +sel.value); if (c) { mon.value = Math.min(c.cuota, c.saldo); $('#pInfo').innerHTML = info(c); avisados = ''; $('#pOtroL')?.remove(); $('#fmErr').textContent = '' } })
   if (sel) $('#pInfo').innerHTML = info(act[0])
 }
 // Comprobante del abono para el cliente (WhatsApp, compartir o copiar)
