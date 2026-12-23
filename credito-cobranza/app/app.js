@@ -88,7 +88,7 @@ function fechaPagoK(c, k) {
   const w = habilesHasta(c.fecha_inicio) + k - 1, d = Math.floor(w / 5) * 7 + (w % 5)
   return new Date(EPOCA + d * 864e5).toISOString().slice(0, 10)
 }
-// Un pago cuenta como atraso cuando su día ya cerró (18:00): en el día que sigue abierto, lo que toca hoy está por cobrar, no atrasado
+// Un pago cuenta como atraso cuando su día ya terminó: en el día que sigue abierto, lo que toca hoy está por cobrar, no atrasado
 const cortePagos = (d) => (d >= diaOp() ? addDays(d, -1) : d)
 const atrasoAl = (c, pagadas, d) => (pagadas >= pagosVencidos(c, cortePagos(d)) ? 0 : Math.max(1, dias(fechaPagoK(c, pagadas + 1), d)))
 const FRECUENCIAS = [['diario', 'Diario'], ['semanal', 'Semanal'], ['quincenal', 'Quincenal'], ['mensual', 'Mensual']]
@@ -699,7 +699,7 @@ VIEWS.tablero = {
       <div class="grid3">
         <div class="card panel span2"><div class="ph"><div><h3>Recaudo vs colocación</h3><div class="sub" id="trendSub"></div></div></div><div class="chart-box" style="height:250px"><canvas id="trend"></canvas></div></div>
         <div class="card panel"><div class="ph"><div><h3>Cajas por gerente</h3><div class="sub">Cobranza recibida hoy</div></div></div><div class="list" id="cajas"></div>
-          <div class="auto"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Traslado automático a las 18:00 · con bitácora</div></div>
+          <div class="auto"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Traslado automático a las ${horaCierreTxt()} · con bitácora</div></div>
       </div>`
   },
   init() {
@@ -770,10 +770,10 @@ VIEWS.tablero = {
       : '<div class="empty"><b>Sin rutas en este ámbito</b></div>'
 
     const ger = DB.gerencias.filter((g) => sc.rutas().some((r) => r.gerencia_id === g.id))
-    const cerrada = new Date().getHours() >= 18
+    const cerrada = cajaCerrada()
     $('#cajas').innerHTML = ger.map((g) => {
       const m = sum(rec.filter((x) => x.gerencia_id === g.id && x.fecha === hoy), (x) => x.monto)
-      return `<div class="rowitem inset"><div><div class="t">${esc(g.resp || g.nombre)}</div><div class="s">${esc(g.nombre)}</div></div><div class="m">${peso(m)}<small><span class="st ${cerrada ? 'ok' : 'wait'}">${cerrada ? 'Recibido 18:00' : 'Cierre 18:00'}</span></small></div></div>`
+      return `<div class="rowitem inset"><div><div class="t">${esc(g.resp || g.nombre)}</div><div class="s">${esc(g.nombre)}</div></div><div class="m">${peso(m)}<small><span class="st ${cerrada ? 'ok' : 'wait'}">${cerrada ? 'Recibido ' + horaCierreTxt() : 'Cierre ' + horaCierreTxt()}</span></small></div></div>`
     }).join('')
     this.colocacion(); this.seguros()
     this.trend()
@@ -1285,7 +1285,7 @@ function detalleSolicitud(id, tab = 'datos') {
   $$('[data-acc]').forEach((b) => b.addEventListener('click', async () => {
     const a = b.dataset.acc, err = $('#sErr')
     if (a === 'editar') return nuevaSolicitud({ editar: s })
-    if (a === 'desembolsar') return grabarVideoEntrega(s)
+    if (a === 'desembolsar') { if (cierreNuevo() && cajaCerrada()) { toast(avisoCajaCerrada('Los créditos se vuelven a entregar'), 'warn'); return } return grabarVideoEntrega(s) }
     if (a === 'fondear') return formMovimiento('a_gerente', { destino: cajaSol(s), monto: Math.ceil(falta) })
     if (a === 'nolo') return clienteNoQuiso(s)
     if (a === 'revertir') return revertirDesembolso(s.credito_id)
@@ -1869,6 +1869,15 @@ function nuevaSolicitud({ renovar, recompra, editar } = {}) {
       const ok = await escribir(() => editar ? sb.from('solicitudes').update(row).eq('id', editar.id) : sb.from('solicitudes').insert(row).select('id').single())
       if (!ok) return ''
       const nid = editar ? editar.id : ok.id
+      // Si ya estaba en mesa de control, al corregirla regresa a borrador: se vuelve a enviar sola para que no se quede sin mandar
+      if (editar && editar.estado === 'revision') {
+        let enviada = false
+        if (!faltaParaMesa({ ...editar, ...row }).length) { try { enviada = !!(await escribir(() => sb.from('solicitudes').update({ estado: 'revision' }).eq('id', editar.id))) } catch (e) { console.error(e) } }
+        setTimeout(() => detalleSolicitud(nid), 50)
+        if (enviada) return 'Corrección guardada. La solicitud sigue en mesa de control.'
+        const e = 'Corrección guardada, pero la solicitud regresó a borrador: toca «Enviar a mesa de control» para mandarla otra vez.'
+        setTimeout(() => toast(e, 'warn'), 400); return ''
+      }
       if (nid) setTimeout(() => {
         detalleSolicitud(nid, 'archivos')
         const r = docsSol(nid).filter((d) => d.origen_id).length, f = faltanFotos(nid).length
@@ -2019,7 +2028,7 @@ VIEWS.cobranza = {
     if (this.unaRuta) return `${head('Mi ruta de cobro', 'Toca «Cobrar» en cada cliente. Los colores dicen cómo va: verde al día, amarillo atrasado, rosa alto riesgo y rojo vencido.')}
       <div class="statrow">${[['Cobrado hoy', peso(tot)], ['Pagos registrados hoy', NUM.format(sum(rows, (r) => r.pagos))], ['Promedio diario', peso(prom)], ['Avance vs promedio', pct(tot, prom) + '%']]
         .map(([l, v]) => `<div class="card lift"><div class="lab">${l}</div><div class="val">${v}</div></div>`).join('')}</div>
-      <div class="card panel" id="miRuta"></div><div class="note">Pagos en efectivo. Lo que se registre después de las 18:00 cuenta para el día siguiente.</div>`
+      <div class="card panel" id="miRuta"></div><div class="note">${notaCierre()}</div>`
     return `${head('Cobranza', 'Cobro en efectivo por ruta: lo cobrado hoy, el ritmo normal de cada ruta y quién trae atraso. Toca una ruta para ver sus clientes por color y en su orden de visita.', '<button class="btn ghost" type="button" id="cprom">Promesas de pago</button><button class="btn ghost" type="button" id="cdia">Reporte del día</button>' + (false ? '<button class="btn" type="button" id="cpago"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Registrar pago</button>' : ''))}
       <div class="statrow">${[['Cobrado hoy', peso(tot)], ['Pagos registrados hoy', NUM.format(sum(rows, (r) => r.pagos))], ['Promedio diario', peso(prom)], ['Avance vs promedio', pct(tot, prom) + '%']]
         .map(([l, v]) => `<div class="card lift"><div class="lab">${l}</div><div class="val">${v}</div></div>`).join('')}</div>
@@ -2027,7 +2036,7 @@ VIEWS.cobranza = {
         <div class="tablewrap"><table class="tbl"><thead><tr><th>Ruta</th><th>Asesor</th><th>Gerencia</th><th class="num">Cobrado hoy</th><th class="num">Pagos</th><th class="num">Promedio diario</th><th class="num">Avance</th><th class="num">Clientes con atraso</th><th class="num">Saldo en atraso</th></tr></thead><tbody>
         ${rows.map((r) => `<tr class="click" data-ruta="${r.ruta_id}"><td class="strong">${esc(r.ruta)}</td><td>${esc(r.asesor || '')}</td><td>${esc(r.gerencia || '')}</td><td class="num strong">${peso(r.cobrado)}</td><td class="num">${r.pagos}</td><td class="num">${peso(r.prom)}</td><td class="num"><span class="st ${pct(r.cobrado, r.prom) >= 80 ? 'ok' : pct(r.cobrado, r.prom) >= 40 ? 'wait' : 'bad'}">${pct(r.cobrado, r.prom)}%</span></td><td class="num">${r.atN}</td><td class="num">${peso(r.atS)}</td></tr>`).join('')}
         </tbody><tfoot><tr><td colspan="3">Total</td><td class="num">${peso(tot)}</td><td class="num">${sum(rows, (r) => r.pagos)}</td><td class="num">${peso(prom)}</td><td class="num">${pct(tot, prom)}%</td><td class="num">${sum(rows, (r) => r.atN)}</td><td class="num">${peso(sum(rows, (r) => r.atS))}</td></tr></tfoot></table></div>
-        <div class="note">Pagos en efectivo. Lo que se registre después de las 18:00 cuenta para el día siguiente.</div></div>`
+        <div class="note">${notaCierre()}</div></div>`
   },
   init() {
     if (this.unaRuta) listaCobro($('#miRuta'), this.unaRuta)
@@ -2184,7 +2193,7 @@ function reporteDia(fecha = DB.hoy, agr = 'ruta', sel = null) {
       ...Gs.map((g) => ({ q: GEST[g.tipo], cl: g.c.cliente, m: g.promesa_monto || 0, t: [g.promesa_fecha ? `paga el ${fechaCorta(g.promesa_fecha)} ${horaTxt(g.promesa_hora)}` : '', g.nota || ''].filter(Boolean).join(' · ') }))]
     setTimeout(() => { $('#rdDx')?.addEventListener('click', () => csv(`dia_${(r?.asesor || 'asesor').replace(/\W+/g, '_')}_${fecha}`, [['Qué', 'q'], ['Cliente', 'cl'], ['Monto', 'm'], ['Detalle', 't']], [...L, { q: 'Gastos administrativos', cl: '', m: GAd, t: '' }, { q: fecha < diaOp() ? 'Pasó a la caja del gerente (18:00)' : 'Pasa a la caja del gerente (18:00)', cl: '', m: S1, t: '' }])); $('#rdDet')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 30)
     $('#rdDet').innerHTML = `<h3 class="sec-title" style="margin-top:12px">Lo que hizo ${esc(r?.asesor || r?.ruta || '')} el ${fechaCorta(fecha)}</h3>
-      <div class="statrow">${[['Cobró', peso(sum(C, (x) => x.monto))], ['Gastos administrativos', peso(GAd)], [fecha < diaOp() ? 'Pasó al gerente (18:00)' : 'Pasa al gerente (18:00)', peso(S1)], ['Colocó (sale de la caja del gerente)', peso(sum(Col, (c) => c.entregado))]].map(([l, v]) => `<div class="card"><div class="lab">${l}</div><div class="val">${v}</div></div>`).join('')}</div>
+      <div class="statrow">${[['Cobró', peso(sum(C, (x) => x.monto))], ['Gastos administrativos', peso(GAd)], [fecha < diaCaja() ? `Pasó al gerente (${horaCierreTxt()})` : `Pasa al gerente (${horaCierreTxt()})`, peso(S1)], ['Colocó (sale de la caja del gerente)', peso(sum(Col, (c) => c.entregado))]].map(([l, v]) => `<div class="card"><div class="lab">${l}</div><div class="val">${v}</div></div>`).join('')}</div>
       ${puede('descargar_excel') ? '<div class="toolbar"><button class="btn ghost sm" type="button" id="rdDx">Excel: cliente por cliente</button></div>' : ''}` + (tabla([{ t: 'Qué', f: (x) => `<b>${x.q}</b>` }, { t: 'Cliente', f: (x) => esc(x.cl) }, { t: 'Monto', num: 1, f: (x) => x.m ? peso(x.m) : '—' }, { t: 'Detalle', f: (x) => esc(x.t) }], L) || '')
   }))
 }
@@ -2311,12 +2320,16 @@ function registrarPago(creditoId) {
   const act = sc.activos().sort((a, b) => a.cliente.localeCompare(b.cliente))
   if (!act.length) { toast('No hay créditos activos en tu ámbito.', 'warn'); return }
   const c0 = act.find((c) => c.credito_id === creditoId) || null
-  const tarde = new Date().getHours() >= 18
+  const tarde = cajaCerrada()
+  if (tarde && cierreNuevo()) { toast(avisoCajaCerrada('Los pagos se vuelven a registrar'), 'warn'); return }
+  // Si hoy ya tiene un pago, se avisa antes de registrar otro (para no capturarlo dos veces)
+  const yaHoy = (c) => { const L = DB.pagos.filter((x) => x.credito_id === c.credito_id && x.fecha === diaOp() && x.tipo !== 'liquidacion_renovacion')
+    return L.length ? `<br><b style="color:#ffd27a">Ojo: hoy ya tiene ${L.length === 1 ? 'un pago registrado' : L.length + ' pagos registrados'} por ${peso(sum(L, (x) => x.monto))}. Revisa antes de registrar otro.</b>` : '' }
   const info = (c) => c ? `<div class="pinfo"><b>${esc(c.cliente)}</b> · crédito #${c.credito_id} · ${estadoChip(c.estado)}<br>Pago ${peso(c.cuota)} · debe ${peso(c.saldo)} · ${c.cuotas_pagadas}/${c.num_cuotas} pagos${c.dias_atraso ? ` · <b style="color:#ff9a9a">${c.dias_atraso} día${c.dias_atraso === 1 ? '' : 's'} de atraso</b>` : ''}
-    <br>${esc([c.direccion, c.colonia].filter(Boolean).join(', ') || '')}${c.telefono || c.celular ? ' · tel. ' + esc(c.celular || c.telefono) : ''}${c.observaciones ? `<br><span class="muted">${esc(c.observaciones)}</span>` : ''}</div>` : ''
+    <br>${esc([c.direccion, c.colonia].filter(Boolean).join(', ') || '')}${c.telefono || c.celular ? ' · tel. ' + esc(c.celular || c.telefono) : ''}${c.observaciones ? `<br><span class="muted">${esc(c.observaciones)}</span>` : ''}${yaHoy(c)}</div>` : ''
   formModal({
     titulo: 'Registrar pago', boton: 'Registrar abono',
-    nota: `<span id="pInfo">${info(c0)}</span>` + (tarde ? 'Ya pasó el cierre de las 18:00: este pago cuenta para mañana.' : 'Se registra con la fecha de hoy y tu usuario. Queda en tu caja hasta el cierre de las 18:00.'),
+    nota: `<span id="pInfo">${info(c0)}</span>` + (tarde ? 'Ya pasó el cierre de las 18:00: este pago cuenta para mañana.' : `Se registra con la fecha de hoy y tu usuario. Queda en tu caja hasta el cierre de las ${horaCierreTxt()}.`),
     campos: [
       ...(c0 ? [] : [{ id: 'credito', label: 'Cliente y crédito', tipo: 'select', req: 1, valor: act[0].credito_id,
         opciones: act.map((c) => [c.credito_id, `${c.cliente} · #${c.credito_id} · pago ${peso(c.cuota)} · debe ${peso(c.saldo)}${c.dias_atraso ? ' · ' + c.dias_atraso + ' d atraso' : ''}`]) }]),
@@ -2406,7 +2419,7 @@ VIEWS.cajas = {
   r: {},
   html() {
     rangoIni(this.r, 'sem')
-    const dia = diaOp(), S = saldos(), tarde = dia !== DB.hoy, verCaja = DB.perfil.rol !== 'asesor'
+    const dia = diaOp(), S = saldos(), tarde = cajaCerrada(), nuevo = cierreNuevo(), hc = horaCierreTxt(), verCaja = DB.perfil.rol !== 'asesor'
     const rec = sc.recaudo().filter((x) => x.fecha === dia), col = sc.cartera().filter((c) => esColoc(c) && c.fecha_inicio === dia)
     const ger = DB.gerencias.filter((g) => sc.rutas().some((r) => r.gerencia_id === g.id))
     const gaDe = (rid) => sum(DB.movimientos.filter((m) => esGA(m) && m.fecha === dia && m.caja_destino === 'ruta:' + rid), (m) => m.monto)
@@ -2414,18 +2427,18 @@ VIEWS.cajas = {
       puede('ver_tesoreria') && (esAdmin() || puede('tesoreria_excedente')) ? '<button class="btn ghost" type="button" id="kteso">Ir a tesorería</button>' : ''].join('')
     const tCob = sum(rec, (x) => x.monto), tGa = sum(sc.rutas(), (r) => gaDe(r.ruta_id)), tCol = sum(col, (c) => c.entregado)
     const paso = (t, d) => `<div class="node inset"><b>${t}</b><span>${d}</span></div>`
-    return `${head('Cajas', 'Lo que cobra cada asesor entra a su caja y a las 18:00 pasa solo a la caja de su gerente. Lo que se coloca sale de la caja del gerente.', btns)}
+    return `${head('Cajas', `Lo que cobra cada asesor entra a su caja y a las ${horaCierreTxt()} pasa solo a la caja de su gerente. Lo que se coloca sale de la caja del gerente.`, btns)}
       <div class="card panel"><h3 class="sec-title">Flujo del efectivo</h3>
-        <div class="flow">${[paso('Asesor cobra en ruta', 'pagos y gastos administrativos entran a su caja'), paso('Cierre 18:00', 'pasa solo a su gerente'), paso('Caja del gerente', 'de aquí sale lo que se coloca'), paso('Tesorería', 'recibe el excedente del gerente'), paso('Nexus Capital MX', 'la empresa')].join('<div class="arr">→</div>')}</div></div>
-      <div class="ph" style="margin:4px 2px 0"><div><h3 class="sec-title" style="margin:0">Reporte del día · ${fechaCorta(dia)}</h3><div class="sub">${tarde ? 'Ya pasó el cierre de las 18:00: lo que se registre ahora cuenta para mañana.' : 'Se va llenando conforme cobran y colocan; a las 18:00 se cierra solo.'}</div></div></div>
-      <div class="statrow">${[['Cobrado', tCob], ['Gastos administrativos', tGa], [tarde ? 'Pasa a gerentes (cierre de mañana)' : 'Pasa a gerentes a las 18:00', tCob + tGa], ['Colocado', tCol]].map(([l, v]) => `<div class="card"><div class="lab">${l}</div><div class="val">${peso(v)}</div></div>`).join('')}</div>
+        <div class="flow">${[paso('Asesor cobra en ruta', 'pagos y gastos administrativos entran a su caja'), paso(`Cierre ${horaCierreTxt()}`, 'pasa solo a su gerente'), paso('Caja del gerente', 'de aquí sale lo que se coloca'), paso('Tesorería', 'recibe el excedente del gerente'), paso('Nexus Capital MX', 'la empresa')].join('<div class="arr">→</div>')}</div></div>
+      <div class="ph" style="margin:4px 2px 0"><div><h3 class="sec-title" style="margin:0">Reporte del día · ${fechaCorta(dia)}</h3><div class="sub">${tarde ? (nuevo ? `La caja cerró a las ${hc}: lo cobrado ya pasó a los gerentes y no se registran pagos ni entregas hasta mañana.` : 'Ya pasó el cierre de las 18:00: lo que se registre ahora cuenta para mañana.') : `Se va llenando conforme cobran y colocan; a las ${hc} se cierra solo.`}</div></div></div>
+      <div class="statrow">${[['Cobrado', tCob], ['Gastos administrativos', tGa], [tarde ? (nuevo ? `Pasó a gerentes (cierre de las ${hc})` : 'Pasa a gerentes (cierre de mañana)') : `Pasa a gerentes a las ${hc}`, tCob + tGa], ['Colocado', tCol]].map(([l, v]) => `<div class="card"><div class="lab">${l}</div><div class="val">${peso(v)}</div></div>`).join('')}</div>
       <div class="grid3">${ger.map((g) => {
         const rg = sc.rutas().filter((r) => r.gerencia_id === g.id)
         const filas = rg.map((r) => ({ r, c: sum(rec.filter((x) => x.ruta_id === r.ruta_id), (x) => x.monto), sg: gaDe(r.ruta_id), k: sum(col.filter((x) => x.ruta_id === r.ruta_id), (x) => x.entregado) }))
         const cob = sum(filas, (f) => f.c + f.sg), colg = sum(filas, (f) => f.k)
         return `<div class="card panel lift"><div class="ph"><div><h3>${esc(g.resp || g.nombre)}</h3><div class="sub">${esc(g.nombre)}</div></div>${verCaja ? `<div class="cajag"><small>En su caja</small><b>${peso(S.get('gerencia:' + g.id) || 0)}</b></div>` : ''}</div>
           <div class="kv">${filas.map((f) => `<div class="r"><span class="k">${esc(f.r.asesor || f.r.ruta)}<div class="muted" style="font-size:12px">Cobrado ${peso(f.c)}${f.sg ? ' · gastos adm. ' + peso(f.sg) : ''}</div></span><span class="v">${peso(f.c + f.sg)}</span></div>`).join('')}
-          <div class="r"><span class="k strong">Total cobrado<div class="muted" style="font-size:12px;font-weight:500">pasa a la caja del gerente a las 18:00</div></span><span class="v strong" style="color:var(--teal)">${peso(cob)}</span></div>
+          <div class="r"><span class="k strong">Total cobrado<div class="muted" style="font-size:12px;font-weight:500">pasa a la caja del gerente a las ${horaCierreTxt()}</div></span><span class="v strong" style="color:var(--teal)">${peso(cob)}</span></div>
           <div class="r"><span class="k strong">Colocado<div class="muted" style="font-size:12px;font-weight:500">${filas.filter((f) => f.k).map((f) => `${esc(f.r.asesor || f.r.ruta)} ${peso(f.k)}`).join(' · ') || 'sale de la caja del gerente'}</div></span><span class="v strong" style="color:var(--amber)">${peso(colg)}</span></div></div></div>`
       }).join('') || '<div class="card panel"><div class="empty"><b>Sin rutas en este ámbito</b></div></div>'}</div>
       <div class="card panel"><div class="ph"><div><h3>Bitácora de traslados automáticos</h3><div class="sub" id="kbsub"></div></div><div class="toolbar">${rangoHtml(this.r, 'krango')}${puede('descargar_excel') ? '<button class="btn ghost sm" type="button" id="kbx">Excel</button>' : ''}</div></div><div id="kbit"></div></div>`
@@ -2438,11 +2451,11 @@ VIEWS.cajas = {
   },
   bitacora() {
     const L = trasladosCierre(this.r.desde, this.r.hasta >= DB.hoy ? TODO : this.r.hasta)
-    $('#kbsub').textContent = `Lo que cada asesor le pasó a su gerente en el cierre de las 18:00, día por día · ${rangoTxt(this.r)} · ${scopeLabel()}`
+    $('#kbsub').textContent = `Lo que cada asesor le pasó a su gerente en el cierre de las ${horaCierreTxt()}, día por día · ${rangoTxt(this.r)} · ${scopeLabel()}`
     const bx = $('#kbx'); if (bx) bx.onclick = () => csv('traslados_cierre', [['Fecha', 'fecha'], ['Asesor', 'asesor'], ['Ruta', 'ruta'], ['Gerente', 'gerente'], ['Cobranza', 'cobrado'], ['Gastos administrativos', 'ga'], ['Pasó al gerente', 'total'], ['Estado', 'e', (y) => (y.cerrado ? 'Trasladado 18:00' : 'Pendiente del cierre')]], L)
     $('#kbit').innerHTML = L.length ? tabla([{ t: 'Fecha', f: (y) => fechaCorta(y.fecha) }, { t: 'Asesor', b: 1, f: (y) => esc(y.asesor) }, { t: 'Gerente que recibe', f: (y) => esc(y.gerente) },
       { t: 'Cobranza', num: 1, f: P('cobrado'), tot: () => T('cobrado')(L) }, { t: 'Gastos adm.', num: 1, f: P('ga'), tot: () => T('ga')(L) }, { t: 'Pasó al gerente', num: 1, b: 1, f: P('total'), tot: () => T('total')(L) },
-      { t: 'Estado', f: (y) => `<span class="st ${y.cerrado ? 'ok' : 'wait'}">${y.cerrado ? 'Trasladado 18:00' : 'Pendiente del cierre'}</span>` }], L.slice(0, 400), true)
+      { t: 'Estado', f: (y) => `<span class="st ${y.cerrado ? 'ok' : 'wait'}">${y.cerrado ? 'Trasladado al cierre' : 'Pendiente del cierre'}</span>` }], L.slice(0, 400), true)
       + (L.length > 400 ? '<div class="note">Se ven los primeros 400 renglones; el Excel trae todos.</div>' : '')
       : `<div class="empty"><b>Sin cobranza ${esc(rangoTxt(this.r))}</b><span>Cambia las fechas para ver otros días.</span></div>`
   },
@@ -3015,8 +3028,8 @@ VIEWS.admin = {
       $$('[data-baja]').forEach((b) => b.addEventListener('click', () => bajaPersona(DB.personal.find((x) => x.id === +b.dataset.baja))))
     } else if (this.tab === 'parametros') {
       const L = DB.parametros.slice().sort((a, b) => a.clave.localeCompare(b.clave))
-      const fmt = (x) => x.valor == null ? '<span class="pend">por definir</span>' : /pct|_pct|meta/.test(x.clave) ? x.valor + ' %' : /monto|comision_nuevo/.test(x.clave) ? peso(x.valor) : /dias/.test(x.clave) ? x.valor + ' días' : x.valor
-      const fijos = [['Hora de cierre de caja', '18:00 (lo que se registre después cuenta para el día siguiente)'], ['Rangos de atraso', '<span class="pend">provisional: 1–7 · 8–30 · +30 días</span>'], ['Cuándo cuenta el atraso', 'cuando cierra el día (18:00): el pago que toca hoy no es atraso. Los pagos diarios se cuentan de lunes a viernes'], ['Aval', 'cada solicitud dice si el crédito lleva aval. Si lo lleva, se capturan sus datos, sus documentos y su video de aceptación desde la captura; mesa de control lo autoriza, pide correcciones o lo rechaza; sin aval autorizado no se autoriza el crédito y sin su pagaré firmado no se entrega el dinero'],
+      const fmt = (x) => x.valor == null ? '<span class="pend">por definir</span>' : /pct|_pct|meta/.test(x.clave) ? x.valor + ' %' : /monto|comision_nuevo/.test(x.clave) ? peso(x.valor) : /dias/.test(x.clave) ? x.valor + ' días' : x.clave === 'hora_cierre_caja' ? horaCierreTxt() + ' h' : x.valor
+      const fijos = [...(cierreNuevo() ? [['Cierre de caja', `a las ${horaCierreTxt()} la caja se cierra por completo: lo cobrado pasa al gerente y ya no se registran pagos ni se entregan créditos. Se vuelve a abrir a la medianoche`]] : [['Hora de cierre de caja', '18:00 (lo que se registre después cuenta para el día siguiente)']]), ['Rangos de atraso', '<span class="pend">provisional: 1–7 · 8–30 · +30 días</span>'], ['Cuándo cuenta el atraso', cierreNuevo() ? 'a la medianoche: el pago que toca hoy no es atraso y la normalidad no se mueve con el cierre de caja. Los pagos diarios se cuentan de lunes a viernes' : 'cuando cierra el día (18:00): el pago que toca hoy no es atraso. Los pagos diarios se cuentan de lunes a viernes'], ['Aval', 'cada solicitud dice si el crédito lleva aval. Si lo lleva, se capturan sus datos, sus documentos y su video de aceptación desde la captura; mesa de control lo autoriza, pide correcciones o lo rechaza; sin aval autorizado no se autoriza el crédito y sin su pagaré firmado no se entrega el dinero'],
         ['CURP', 'se guarda siempre en mayúsculas (clientes, avales y personal)'], ['Sin fondos no se presta', 'ninguna caja puede quedar en negativo: un crédito sólo se entrega si la caja del gerente trae ese dinero, y un gasto, traslado o retiro sólo sale si su caja lo trae'], ['Respaldos', 'base de datos: diaria, se guardan 7 días · fotos y videos: espacio privado que no se borra desde el portal']]
       el.innerHTML = `<div class="card panel"><div class="ph"><div><h3>Parámetros del negocio</h3><div class="sub">Se aplican a los créditos nuevos desde que se cambian</div></div></div>
         <div class="kv">${L.map((x) => `<div class="r"><span class="k">${esc(x.descripcion)}</span><span class="v">${fmt(x)} ${esAdmin() ? `<button class="btn ghost sm" type="button" data-par="${esc(x.clave)}" style="margin-left:8px">Cambiar</button>` : ''}</span></div>`).join('') || '<div class="empty"><b>Falta aplicar la actualización de la base de datos</b></div>'}
@@ -3024,8 +3037,9 @@ VIEWS.admin = {
         <div class="r"><span class="k">Modalidades (diario, semanal, quincenal, mensual) y porcentaje por gerencia</span><span class="v"><button class="btn ghost sm" type="button" id="irMod">Ir a «Modalidades y %»</button></span></div></div></div>`
       $('#irMod')?.addEventListener('click', () => { this.tab = 'modalidades'; render() })
       $$('[data-par]').forEach((b) => b.addEventListener('click', () => { const x = DB.parametros.find((y) => y.clave === b.dataset.par)
-        formModal({ titulo: 'Cambiar parámetro', nota: esc(x.descripcion), campos: [{ id: 'valor', label: 'Valor', tipo: 'number', step: 'any', min: 0, valor: x.valor ?? '' }],
-          guardar: async (v) => { const ok = await escribir(() => sb.from('parametros').update({ valor: v.valor === '' ? null : +v.valor }).eq('clave', x.clave)); return ok ? 'Parámetro actualizado.' : '' } }) }))
+        formModal({ titulo: 'Cambiar parámetro', nota: esc(x.descripcion), campos: [{ id: 'valor', label: x.clave === 'hora_cierre_caja' ? 'Hora de cierre (de 0 a 24; por ejemplo 18 = 6 de la tarde, 18.5 = 6:30)' : 'Valor', tipo: 'number', step: 'any', min: 0, valor: x.valor ?? '' }],
+          guardar: async (v) => { if (x.clave === 'hora_cierre_caja' && !(v.valor !== '' && +v.valor >= 0 && +v.valor <= 24)) { const e = new Error('h'); e.userMsg = 'La hora de cierre va de 0 a 24.'; throw e }
+            const ok = await escribir(() => sb.from('parametros').update({ valor: v.valor === '' ? null : +v.valor }).eq('clave', x.clave)); return ok ? 'Parámetro actualizado.' : '' } }) }))
     } else if (this.tab === 'peticiones') {
       const quien = (id) => (DB.perfiles.find((u) => u.id === id) || {}).nombre
       const soporte = DB.perfil.rol === 'soporte' && !SIM, puedeConf = (x) => !SIM && (DB.perfil.rol === 'dueno' || x.creado_por === DB.perfil.id)
@@ -3174,7 +3188,21 @@ async function escribir(fn) {
   try { res = await fn() } catch (err) { throw errorAmigable(err) }
   if (res?.error) throw errorAmigable(res.error)
   _hist.clear()
-  await reload(); return res?.data ?? true
+  // Ya quedó guardado. Si la pantalla no alcanza a actualizarse (señal débil) NO es un error de guardado:
+  // se avisa y se reintenta sola, para que nadie lo capture otra vez creyendo que no se guardó.
+  try { await reload() } catch (e) { console.error(e); pantallaVieja() }
+  return res?.data ?? true
+}
+let _viejo = null
+function pantallaVieja() {
+  if ($('#barViejo')) return
+  const b = document.createElement('div'); b.id = 'barViejo'; b.setAttribute('role', 'alert')
+  b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:92px;z-index:9999;padding:12px 14px;border-radius:14px;background:#3a2a05;color:#ffe2a6;border:1px solid #c9952b;font-size:14px;line-height:1.35;display:flex;gap:10px;align-items:center;justify-content:space-between;box-shadow:0 8px 30px rgba(0,0,0,.45)'
+  b.innerHTML = '<span><b>Sí se guardó.</b> Falta actualizar la pantalla por la señal: no lo captures otra vez.</span><button type="button" class="btn sm">Actualizar</button>'
+  document.body.appendChild(b)
+  const quitar = () => { clearInterval(_viejo); _viejo = null; removeEventListener('online', intenta); b.remove() }
+  async function intenta() { try { await reload(); quitar() } catch {} }
+  b.querySelector('button').addEventListener('click', intenta); addEventListener('online', intenta); _viejo = setInterval(intenta, 8000)
 }
 addEventListener('offline', () => toast('Sin conexión a internet: lo que registres no se guardará hasta que vuelva la señal.', 'warn'))
 addEventListener('online', () => toast('Conexión recuperada.'))
@@ -3810,8 +3838,12 @@ function invitarUsuario() {
 // Como dato de apoyo se muestra también lo cobrado contra lo que tocaba cobrar.
 function agenda(desde, hasta) {
   const m = new Map()
+  // Créditos traídos del sistema anterior: los pagos que ya venían cobrados de allá no se esperan aquí
+  // (si no, la efectividad compararía lo cobrado en este sistema contra pagos que se cobraron en el otro)
+  const aqui = new Map(); DB.pagos.forEach((x) => aqui.set(x.credito_id, (aqui.get(x.credito_id) || 0) + x.monto))
   sc.cartera().forEach((c) => {
-    for (let k = 1; k <= c.num_cuotas; k++) {
+    const previos = c.origen === 'migrado' && c.cuota > 0 ? Math.max(0, Math.floor((c.total_pagar - c.saldo - (aqui.get(c.credito_id) || 0)) / c.cuota + 1e-4)) : 0
+    for (let k = previos + 1; k <= c.num_cuotas; k++) {
       const d = fechaPagoK(c, k)
       if (d > hasta) break
       if (d < desde) continue
@@ -3843,7 +3875,7 @@ VIEWS.normalidad = {
         <div class="chart-box" style="height:240px"><canvas id="ncchart"></canvas></div></div>
       <div class="card panel"><div class="ph"><div><h3>Por nivel</h3><div class="sub" id="nsub"></div></div><div class="tabs" id="nnivel">${[['ruta', 'Ruta'], ['gerencia', 'Gerencia'], ['zona', 'Zona']].map(([k, t]) => `<button type="button" data-n="${k}" class="${this.nivel === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>
         <div id="ntabla"></div>
-        <div class="note">Normalidad = saldo de créditos al día ÷ saldo total. «Efectividad» compara lo cobrado con las cuotas que vencían en las fechas que elijas arriba. Verde: en meta · ámbar: hasta 15 puntos abajo.</div></div>`
+        <div class="note">Normalidad = saldo de créditos al día ÷ saldo total. «Efectividad» compara lo cobrado con las cuotas que vencían en las fechas que elijas arriba. En los créditos traídos del sistema anterior no se esperan los pagos que ya venían cobrados de allá. Verde: en meta · ámbar: hasta 15 puntos abajo.</div></div>`
   },
   ajustarComp() {
     const hoy = DB.hoy
@@ -3992,7 +4024,7 @@ VIEWS.proyecciones = {
       <section class="kpis" id="pk"></section>
       <div id="pger"></div>
       <div class="card panel"><div class="ph"><div><h3>Cumplimiento día por día</h3><div class="sub" id="pcsub"></div></div>${rangoHtml(this.r, 'prango')}</div><div class="chart-box" style="height:240px"><canvas id="pchart"></canvas></div>
-        <div class="note">Sólo cuentan las proyecciones autorizadas por el zonal. El cumplimiento de cada día queda fijo con el cierre de las 18:00.</div></div>`
+        <div class="note">Sólo cuentan las proyecciones autorizadas por el zonal. El cumplimiento de cada día queda fijo con el cierre de las ${horaCierreTxt()}.</div></div>`
   },
   // Una fila por ruta: lo proyectado y lo que el sistema registró ese día
   datos(d) {
@@ -4011,7 +4043,7 @@ VIEWS.proyecciones = {
   },
   pintar() {
     const d = this.fecha, rows = this.datos(d), aut = rows.filter((r) => r.estado === 'autorizada'), pend = rows.filter((r) => r.estado === 'capturada')
-    const abierto = d >= diaOp(), cuando = d > DB.hoy ? 'aún no empieza' : abierto ? 'al momento' : 'día cerrado'
+    const abierto = d >= diaCaja(), cuando = d > DB.hoy ? 'aún no empieza' : abierto ? 'al momento' : 'día cerrado'
     const t = (L, k) => sum(L, (r) => r[k] || 0)
     const mCob = t(aut, 'mCob'), mCol = t(aut, 'mCol'), lCob = t(aut, 'sCob'), lCol = t(aut, 'sCol')
     const conNor = aut.filter((r) => r.mNor != null), nReal = normalidadRutas(conNor.map((r) => r.id), d), nMeta = conNor.length ? sum(conNor, (r) => r.mNor) / conNor.length : null
@@ -4103,8 +4135,21 @@ VIEWS.proyecciones = {
 // Cajas: Nexus Capital MX («empresa») → Tesorería → gerentes → asesores → clientes.
 // Nexus Capital MX y Tesorería son de toda la empresa: sólo las ve quien ve toda la empresa.
 const veCajasEmpresa = () => raiz() === 'emp' && !multiAmbito() && !(SIM && SIM.rutas)
-// Día operativo: después de las 18:00 ya se trabaja el día siguiente (igual que la base de datos)
-const diaOp = () => (new Date().getHours() >= 18 ? addDays(DB.hoy, 1) : DB.hoy)
+// Cierre de caja (igual que la base de datos).
+// Regla nueva (la base ya tiene «hora_cierre_caja»): a esa hora la caja se cierra por completo, ya no se registran pagos
+// ni se entregan créditos, y el día cambia hasta la medianoche (el atraso se cuenta hasta entonces).
+// Regla anterior (base sin actualizar): lo que se registra después de las 18:00 cuenta para el día siguiente.
+const horaCierre = () => { const x = (DB.parametros || []).find((y) => y.clave === 'hora_cierre_caja'); return x && x.valor != null ? +x.valor : null }
+const cierreNuevo = () => horaCierre() != null
+const horaCierreTxt = () => { const h = horaCierre() ?? 18; return `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}` }
+const cajaCerrada = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60 >= (horaCierre() ?? 18) }
+// Día de trabajo: el de los pagos, el atraso y la normalidad
+const diaOp = () => (!cierreNuevo() && cajaCerrada() ? addDays(DB.hoy, 1) : DB.hoy)
+// Día de caja: el primer día cuya cobranza sigue con el asesor (al cierre, lo de hoy ya pasó a su gerente)
+const diaCaja = () => (cajaCerrada() ? addDays(DB.hoy, 1) : DB.hoy)
+const avisoCajaCerrada = (que) => `La caja cerró a las ${horaCierreTxt()}. ${que} mañana.`
+const notaCierre = () => (cierreNuevo() ? `Pagos en efectivo. La caja cierra a las ${horaCierreTxt()}: después ya no se registran pagos hasta el día siguiente.`
+  : 'Pagos en efectivo. Lo que se registre después de las 18:00 cuenta para el día siguiente.')
 function cajaNombre(k) {
   k = String(k || '')
   if (k === 'externo') return 'Externo'
@@ -4127,7 +4172,7 @@ function cajasAmbito() {
 // el asesor sólo trae lo del día en curso. Lo que se coloca sale de la caja del gerente.
 const TODO = '9999-12-31'
 function saldos(hasta = TODO) {
-  const s = new Map(), add = (k, v) => s.set(k, (s.get(k) || 0) + v), abierto = diaOp()
+  const s = new Map(), add = (k, v) => s.set(k, (s.get(k) || 0) + v), abierto = diaCaja()
   const caja = (k, f) => { if (!k.startsWith('ruta:') || f >= abierto) return k; const r = DB.R[k.slice(5)]; return r ? 'gerencia:' + r.gerencia_id : k }
   DB.movimientos.forEach((m) => { if (m.fecha > hasta) return; if (m.caja_destino !== 'externo') add(caja(m.caja_destino, m.fecha), m.monto); if (m.caja_origen !== 'externo') add(caja(m.caja_origen, m.fecha), -m.monto) })
   DB.recaudo.forEach((r) => { if (r.fecha <= hasta) add(caja('ruta:' + r.ruta_id, r.fecha), r.monto) })
@@ -4142,7 +4187,7 @@ function trasladosCierre(desde, hasta) {
   const fila = (f, rid) => { const k = f + '|' + rid; let y = m.get(k); if (!y) { const r = rutas.get(rid); m.set(k, (y = { fecha: f, ruta_id: rid, asesor: r.asesor || r.ruta, ruta: r.ruta, gerencia_id: r.gerencia_id, gerente: r.gerente || r.gerencia, cobrado: 0, ga: 0 })) } return y }
   DB.recaudo.forEach((r) => { if (r.fecha >= desde && r.fecha <= hasta && rutas.has(r.ruta_id)) fila(r.fecha, r.ruta_id).cobrado += r.monto })
   DB.movimientos.forEach((x) => { if (!esGA(x) || x.fecha < desde || x.fecha > hasta || !x.caja_destino.startsWith('ruta:')) return; const rid = +x.caja_destino.slice(5); if (rutas.has(rid)) fila(x.fecha, rid).ga += x.monto })
-  const abierto = diaOp()
+  const abierto = diaCaja()
   return [...m.values()].map((y) => ({ ...y, total: y.cobrado + y.ga, cerrado: y.fecha < abierto })).sort((a, b) => b.fecha.localeCompare(a.fecha) || a.gerente.localeCompare(b.gerente) || a.asesor.localeCompare(b.asesor))
 }
 const TIPO_MOV = { traslado: 'Traslado', egreso: 'Gasto', ingreso: 'Ingreso', fondeo: 'Inversión de capital', retiro: 'Retiro de utilidades', deposito: 'Depósito' }
@@ -4180,12 +4225,12 @@ VIEWS.tesoreria = {
     const desde = this.r.desde, hasta = this.r.hasta >= DB.hoy ? TODO : this.r.hasta, lab = rangoTxt(this.r)
     const sumT = (t) => sum([...set].filter((k) => k.startsWith(t + ':')), (k) => S.get(k) || 0)
     const enRutas = sumT('ruta'), enGer = sumT('gerencia') + sumT('oficina'), enEmp = S.get('empresa') || 0, enTes = S.get('tesoreria') || 0
-    const cartera = sum(sc.activos(), (c) => c.saldo), tarde = new Date().getHours() >= 18
+    const cartera = sum(sc.activos(), (c) => c.saldo), tarde = cajaCerrada(), hc = horaCierreTxt()
     const K = [
       { lab: 'Nexus Capital MX', val: ve ? peso(enEmp) : '—', meta: ve ? 'capital de la empresa' : 'sólo quien ve toda la empresa', g: [COL.violet, COL.teal], i: ICON.tesoreria },
       { lab: 'Saldo Tesorería', val: ve ? peso(enTes) : '—', meta: ve ? 'lo que trae tesorería' : 'sólo quien ve toda la empresa', g: [COL.violet, COL.blue], i: ICON.tesoreria },
       { lab: 'Saldo gerentes', val: peso(enGer), meta: 'en las cajas de los gerentes', g: [COL.blue, COL.violet], i: ICON.cajas },
-      { lab: 'Saldo asesores', val: peso(enRutas), meta: tarde ? 'cobrado después de las 18:00' : 'cobrado hoy; pasa al gerente a las 18:00', g: [COL.teal, COL.blue], i: ICON.cobranza },
+      { lab: 'Saldo asesores', val: peso(enRutas), meta: tarde ? (cierreNuevo() ? `caja cerrada desde las ${hc}` : 'cobrado después de las 18:00') : `cobrado hoy; pasa al gerente a las ${hc}`, g: [COL.teal, COL.blue], i: ICON.cobranza },
       { lab: 'Saldo total', val: peso(enGer + enRutas + (todo ? enEmp + enTes : 0)), meta: todo ? 'Nexus Capital + tesorería + gerentes + asesores' : `gerentes + asesores de ${scopeLabel()}`, g: [COL.green, COL.teal], i: ICON.creditos, tot: 1 },
     ]
     $('#tk').innerHTML = K.map((x) => `<div class="card kpi lift${x.tot ? ' ktot' : ''}"><div class="row1"><div class="ico" style="background:linear-gradient(135deg,${x.g[0]},${x.g[1]})"><svg viewBox="0 0 24 24">${x.i}</svg></div></div><div><div class="lab">${x.lab}</div><div class="val">${x.val}</div><div class="meta">${esc(x.meta)}</div></div></div>`).join('')
@@ -4224,7 +4269,7 @@ VIEWS.tesoreria = {
     $('#tflsub').textContent = `Saldos de este momento · lo que se movió ${lab} · ${scopeLabel()}`
     $('#tflow').innerHTML = nodo('Nexus Capital MX', e$(enEmp), 'capital de la empresa') + flecha(e$(f('empresa', 'tesoreria', false)) + ' a tesorería', e$(f('tesoreria', 'empresa', false)) + ' regresa')
       + nodo('Tesorería', e$(enTes), 'reparte y recibe excedentes') + flecha(peso(f('tesoreria', 'gerencia:')) + ' a gerentes', peso(f('gerencia:', 'tesoreria')) + ' excedentes')
-      + nodo('Gerentes', peso(enGer), 'cajas de gerente') + flecha(peso(prest) + ' para colocar', peso(cierres) + ' cierre 18:00')
+      + nodo('Gerentes', peso(enGer), 'cajas de gerente') + flecha(peso(prest) + ' para colocar', peso(cierres) + ' cierre ' + horaCierreTxt())
       + nodo('Asesores', peso(enRutas), 'cobranza del día') + flecha(peso(prest) + ' préstamos', peso(rec) + ' cobranza') + nodo('Clientes', peso(cartera), 'por cobrar')
 
     // Cajas
@@ -4292,7 +4337,7 @@ function formMovimiento(k, pre = {}) {
   const C = {
     inversion: { titulo: 'Inversión de capital', nota: 'Entra dinero de fuera a Nexus Capital MX para tener capital para prestar.', row: () => ({ tipo: 'fondeo', caja_origen: 'externo', caja_destino: 'empresa', categoria: 'Inversión' }) },
     fondeo_tes: { titulo: 'Nexus Capital MX manda a Tesorería', nota: `Sale de Nexus Capital MX (trae ${peso(S.get('empresa') || 0)}) y entra a Tesorería.`, concepto: 'Dinero para repartir a gerentes', row: () => ({ tipo: 'traslado', caja_origen: 'empresa', caja_destino: 'tesoreria', categoria: 'Fondeo a tesorería' }) },
-    excedente: { titulo: 'Excedente de cajas de gerente', nota: 'El dinero de más de la caja de un gerente pasa a Tesorería. A los asesores no se les retira: lo suyo pasa solo al gerente a las 18:00.', concepto: 'Excedente de cajas de gerente',
+    excedente: { titulo: 'Excedente de cajas de gerente', nota: 'El dinero de más de la caja de un gerente pasa a Tesorería. A los asesores no se les retira: lo suyo pasa solo al gerente al cierre de caja.', concepto: 'Excedente de cajas de gerente',
       campos: [{ id: 'origen', label: 'Sale de la caja del gerente', tipo: 'select', req: 1, opciones: gers }], row: (v) => ({ tipo: 'traslado', caja_origen: v.origen, caja_destino: 'tesoreria', categoria: 'Excedente de cajas de gerente' }) },
     otro_ingreso: { titulo: 'Otro ingreso', nota: 'Entra dinero de fuera a Tesorería (por ejemplo, una recuperación).', concepto: '', row: () => ({ tipo: 'ingreso', caja_origen: 'externo', caja_destino: 'tesoreria', categoria: 'Otros ingresos' }) },
     a_gerente: { titulo: 'Enviar dinero a un gerente', nota: `Sale de Tesorería (trae ${peso(S.get('tesoreria') || 0)}) y entra a la caja del gerente para colocar.`, concepto: 'Dinero para colocar',
