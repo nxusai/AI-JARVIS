@@ -56,3 +56,4 @@ Para revisar el cerebro: `cd ~/Desktop/nexy && node scripts/cerebro.mjs estado` 
 - `docs/aprendizajes-anuncios-aurelius.md`: memoria de los anuncios de Aurelius (restaurante). Leerla completa antes de proponer o montar cualquier anuncio de Aurelius, y anotar ahí, con fecha y fuente, todo lo nuevo que se aprenda.
 - `docs/estado-contenido-nxus.md`: contenido orgánico de NXUS (videos, imágenes, mandarlos por Telegram).
 - `docs/receta-edicion.md` y `docs/habilidad-editor-video.md`: edición de video.
+- `docs/receta-apps-iphone.md`: apps de iPhone (TestFlight / App Store). Leerla completa antes de crear, firmar o subir cualquier app de Eduardo: cuenta de Apple, apps que no se tocan, firma en la nube sin iPhone registrado, el correo de "certificado revocado" que hay que avisar antes, y el prompt para empezar una app en otro chat.
