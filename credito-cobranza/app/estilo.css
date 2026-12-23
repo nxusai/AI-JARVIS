@@ -813,3 +813,8 @@ html.navidad .logo-placa::before { content: ""; position: absolute; left: -23%; 
 html.navidad .brand { position: relative; }
 html.navidad .brand::after { content: ""; position: absolute; left: -3px; top: -13px; width: 27px; aspect-ratio: 360 / 390; background: url("navidad-gorro.webp") center / contain no-repeat; transform: rotate(-12deg); filter: drop-shadow(0 2px 3px rgba(0,0,0,.4)); pointer-events: none; }
 #nieve { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9999; }
+
+/* ============ Aviso de versión nueva (botón «Actualizar») ============ */
+#barVersion { position: fixed; left: 12px; right: 12px; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); z-index: 9998; margin: 0 auto; max-width: 520px; padding: 12px 14px; border-radius: 14px; background: #06281f; color: #d6fbf1; border: 1px solid #2ee6cf; font-size: 14px; line-height: 1.35; display: flex; gap: 12px; align-items: center; justify-content: space-between; box-shadow: 0 10px 34px rgba(0,0,0,.55); }
+#barVersion .btn { flex: none; }
+@media (min-width: 821px) { #barVersion { bottom: 24px; } }

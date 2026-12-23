@@ -4790,6 +4790,38 @@ function formMovimiento(k, pre = {}) {
 
 boot()
 
+// ============================================================ versión nueva: botón «Actualizar»
+// Cada publicación lleva un número de versión. Si el sitio ya tiene una más nueva que la que esta persona tiene abierta,
+// sale un aviso con el botón «Actualizar» (a todos, también en la pantalla de entrada). Nunca se recarga solo.
+function vigilarVersion() {
+  const mia = CFG.version; if (!mia) return
+  let visto = 0
+  const revisar = async () => {
+    if ($('#barVersion') || document.hidden || !navigator.onLine || Date.now() - visto < 20000) return
+    visto = Date.now()
+    try {
+      const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return
+      const j = await r.json(); if (j?.version && j.version !== mia) avisarVersion(String(j.version))
+    } catch {}
+  }
+  setInterval(revisar, 120000); setTimeout(revisar, 4000)
+  document.addEventListener('visibilitychange', revisar); addEventListener('focus', revisar); addEventListener('online', revisar)
+}
+function avisarVersion(nueva) {
+  if ($('#barVersion')) return
+  const b = document.createElement('div'); b.id = 'barVersion'; b.setAttribute('role', 'status')
+  b.innerHTML = '<span><b>Hay una versión nueva del sistema.</b> Termina lo que estás haciendo y toca «Actualizar».</span><button type="button" class="btn sm">Actualizar</button>'
+  document.body.appendChild(b)
+  const bt = b.querySelector('button'); let avisado = false
+  bt.addEventListener('click', () => {
+    // Con una ventana abierta (una captura, un cobro) se avisa antes: lo que no se haya guardado se perdería
+    if (!avisado && $('#modalHost')?.children.length) { avisado = true; b.querySelector('span').innerHTML = '<b>Tienes una ventana abierta.</b> Lo que no hayas guardado se pierde. Guárdalo primero, o toca otra vez para actualizar ya.'; bt.textContent = 'Actualizar ya'; return }
+    bt.disabled = true; bt.textContent = 'Actualizando…'
+    location.replace(location.pathname + '?v=' + encodeURIComponent(nueva))
+  })
+}
+vigilarVersion()
+
 // ============================================================ tema de Navidad: copos de nieve
 // Sólo mientras index.html tenga encendido el tema. No estorba los clics, no sale al imprimir y se detiene con la pestaña oculta.
 function nieveNavidad() {
