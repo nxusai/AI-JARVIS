@@ -12,6 +12,7 @@ Leer completa antes de hacer o subir cualquier app de iPhone de Eduardo. Anotar 
 - **NXUS HQ**: Bundle ID `com.nxusai.hq`, Apple ID `6851035292`, código en `hq-ios/`.
   - Se sube con la llave **"NXUS HQ CI"** (Admin, Key ID `W3ND7CA478`, Issuer ID `33043afe-d31c-4c7d-b6c2-f56347dc876f`).
   - El .p8 quedó en las Descargas de Eduardo como `AuthKey_W3ND7CA478.p8`.
+- **Torres Empire** (23 dic 2026): el Centro de trabajo de Mi Semago / Abuelito (abre `centro-misemago-abuelito.netlify.app`). Bundle ID `org.nxusai.torresempire`, código en `torres-ios/`, workflow `.github/workflows/torres-ios.yml`. Se sube con la misma llave "NXUS HQ CI" y los mismos 4 secretos del repositorio (no hubo que pegar el .p8 otra vez). En la rama de trabajo el workflow solo prueba que compila; firma y sube solo en la rama por defecto. Ícono: `torres-ios/icono.svg` (T en oro de Mi Semago, E con verde, blanco y rojo de El Abuelito).
 - Grupo de TestFlight interno: "Equipo NXUS", con Eduardo como tester y distribución automática.
 - Para una app nueva, usar un Bundle ID `org.nxusai.<app>`, igual que sus otras apps.
 
