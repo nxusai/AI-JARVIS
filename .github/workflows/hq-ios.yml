@@ -71,23 +71,46 @@ jobs:
           printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/llave/AuthKey_$ASC_KEY_ID.p8"
           echo "LLAVE=$RUNNER_TEMP/llave/AuthKey_$ASC_KEY_ID.p8" >> "$GITHUB_ENV"
 
+      - name: Certificado y perfil de distribución
+        if: steps.secretos.outputs.listo == 'true'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          BUNDLE_ID: com.nxusai.hq
+        run: |
+          P12_CLAVE=$(openssl rand -hex 16); export P12_CLAVE
+          python3 -m pip install --quiet --break-system-packages cryptography 2>/dev/null || python3 -m pip install --quiet cryptography
+          F="$RUNNER_TEMP/firma"
+          python3 hq-ios/firmar.py crear "$F"
+          source "$F/datos.env"
+          KC="$RUNNER_TEMP/nxus.keychain-db"; KCP=$(openssl rand -hex 16)
+          security create-keychain -p "$KCP" "$KC"
+          security set-keychain-settings -lut 3600 "$KC"
+          security unlock-keychain -p "$KCP" "$KC"
+          security import "$F/firma.p12" -k "$KC" -P "$P12_CLAVE" -A -t cert -f pkcs12
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KCP" "$KC" >/dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          for d in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
+            mkdir -p "$d"; cp "$F/perfil.mobileprovision" "$d/$PERFIL_UUID.mobileprovision"
+          done
+          security find-identity -v -p codesigning "$KC"
+          { echo "KC=$KC"; echo "PERFIL_NOMBRE=$PERFIL_NOMBRE"; } >> "$GITHUB_ENV"
+
       - name: Compilar y firmar
         if: steps.secretos.outputs.listo == 'true'
         working-directory: hq-ios
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
           xcodebuild archive \
             -project NXUSHQ.xcodeproj -scheme NXUSHQ \
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/NXUSHQ.xcarchive" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$LLAVE" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="Apple Distribution" \
+            PROVISIONING_PROFILE_SPECIFIER="$PERFIL_NOMBRE" \
+            OTHER_CODE_SIGN_FLAGS="--keychain $KC" \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
             | tail -n 60
           test "${PIPESTATUS[0]}" -eq 0
@@ -105,8 +128,12 @@ jobs:
           <plist version="1.0"><dict>
             <key>method</key><string>app-store-connect</string>
             <key>destination</key><string>upload</string>
-            <key>signingStyle</key><string>automatic</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
             <key>teamID</key><string>$APPLE_TEAM_ID</string>
+            <key>provisioningProfiles</key><dict>
+              <key>com.nxusai.hq</key><string>$PERFIL_NOMBRE</string>
+            </dict>
             <key>manageAppVersionAndBuildNumber</key><false/>
           </dict></plist>
           PLIST
@@ -114,12 +141,20 @@ jobs:
             -archivePath "$RUNNER_TEMP/NXUSHQ.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
             -exportPath "$RUNNER_TEMP/export" \
-            -allowProvisioningUpdates \
             -authenticationKeyPath "$LLAVE" \
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID"
           echo "✅ Subida a TestFlight (build ${{ github.run_number }}). Apple tarda 5-30 min en procesarla."
 
+      - name: Borrar certificado y perfil temporales
+        if: always() && steps.secretos.outputs.listo == 'true'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          python3 hq-ios/firmar.py borrar "$RUNNER_TEMP/firma" || true
+          [ -n "$KC" ] && security delete-keychain "$KC" || true
+
       - name: Borrar la llave
         if: always()
-        run: rm -rf "$RUNNER_TEMP/llave"
+        run: rm -rf "$RUNNER_TEMP/llave" "$RUNNER_TEMP/firma"
