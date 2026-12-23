@@ -966,7 +966,8 @@ function revertirDesembolso(k) {
 const EST_SOL = { borrador: ['Borrador', 'off'], revision: ['Pendiente mesa', 'wait'], observada: ['Corrección solicitada', 'mid'], excepcion: ['Excepción · necesita nota del zonal', 'mid'],
   autorizada: ['Autorizada · falta desembolsar', 'ok'], desembolsada: ['Desembolsada', 'ok'], rechazada: ['Rechazada', 'bad'], cancelada: ['Cancelada', 'off'], vencida: ['Vencida', 'bad'], archivada: ['Archivada', 'off'] }
 // Tiempo máximo (horas) en cada bandeja de mesa y lo que pasa al vencer
-const LIMITE_H = { revision: [24, 'se rechaza por vencimiento'], excepcion: [12, 'se rechaza por vencimiento'], autorizada: [36, 'pasa a vencidas (no cuentan sábado ni domingo)'], observada: [24, 'se rechaza por falta de corrección'], borrador: [48, 'se archiva'] }
+// Los tiempos de mesa y de entrega son parámetros del dueño (si la base todavía no los tiene: 24 y 36 horas)
+const limiteH = (e) => ({ revision: [PARAM('horas_mesa', 24), 'se rechaza por vencimiento'], excepcion: [12, 'se rechaza por vencimiento'], autorizada: [PARAM('horas_para_entregar', 36), 'pasa a vencidas (no cuentan sábado ni domingo)'], observada: [24, 'se rechaza por falta de corrección'], borrador: [48, 'se archiva'] })[e]
 // Horas entre dos momentos sin contar sábado ni domingo
 function horasHabiles(a, b) {
   let h = 0; const d = new Date(a)
@@ -998,7 +999,7 @@ function fondosHtml() {
 const bindFondear = () => $$('[data-fondear]').forEach((b) => b.addEventListener('click', () => formMovimiento('a_gerente', { destino: b.dataset.fondear, monto: +b.dataset.falta })))
 const esperaEntrega = (s) => s.estado === 'autorizada' && PARAM('entrega_dias', 1) > 0 && DB.hoy < entregaDesde(s)
 function relojSol(s) {
-  const L = LIMITE_H[s.estado]; if (!L || !s.estado_desde) return ''
+  const L = limiteH(s.estado); if (!L || !s.estado_desde) return ''
   const pasaron = s.estado === 'autorizada' ? horasHabiles(new Date(s.estado_desde), new Date()) : (Date.now() - new Date(s.estado_desde)) / 36e5
   const h = L[0] - pasaron
   const t = h <= 0 ? 'vence ya' : h < 1 ? `vence en ${Math.max(1, Math.round(h * 60))} min` : `vence en ${Math.floor(h)} h`
@@ -1124,7 +1125,7 @@ const avalCredHtml = (L) => !L.length ? '<div class="note" style="margin:6px 0 0
     <div class="list" style="margin-top:6px">${L.map((x) => `<div class="rowitem inset"><div><div class="t">${esc(x.cliente)}${x.credito_id ? ` · crédito #${x.credito_id}` : ''}</div><div class="s">${{ aval: 'Es su aval', tramite: 'Aval en una solicitud en trámite', propio: 'Crédito propio' }[x.origen]} · ${esc(x.ruta || '')}${x.dias_atraso > 0 ? ` · <b style="color:var(--red)">${x.dias_atraso} ${x.dias_atraso === 1 ? 'día' : 'días'} de atraso</b>` : x.origen !== 'tramite' ? ' · al corriente' : ` · ${esc((EST_SOL[x.estado] || [x.estado])[0])}`}</div></div><div class="m">${x.saldo != null ? `<b>${peso(x.saldo)}</b><small>debe</small>` : `<b>${peso(x.monto)}</b><small>pedido</small>`}</div></div>`).join('')}</div></div>`
 const mapsUrl = (lat, lng, txt) => lat != null && lng != null ? `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`
   : txt ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(txt)}` : ''
-// Tiempos: Pendientes 24 h · Excepción 12 h · Autorizadas 36 h · Corrección 24 h · Borradores 48 h (ver LIMITE_H)
+// Tiempos: Pendientes y Autorizadas según los parámetros del dueño · Excepción 12 h · Corrección 24 h · Borradores 48 h (ver limiteH)
 const BANDEJAS = [
   ['revision', 'Pendientes mesa', '#f5b83d', (s) => s.estado === 'revision', 'Ya las mandó el asesor. Ábrela, revisa y decide.'],
   ['excepcion', 'Renovaciones con excepción', '#a27bff', (s) => s.estado === 'excepcion', 'Piden más del ' + 20 + ' % sobre su crédito anterior: las revisa y decide mesa de control.'],
@@ -1134,7 +1135,7 @@ const BANDEJAS = [
   ['observada', 'Corrección solicitada', '#ff9f43', (s) => s.estado === 'observada', 'Regresaron al asesor para corregir.'],
   ['borrador', 'Borradores', '#8892a6', (s) => s.estado === 'borrador', 'Capturadas, sin enviar a mesa.'],
   ['no', 'Rechazadas y canceladas', '#ff6b6b', (s) => ['rechazada', 'cancelada'].includes(s.estado), 'Se guardan con su motivo, como piden las regulaciones.'],
-  ['vencida', 'Vencidas', '#e0566b', (s) => s.estado === 'vencida', 'Autorizadas que no se desembolsaron en 36 horas. Si el cliente sigue interesado, se captura de nuevo.'],
+  ['vencida', 'Vencidas', '#e0566b', (s) => s.estado === 'vencida', 'Autorizadas que no se desembolsaron a tiempo. Si el cliente sigue interesado, se captura de nuevo.'],
   ['archivada', 'Borradores archivados', '#6b7385', (s) => s.estado === 'archivada', 'Borradores que no se enviaron a mesa en 48 horas.'],
   ['desembolsada', 'Historial de desembolsadas', '#1fb5a6', (s) => s.estado === 'desembolsada', 'Ya son créditos.'],
 ]
@@ -1290,9 +1291,14 @@ function detalleSolicitud(id, tab = 'datos') {
     if (a === 'nolo') return clienteNoQuiso(s)
     if (a === 'revertir') return revertirDesembolso(s.credito_id)
     if (a === 'revision') {
+      if (cierreSolicitudes()) { toast(avisoCajaCerrada('Las solicitudes se vuelven a enviar a mesa'), 'warn'); return }
       const fm = faltaParaMesa(s)
       if (fm.length) { err.textContent = `Para mandarla a mesa de control falta: ${fm.join(', ')}.`; return }
-      try { const ok = await escribir(() => sb.from('solicitudes').update({ estado: 'revision' }).eq('id', s.id)); if (ok) { $('#modalHost').innerHTML = ''; toast('Solicitud enviada a mesa de control.') } } catch (e) { err.textContent = e.userMsg || 'No se pudo enviar.' }
+      // Un solo envío aunque se toque dos veces, y sólo si sigue sin enviarse (un segundo envío no debe moverla)
+      if (b.disabled) return
+      b.disabled = true; const txt = b.textContent; b.textContent = 'Enviando…'
+      try { const ok = await escribir(() => sb.from('solicitudes').update({ estado: 'revision' }).eq('id', s.id).in('estado', ['borrador', 'observada'])); if (ok) { $('#modalHost').innerHTML = ''; toast('Solicitud enviada a mesa de control.') } else { b.disabled = false; b.textContent = txt } }
+      catch (e) { err.textContent = e.userMsg || 'No se pudo enviar.'; b.disabled = false; b.textContent = txt }
       return
     }
     const rpc = (estado, motivo, montoA) => escribir(() => sb.rpc('resolver_solicitud', { p_id: s.id, p_estado: estado, p_motivo: motivo || null, p_monto: montoA ?? null }))
@@ -1761,6 +1767,8 @@ async function pdfExpediente(s) {
 // Captura de solicitud: nueva, renovación (al 80 %) o recompra. Revisa duplicados por CURP o nombre.
 // La modalidad y el porcentaje los fija el dueño por gerencia: el asesor no los puede cambiar.
 function nuevaSolicitud({ renovar, recompra, editar } = {}) {
+  // Con la caja cerrada no se capturan solicitudes, y una que ya está en mesa no se corrige (saldría de mesa y no se podría reenviar hasta mañana)
+  if (cierreSolicitudes() && (!editar || editar.estado === 'revision')) { toast(avisoCajaCerrada(editar ? 'Las solicitudes que ya están en mesa se corrigen' : 'Las solicitudes se vuelven a capturar'), 'warn'); return }
   const ant = renovar ? DB.cartera.find((c) => c.credito_id === renovar) : recompra ? DB.cartera.find((c) => c.credito_id === recompra) : editar?.credito_anterior_id ? DB.cartera.find((c) => c.credito_id === editar.credito_anterior_id) : null
   const tipo = editar ? editar.tipo : renovar ? 'renovacion' : recompra ? 'recompra' : 'nuevo'
   const rutas = sc.rutas()
@@ -1872,7 +1880,7 @@ function nuevaSolicitud({ renovar, recompra, editar } = {}) {
       // Si ya estaba en mesa de control, al corregirla regresa a borrador: se vuelve a enviar sola para que no se quede sin mandar
       if (editar && editar.estado === 'revision') {
         let enviada = false
-        if (!faltaParaMesa({ ...editar, ...row }).length) { try { enviada = !!(await escribir(() => sb.from('solicitudes').update({ estado: 'revision' }).eq('id', editar.id))) } catch (e) { console.error(e) } }
+        if (!faltaParaMesa({ ...editar, ...row }).length) { try { enviada = !!(await escribir(() => sb.from('solicitudes').update({ estado: 'revision' }).eq('id', editar.id).in('estado', ['borrador', 'observada']))) } catch (e) { console.error(e) } }
         setTimeout(() => detalleSolicitud(nid), 50)
         if (enviada) return 'Corrección guardada. La solicitud sigue en mesa de control.'
         const e = 'Corrección guardada, pero la solicitud regresó a borrador: toca «Enviar a mesa de control» para mandarla otra vez.'
@@ -3028,8 +3036,8 @@ VIEWS.admin = {
       $$('[data-baja]').forEach((b) => b.addEventListener('click', () => bajaPersona(DB.personal.find((x) => x.id === +b.dataset.baja))))
     } else if (this.tab === 'parametros') {
       const L = DB.parametros.slice().sort((a, b) => a.clave.localeCompare(b.clave))
-      const fmt = (x) => x.valor == null ? '<span class="pend">por definir</span>' : /pct|_pct|meta/.test(x.clave) ? x.valor + ' %' : /monto|comision_nuevo/.test(x.clave) ? peso(x.valor) : /dias/.test(x.clave) ? x.valor + ' días' : x.clave === 'hora_cierre_caja' ? horaCierreTxt() + ' h' : x.valor
-      const fijos = [...(cierreNuevo() ? [['Cierre de caja', `a las ${horaCierreTxt()} la caja se cierra por completo: lo cobrado pasa al gerente y ya no se registran pagos ni se entregan créditos. Se vuelve a abrir a la medianoche`]] : [['Hora de cierre de caja', '18:00 (lo que se registre después cuenta para el día siguiente)']]), ['Rangos de atraso', '<span class="pend">provisional: 1–7 · 8–30 · +30 días</span>'], ['Cuándo cuenta el atraso', cierreNuevo() ? 'a la medianoche: el pago que toca hoy no es atraso y la normalidad no se mueve con el cierre de caja. Los pagos diarios se cuentan de lunes a viernes' : 'cuando cierra el día (18:00): el pago que toca hoy no es atraso. Los pagos diarios se cuentan de lunes a viernes'], ['Aval', 'cada solicitud dice si el crédito lleva aval. Si lo lleva, se capturan sus datos, sus documentos y su video de aceptación desde la captura; mesa de control lo autoriza, pide correcciones o lo rechaza; sin aval autorizado no se autoriza el crédito y sin su pagaré firmado no se entrega el dinero'],
+      const fmt = (x) => x.valor == null ? '<span class="pend">por definir</span>' : /pct|_pct|meta/.test(x.clave) ? x.valor + ' %' : /monto|comision_nuevo/.test(x.clave) ? peso(x.valor) : /dias/.test(x.clave) ? x.valor + ' días' : /^horas_/.test(x.clave) ? x.valor + ' horas' : x.clave === 'hora_cierre_caja' ? horaCierreTxt() + ' h' : x.valor
+      const fijos = [...(cierreNuevo() ? [['Cierre de caja', `a las ${horaCierreTxt()} la caja se cierra por completo: lo cobrado pasa al gerente y ya no se registran pagos, no se entregan créditos${PARAM('horas_mesa') != null ? ' ni se capturan o envían solicitudes' : ''}. Se vuelve a abrir a la medianoche`]] : [['Hora de cierre de caja', '18:00 (lo que se registre después cuenta para el día siguiente)']]), ['Rangos de atraso', '<span class="pend">provisional: 1–7 · 8–30 · +30 días</span>'], ['Cuándo cuenta el atraso', cierreNuevo() ? 'a la medianoche: el pago que toca hoy no es atraso y la normalidad no se mueve con el cierre de caja. Los pagos diarios se cuentan de lunes a viernes' : 'cuando cierra el día (18:00): el pago que toca hoy no es atraso. Los pagos diarios se cuentan de lunes a viernes'], ['Aval', 'cada solicitud dice si el crédito lleva aval. Si lo lleva, se capturan sus datos, sus documentos y su video de aceptación desde la captura; mesa de control lo autoriza, pide correcciones o lo rechaza; sin aval autorizado no se autoriza el crédito y sin su pagaré firmado no se entrega el dinero'],
         ['CURP', 'se guarda siempre en mayúsculas (clientes, avales y personal)'], ['Sin fondos no se presta', 'ninguna caja puede quedar en negativo: un crédito sólo se entrega si la caja del gerente trae ese dinero, y un gasto, traslado o retiro sólo sale si su caja lo trae'], ['Respaldos', 'base de datos: diaria, se guardan 7 días · fotos y videos: espacio privado que no se borra desde el portal']]
       el.innerHTML = `<div class="card panel"><div class="ph"><div><h3>Parámetros del negocio</h3><div class="sub">Se aplican a los créditos nuevos desde que se cambian</div></div></div>
         <div class="kv">${L.map((x) => `<div class="r"><span class="k">${esc(x.descripcion)}</span><span class="v">${fmt(x)} ${esAdmin() ? `<button class="btn ghost sm" type="button" data-par="${esc(x.clave)}" style="margin-left:8px">Cambiar</button>` : ''}</span></div>`).join('') || '<div class="empty"><b>Falta aplicar la actualización de la base de datos</b></div>'}
@@ -4147,6 +4155,7 @@ const cajaCerrada = () => { const d = new Date(); return d.getHours() + d.getMin
 const diaOp = () => (!cierreNuevo() && cajaCerrada() ? addDays(DB.hoy, 1) : DB.hoy)
 // Día de caja: el primer día cuya cobranza sigue con el asesor (al cierre, lo de hoy ya pasó a su gerente)
 const diaCaja = () => (cajaCerrada() ? addDays(DB.hoy, 1) : DB.hoy)
+const cierreSolicitudes = () => cierreNuevo() && PARAM('horas_mesa') != null && cajaCerrada()
 const avisoCajaCerrada = (que) => `La caja cerró a las ${horaCierreTxt()}. ${que} mañana.`
 const notaCierre = () => (cierreNuevo() ? `Pagos en efectivo. La caja cierra a las ${horaCierreTxt()}: después ya no se registran pagos hasta el día siguiente.`
   : 'Pagos en efectivo. Lo que se registre después de las 18:00 cuenta para el día siguiente.')
