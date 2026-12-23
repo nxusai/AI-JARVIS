@@ -39,7 +39,7 @@ const CAMPO_ROLES = ['asesor', 'gerente', 'zonal', 'regional', 'dueno', 'direcci
 // Permisos que el administrador decide por cargo (Administración → Usuarios). Se validan también en la base de datos.
 const PERMISOS = [
   ['Ver secciones', [['ver_tablero', 'Tablero'], ['ver_clientes', 'Clientes'], ['ver_originacion', 'Crear crédito'], ['ver_solicitudes', 'Solicitudes'], ['ver_creditos', 'Créditos'],
-    ['ver_cobranza', 'Cobranza'], ['ver_normalidad', 'Normalidad'], ['ver_proyecciones', 'Proyecciones'], ['ver_cajas', 'Cajas'], ['ver_tesoreria', 'Tesorería'], ['ver_reportes', 'Reportes'], ['ver_utilidad', 'Reporte de utilidad'], ['ver_contabilidad', 'Reportes para el contador']]],
+    ['ver_cobranza', 'Cobranza'], ['ver_normalidad', 'Normalidad'], ['ver_proyecciones', 'Proyecciones'], ['ver_cajas', 'Cajas'], ['ver_tesoreria', 'Tesorería'], ['ver_reportes', 'Reportes'], ['ver_utilidad', 'Reporte de utilidad'], ['ver_contabilidad', 'Reportes para el contador'], ['ver_comisiones', 'Reporte de comisiones']]],
   ['Puede hacer', [['registrar_pagos', 'Registrar pagos'], ['crear_solicitudes', 'Crear y renovar créditos (solicitudes)'], ['resolver_solicitudes', 'Mesa de control: aprobar o rechazar'],
     ['registrar_gastos', 'Registrar gastos (salen de la caja del gerente)'], ['cancelar_pagos', 'Cancelar pagos registrados por error'], ['editar_datos_cliente', 'Cambiar teléfono y dirección de clientes con crédito'], ['revertir_desembolsos', 'Revertir desembolsos (el cliente ya no quiso)'], ['tesoreria_excedente', 'Pasar excedente de gerente al banco'], ['capturar_proyecciones', 'Capturar proyecciones'],
     ['desembolsar', 'Desembolsar créditos autorizados (con video)'], ['autorizar_excepciones', 'Autorizar renovaciones de más del 20 % (mesa de control)'],
@@ -50,6 +50,8 @@ const CARGOS_PERM = ['direccion', 'regional', 'zonal', 'gerente', 'asesor', 'mes
 // El cargo «Contador» y los permisos de utilidad y contabilidad existen cuando la base ya trae la actualización 33
 const cargosPerm = () => CARGOS_PERM.filter((r) => r !== 'contador' || DB.lote10)
 const PERM_L10 = ['ver_utilidad', 'ver_contabilidad']
+// «Reporte de comisiones» se decide por permiso cuando la base ya trae la actualización 34; antes, se ve como siempre
+const permisosVista = () => PERMISOS.map(([g, L]) => [g, L.filter(([k]) => k !== 'ver_comisiones' || DB.lote11)])
 const V = (...k) => k.map((x) => 'ver_' + x)
 const PERM_EXTRA = { direccion: ['desembolsar', 'reasignar_cartera', 'ordenar_ruta'], regional: ['desembolsar', 'reasignar_cartera', 'ordenar_ruta'],
   zonal: ['desembolsar', 'reasignar_cartera', 'ordenar_ruta'], mesa: ['autorizar_excepciones'], gerente: ['desembolsar', 'reasignar_cartera', 'ordenar_ruta'], asesor: ['desembolsar', 'ordenar_ruta'] }
@@ -60,12 +62,13 @@ const PERM_BASE = {
   gerente: [...V('tablero', 'clientes', 'originacion', 'solicitudes', 'creditos', 'cobranza', 'normalidad', 'proyecciones', 'cajas', 'tesoreria', 'reportes'), 'registrar_pagos', 'crear_solicitudes', 'capturar_proyecciones', 'subir_documentos', 'descargar_excel'],
   asesor: [...V('tablero', 'clientes', 'originacion', 'creditos', 'cobranza', 'normalidad', 'cajas', 'reportes'), 'registrar_pagos', 'crear_solicitudes', 'subir_documentos', 'descargar_excel'],
   mesa: [...V('solicitudes'), 'resolver_solicitudes'],
-  tesoreria: [...V('tablero', 'clientes', 'solicitudes', 'creditos', 'cobranza', 'normalidad', 'proyecciones', 'cajas', 'tesoreria', 'reportes'), 'tesoreria_excedente', 'registrar_gastos', 'descargar_excel'],
+  tesoreria: [...V('tablero', 'clientes', 'solicitudes', 'creditos', 'cobranza', 'normalidad', 'proyecciones', 'cajas', 'tesoreria', 'reportes', 'comisiones'), 'tesoreria_excedente', 'registrar_gastos', 'descargar_excel'],
   consulta: [...V('tablero', 'clientes', 'solicitudes', 'creditos', 'cobranza', 'normalidad', 'proyecciones', 'cajas', 'tesoreria', 'reportes'), 'descargar_excel'],
   contador: ['ver_reportes', 'ver_contabilidad', 'descargar_excel'],
 }
 function permitido(rol, k, uid) {
   if (PERM_L10.includes(k) && !DB.lote10) return false
+  if (k === 'ver_comisiones' && !DB.lote11) return rol !== 'contador'
   if (['dueno', 'soporte'].includes(rol)) return true
   const o = uid && (DB.permisosUsuario || []).find((q) => q.usuario === uid && q.permiso === k)
   if (o) return !!o.permitido
@@ -86,6 +89,12 @@ function pagosVencidos(c, f) {
   if (f <= c.fecha_inicio) return 0
   const n = c.frecuencia === 'diario' ? habilesHasta(f) - habilesHasta(c.fecha_inicio) : Math.floor(dias(c.fecha_inicio, f) / (PER[c.frecuencia] || 7))
   return Math.max(0, Math.min(c.num_cuotas, n))
+}
+// Lo que tendría que pagar hoy un crédito con atraso para quedar al corriente (pagos vencidos, con el de hoy si le toca)
+function alCorriente(c) {
+  if (!(c.dias_atraso > 0) || !(c.cuota > 0)) return 0
+  const x = pagosVencidos(c, DB.hoy) * c.cuota - (c.total_pagar - c.saldo)
+  return Math.max(0, Math.round(Math.min(c.saldo, x) * 100) / 100)
 }
 // Fecha del pago número k
 function fechaPagoK(c, k) {
@@ -292,7 +301,7 @@ function prep(raw) {
     proyecciones: (raw.proyecciones || []).filter((x) => x.ruta_id != null).map((x) => ({ ...x, ...(Object.fromEntries(['meta_cobro', 'meta_colocacion', 'meta_normalidad'].map((k) => [k, x[k] == null ? null : +x[k]]))) })),
     personal: raw.personal || [], peticiones: raw.peticiones || [], documentos: (raw.documentos || []).filter((d) => !d.reemplazado), docsViejos: (raw.documentos || []).filter((d) => d.reemplazado),
     cambiaDocs: !sb || !(raw.documentos || []).length || (raw.documentos || []).some((d) => 'reemplazado' in d), conAval: !sb || !!raw.conAval, permisos: raw.permisos || [],
-    lote10: (raw.permisos || []).some((x) => x.rol === 'contador'), reversos: raw.reversos || [],
+    lote10: (raw.permisos || []).some((x) => x.rol === 'contador'), lote11: (raw.permisos || []).some((x) => x.permiso === 'ver_comisiones'), reversos: raw.reversos || [],
     permisosUsuario: raw.permisosUsuario || [], bitacora: raw.bitacora || [], gestiones: (raw.gestiones || []).map((g) => ({ ...g, promesa_monto: g.promesa_monto == null ? null : +g.promesa_monto })), comOfi: raw.comOfi || [], comEsq: raw.comEsq || [], retiros: (raw.retiros || []).map((x) => ({ ...x, monto: +x.monto })),
     fondos: Array.isArray(raw.fondos) ? new Map(raw.fondos.map((x) => [x.caja, +x.saldo])) : null,
     condiciones: (raw.condiciones || []).map((x) => ({ ...x, interes_pct: +x.interes_pct, num_cuotas: +x.num_cuotas })), mensajes: raw.mensajes || [],
@@ -941,7 +950,7 @@ function fichaCliente(id) {
     guardar: async (v) => { const n = await escribir(() => sb.rpc('reasignar_clientes', { p_clientes: [id], p_ruta: +v.ruta })); return n !== false ? `${c.cliente} ahora está en ${DB.R[+v.ruta]?.ruta || 'la nueva ruta'}.` : '' },
   }))
   const sols = DB.solicitudes.filter((x) => x.cliente_id === id || cr.some((k) => k.credito_id === x.credito_id)).map((x) => ['solicitud', x.id])
-  panelDocs($('#fdocs'), 'cliente', id, { puede: puede('subir_documentos'), extra: [...sols, ...cr.map((k) => ['credito', k.credito_id])], titulo: 'Documentos del expediente' })
+  panelDocs($('#fdocs'), 'cliente', id, { puede: puede('subir_documentos'), extra: [...sols, ...cr.map((k) => ['credito', k.credito_id])], titulo: 'Documentos del expediente', volver: () => { fichaCliente(id); $('#fdocs')?.scrollIntoView({ block: 'center' }) } })
   const verPagos = (k) => {
     const L = pagos(k), x0 = cr.find((x) => x.credito_id === k), Gs = gestionesDe(k).slice().reverse()
     const cancela = puede('cancelar_pagos') && !SIM, revierte = puede('revertir_desembolsos') && !SIM && !!x0
@@ -2160,6 +2169,7 @@ function listaCobro(el, rutaId, est = { f: null, ordenar: false }) {
         ${promHoy.has(c.credito_id) ? `<span class="chip ${promHoy.get(c.credito_id).ok ? 'g' : 'a'}">Promesa hoy ${horaTxt(promHoy.get(c.credito_id).promesa_hora)}${promHoy.get(c.credito_id).promesa_monto ? ' · ' + peso(promHoy.get(c.credito_id).promesa_monto) : ''}${promHoy.get(c.credito_id).ok ? ' · cumplió' : ''}</span>`
           : ultG(c.credito_id) && String(ultG(c.credito_id).creado).slice(0, 10) >= addDays(hoy, -7) ? `<span class="chip">${esc(GEST[ultG(c.credito_id).tipo])} · ${fechaCorta(String(ultG(c.credito_id).creado).slice(0, 10))}${ultG(c.credito_id).promesa_fecha ? ' → ' + fechaCorta(ultG(c.credito_id).promesa_fecha) : ''}</span>` : ''}</div>
       <div class="cmonto"><b>${peso(Math.min(c.cuota, c.saldo))}</b><small>debe ${peso(c.saldo)}</small>${pagHoy.has(c.credito_id) ? '<span class="st ok">Pagó hoy</span>' : ''}</div>
+      ${alCorriente(c) > 0 ? `<div class="ccorr">Para estar al corriente <b>${peso(alCorriente(c))}</b></div>` : ''}
       <div class="cacc">${est.ordenar ? `<button class="btn ghost sm" type="button" data-up="${i}" aria-label="Subir">▲</button><button class="btn ghost sm" type="button" data-dn="${i}" aria-label="Bajar">▼</button>`
         : `${puede('registrar_pagos') ? `<button class="btn sm" type="button" data-cobrar="${c.credito_id}">Cobrar</button>${pagHoy.has(c.credito_id) ? '' : `<button class="btn ghost sm" type="button" data-gest="${c.credito_id}">No pagó / promesa</button>`}` : ''}
         ${puedeRenovar(c) && puede('crear_solicitudes') ? `<button class="btn sm renov" type="button" data-renov="${c.credito_id}">Renovar</button>` : ''}
@@ -2409,7 +2419,7 @@ function registrarPago(creditoId) {
   // Si hoy ya tiene un pago, se avisa antes de registrar otro (para no capturarlo dos veces)
   const yaHoy = (c) => { const L = DB.pagos.filter((x) => x.credito_id === c.credito_id && x.fecha === diaOp() && x.tipo !== 'liquidacion_renovacion')
     return L.length ? `<br><b style="color:#ffd27a">Ojo: hoy ya tiene ${L.length === 1 ? 'un pago registrado' : L.length + ' pagos registrados'} por ${peso(sum(L, (x) => x.monto))}. Revisa antes de registrar otro.</b>` : '' }
-  const info = (c) => c ? `<div class="pinfo"><b>${esc(c.cliente)}</b> · crédito #${c.credito_id} · ${estadoChip(c.estado)}<br>Pago ${peso(c.cuota)} · debe ${peso(c.saldo)} · ${c.cuotas_pagadas}/${c.num_cuotas} pagos${c.dias_atraso ? ` · <b style="color:#ff9a9a">${c.dias_atraso} día${c.dias_atraso === 1 ? '' : 's'} de atraso</b>` : ''}
+  const info = (c) => c ? `<div class="pinfo"><b>${esc(c.cliente)}</b> · crédito #${c.credito_id} · ${estadoChip(c.estado)}<br>Pago ${peso(c.cuota)} · debe ${peso(c.saldo)} · ${c.cuotas_pagadas}/${c.num_cuotas} pagos${c.dias_atraso ? ` · <b style="color:#ff9a9a">${c.dias_atraso} día${c.dias_atraso === 1 ? '' : 's'} de atraso</b>` : ''}${alCorriente(c) > 0 ? `<br><b style="color:#ffd27a">Para estar al corriente hoy: ${peso(alCorriente(c))}</b>` : ''}
     <br>${esc([c.direccion, c.colonia].filter(Boolean).join(', ') || '')}${c.telefono || c.celular ? ' · tel. ' + esc(c.celular || c.telefono) : ''}${c.observaciones ? `<br><span class="muted">${esc(c.observaciones)}</span>` : ''}${yaHoy(c)}</div>` : ''
   formModal({
     titulo: 'Registrar pago', boton: 'Registrar abono',
@@ -2650,7 +2660,7 @@ function filaPlanilla(c, hoy) {
 const OCULTO_ASESOR = ['seguros']
 const esAsesor = () => DB.perfil.rol === 'asesor'
 const REP_OCULTO = { asesor: ['seguros', 'zona', 'gerente'], gerente: ['zona', 'gerente'], zonal: ['zona'] }
-const REP_PERMISO = { utilidad: 'ver_utilidad', contabilidad: 'ver_contabilidad' }
+const REP_PERMISO = { utilidad: 'ver_utilidad', contabilidad: 'ver_contabilidad', comisiones: 'ver_comisiones' }
 // El contador sólo ve sus reportes; utilidad y contabilidad, sólo quien tenga ese permiso
 const repOculto = (k) => (REP_OCULTO[DB.perfil.rol] || []).includes(k) || (REP_PERMISO[k] ? !puede(REP_PERMISO[k]) : DB.perfil.rol === 'contador')
 // Agrupaciones del reporte del día que le sirven a cada cargo
@@ -3519,19 +3529,19 @@ async function blobDe(path) {
   if (error) throw errorAmigable(error)
   const u = URL.createObjectURL(data); _blobs.set(path, u); _archivos.set(path, data); return u
 }
-async function verDocumento(d, volver, cambiar) {
-  if (!sb) { toast('Modo de prueba: no hay archivos.'); return }
+async function verDocumento(d, volver, cambiar, rotulo = 'Regresar a la solicitud') {
+  if (!sb && !volver) { toast('Modo de prueba: no hay archivos.'); return }
   try {
-    const u = await blobDe(d.path), img = /^image\//.test(d.mime || ''), vid = /^video\//.test(d.mime || '')
+    const u = sb ? await blobDe(d.path) : '', img = /^image\//.test(d.mime || ''), vid = /^video\//.test(d.mime || '')
     modal(`<div class="ph"><div><h3 style="font-size:19px">${esc(d.categoria)}</h3><div class="sub">${esc(d.nombre)} · subido ${esc(String(d.creado).slice(0, 10))}</div></div><button class="x" data-close aria-label="Cerrar">×</button></div>
       ${img ? `<img src="${u}" alt="${esc(d.categoria)}" style="max-width:100%;max-height:70vh;border-radius:14px;justify-self:center">` : vid ? `<video controls playsinline src="${u}" style="width:100%;max-height:70vh;border-radius:14px;background:#000"></video>` : `<div class="empty"><b>Documento PDF</b>Ábrelo para verlo completo.</div>`}
-      <div class="toolbar" style="justify-content:flex-end">${volver ? '<button class="btn ghost" type="button" data-close>← Regresar a la solicitud</button>' : ''}${cambiar ? `<label class="btn ghost"><input type="file" accept="${vid ? 'video/*' : 'image/*,application/pdf'}" id="vdCambia" hidden>${vid ? 'Cambiar este video' : 'Cambiar esta foto'}</label>` : ''}<a class="btn" href="${u}" target="_blank" rel="noopener" download="${esc(d.nombre)}">${img ? 'Descargar' : vid ? 'Descargar video' : 'Abrir PDF'}</a></div>
+      <div class="toolbar" style="justify-content:flex-end">${volver ? `<button class="btn ghost" type="button" data-close>← ${rotulo}</button>` : ''}${cambiar ? `<label class="btn ghost"><input type="file" accept="${vid ? 'video/*' : 'image/*,application/pdf'}" id="vdCambia" hidden>${vid ? 'Cambiar este video' : 'Cambiar esta foto'}</label>` : ''}<a class="btn" href="${u}" target="_blank" rel="noopener" download="${esc(d.nombre)}">${img ? 'Descargar' : vid ? 'Descargar video' : 'Abrir PDF'}</a></div>
       ${cambiar ? '<div class="note">¿Está mal? Toca «Cambiar»: la nueva la sustituye y la anterior se guarda en el historial del expediente.</div>' : ''}`, volver)
     $('#vdCambia')?.addEventListener('change', (ev) => { const f = ev.target.files?.[0]; if (f) cambiar(f) })
   } catch (e) { toast(e.userMsg || 'No se pudo abrir el archivo.', 'warn') }
 }
 // Panel de documentos: lista + subir archivo o tomar foto. «extra» suma documentos de otros expedientes ligados.
-function panelDocs(el, tipo, id, { puede = true, extra = [], titulo = 'Documentos' } = {}) {
+function panelDocs(el, tipo, id, { puede = true, extra = [], titulo = 'Documentos', volver = null } = {}) {
   if (!el) return
   const cats = CAT_DOC[tipo === 'personal' ? 'personal' : 'cliente']
   const L = DB.documentos.filter((d) => (d.tipo === tipo && d.entidad_id === id) || extra.some(([t, i]) => d.tipo === t && d.entidad_id === i))
@@ -3542,12 +3552,12 @@ function panelDocs(el, tipo, id, { puede = true, extra = [], titulo = 'Documento
       <label class="btn ghost"><input type="file" accept="image/*,application/pdf" data-dfile hidden>Subir archivo</label>
       <label class="btn"><input type="file" accept="image/*" capture="environment" data-dfile hidden>Tomar foto</label><span class="muted" data-dmsg></span></div>
       <div class="note">Fotos o PDF de hasta 10 MB. Se guardan en privado y no se pueden borrar (auditorías de 6 años).</div>` : ''}</div>`
-  $$('[data-doc]', el).forEach((b) => b.addEventListener('click', () => verDocumento(DB.documentos.find((d) => d.id === +b.dataset.doc))))
+  $$('[data-doc]', el).forEach((b) => b.addEventListener('click', () => verDocumento(DB.documentos.find((d) => d.id === +b.dataset.doc), volver, null, 'Regresar a la ficha')))
   $$('[data-dfile]', el).forEach((inp) => inp.addEventListener('change', async () => {
     const f = inp.files?.[0]; if (!f) return
     const msg = $('[data-dmsg]', el), cat = $('[data-dcat]', el).value
     msg.textContent = 'Subiendo…'; $$('.docup .btn', el).forEach((b) => b.classList.add('disabled'))
-    try { const ok = await subirDocumento(tipo, id, cat, f); if (ok) toast(`${cat} guardado.`); panelDocs(el, tipo, id, { puede, extra, titulo }) }
+    try { const ok = await subirDocumento(tipo, id, cat, f); if (ok) toast(`${cat} guardado.`); panelDocs(el, tipo, id, { puede, extra, titulo, volver }) }
     catch (e) { msg.textContent = ''; toast(e.userMsg || 'No se pudo subir el archivo.', 'warn'); $$('.docup .btn', el).forEach((b) => b.classList.remove('disabled')) }
     inp.value = ''
   }))
@@ -3683,7 +3693,7 @@ function fichaPersona(x) {
   if (foto) fotoEn($('#pfoto'), foto.path)
   $('#pedit').addEventListener('click', () => editarPersona(x))
   $('#pbaja')?.addEventListener('click', () => bajaPersona(x))
-  panelDocs($('#pdocs'), 'personal', x.id, { puede: esAdmin(), titulo: 'Foto y documentos' })
+  panelDocs($('#pdocs'), 'personal', x.id, { puede: esAdmin(), titulo: 'Foto y documentos', volver: () => { fichaPersona(x); $('#pdocs')?.scrollIntoView({ block: 'center' }) } })
 }
 function bajaPersona(x) {
   formModal({
@@ -3908,6 +3918,7 @@ const PERM_DESC = {
   ver_solicitudes: 'Solicitudes en revisión, aprobadas y rechazadas', ver_creditos: 'Los créditos de su ámbito con su saldo y atraso', ver_cobranza: 'Lo cobrado y los clientes por cobrar de su ámbito',
   ver_normalidad: 'Porcentaje de cartera al día y comparativos', ver_proyecciones: 'Metas y logros de su gerencia (o de las que le tocan)', ver_cajas: 'Dinero en caja: el asesor ve la suya, el gerente las de su gerencia',
   ver_tesoreria: 'Flujo del dinero y movimientos de sus cajas (Nexus Capital MX y Tesorería sólo quien ve toda la empresa)', ver_reportes: 'Reportes de cartera, comisiones y gastos de su ámbito',
+  ver_comisiones: 'Reporte de comisiones (Reportes → Comisiones). Encendido sólo para Tesorería; enciéndeselo a quien tú decidas',
   ver_utilidad: 'Reporte de utilidad (interés menos gastos). Apagado para todos: enciéndelo sólo a quien tú decidas', ver_contabilidad: 'Reportes para el contador: colocación, ingresos por cobranza, egresos y control de cartera. Sólo consulta y descarga',
   registrar_pagos: 'Cobrar a los clientes desde el celular', crear_solicitudes: 'Capturar créditos nuevos, renovaciones y recompras', resolver_solicitudes: 'Mesa de control: autorizar, pedir corrección, rechazar o cancelar',
   registrar_gastos: 'Gasolina, papelería y otros gastos; salen de la caja del gerente', cancelar_pagos: 'Quitar un pago capturado por error (queda guardado con su motivo)', editar_datos_cliente: 'Sólo las personas de confianza: evita que un asesor cambie teléfonos o direcciones antes de irse', revertir_desembolsos: 'Deshacer un crédito que el cliente ya no quiso (sin pagos)', tesoreria_excedente: 'Sacar dinero de más de la caja de un gerente y depositarlo al banco',
@@ -3924,7 +3935,7 @@ function matrizPermisos() {
     <div class="note-card"><b>Dos cosas distintas:</b><br>• <b>Aquí (permisos)</b> decides <b>QUÉ</b> pantallas ve y qué puede hacer cada cargo.<br>• <b>DE QUIÉN</b> son los datos que ve lo decide su <b>ámbito</b> (Usuarios → Editar): el asesor sólo ve su ruta, el gerente su gerencia, el zonal su zona, el regional su región y el administrador o dirección toda la empresa.<br>Ejemplo: si al asesor le prendes «Cajas», ve <b>sólo su caja</b>, no la de los demás. Lo revisa la base de datos: aunque quisiera, no puede ver lo de otros.</div>
     <div class="field sel" style="display:block"><label for="pcargo">Cargo</label><select class="ctl" id="pcargo" style="width:100%">${cargosPerm().map((x) => `<option value="${x}"${x === r ? ' selected' : ''}>${esc(ROLES[x])}</option>`).join('')}</select></div>
     <div class="pinfo">Con el cargo <b>${esc(ROLES[r] || '')}</b> se ven los datos de <b>${esc(veTxt(r))}</b>.${r === 'mesa' ? ' Mesa sólo ve solicitudes y el historial del cliente, nunca la cartera.' : ''}</div>
-    ${PERMISOS.map(([g, L]) => `<h3 class="sec-title" style="margin-top:4px">${g}</h3><div class="perms">${L.map(fila).join('')}</div>`).join('')}
+    ${permisosVista().map(([g, L]) => `<h3 class="sec-title" style="margin-top:4px">${g}</h3><div class="perms">${L.map(fila).join('')}</div>`).join('')}
     <div class="note">Cada quien sólo ve la parte de la empresa de sus rutas. Lo de «Puede hacer» también lo revisa la base de datos: si no lo tiene, el sistema lo rechaza. Mesa de control es externa: aunque le prendas secciones, nunca ve la cartera ni los clientes; sólo las solicitudes y el historial del cliente de cada una. Dar de alta usuarios, estructura y parámetros es sólo de administrador y dirección.</div></div>`
 }
 function pintarPermisos() {
@@ -3959,7 +3970,7 @@ function pintarPermisosPersona() {
       <span class="sw"><input type="checkbox" data-pp="${k}"${val ? ' checked' : ''}${dueno ? '' : ' disabled'} aria-label="${esc(t)}"><i></i></span></label>` }
   el.innerHTML = `<div class="card panel"><div class="ph"><div><h3>Permisos de una persona</h3><div class="sub">Para darle o quitarle algo a alguien en específico sin cambiar a todo su cargo. Lo que no cambies aquí, sigue igual que su cargo.</div></div></div>
     ${gente.length ? `<div class="field sel" style="display:block"><label for="ppers">Persona</label><select class="ctl" id="ppers" style="width:100%">${gente.map((x) => `<option value="${esc(x.id)}"${x.id === permPersona ? ' selected' : ''}>${esc(x.nombre || x.correo)} · ${esc(ROLES[x.rol] || x.rol)}</option>`).join('')}</select></div>
-    ${PERMISOS.map(([g, L]) => `<h3 class="sec-title" style="margin-top:4px">${g}</h3><div class="perms">${L.map(fila).join('')}</div>`).join('')}
+    ${permisosVista().map(([g, L]) => `<h3 class="sec-title" style="margin-top:4px">${g}</h3><div class="perms">${L.map(fila).join('')}</div>`).join('')}
     ${dueno && (DB.permisosUsuario || []).some((q) => q.usuario === permPersona) ? '<div class="toolbar" style="justify-content:flex-end"><button class="btn ghost" type="button" id="ppReset">Quitar sus excepciones (que quede igual que su cargo)</button></div>' : ''}`
     : '<div class="empty"><b>Todavía no hay personal dado de alta</b>Invita usuarios en la pestaña Usuarios.</div>'}</div>`
   $('#ppers')?.addEventListener('change', (e) => { permPersona = e.target.value; pintarPermisosPersona() })
