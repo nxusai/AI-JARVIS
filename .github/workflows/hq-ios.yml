@@ -1,0 +1,125 @@
+# Compila la app de iPhone de NXUS HQ (carpeta hq-ios) y la sube a TestFlight.
+# Corre sola cuando cambia hq-ios/, o a mano: GitHub → Actions → "NXUS HQ iPhone" → Run workflow.
+# Necesita 4 secretos del repositorio (Settings → Secrets and variables → Actions):
+#   APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (el contenido completo del archivo .p8)
+# Los cambios de la página de HQ NO necesitan esto: la app abre nxus-hq.netlify.app y se ven al instante.
+name: NXUS HQ iPhone
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/jarvis-project-setup-gs6uu2]
+    paths: ['hq-ios/**', '.github/workflows/hq-ios.yml']
+
+concurrency:
+  group: hq-ios
+  cancel-in-progress: false
+
+jobs:
+  testflight:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Revisar secretos
+        id: secretos
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          falta=""
+          for s in APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do
+            [ -z "${!s}" ] && falta="$falta $s"
+          done
+          if [ -z "$falta" ]; then echo "listo=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "listo=false" >> "$GITHUB_OUTPUT"
+          msg="Faltan secretos en GitHub (Settings → Secrets and variables → Actions):$falta"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "::error::$msg"; exit 1; fi
+          echo "::notice::$msg. Solo pruebo que compila, sin subir."
+
+      - name: Elegir el Xcode más nuevo
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1)
+          [ -n "$X" ] && sudo xcode-select -s "$X/Contents/Developer"
+          xcodebuild -version
+
+      - name: Armar el proyecto
+        working-directory: hq-ios
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Probar que compila (sin firmar, mientras no hay llaves)
+        if: steps.secretos.outputs.listo != 'true'
+        working-directory: hq-ios
+        run: |
+          xcodebuild build -project NXUSHQ.xcodeproj -scheme NXUSHQ \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO | tail -n 40
+          test "${PIPESTATUS[0]}" -eq 0
+          echo "✅ El código compila. Faltan las llaves para firmar y subir."
+
+      - name: Llave de App Store Connect
+        if: steps.secretos.outputs.listo == 'true'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/llave"
+          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/llave/AuthKey_$ASC_KEY_ID.p8"
+          echo "LLAVE=$RUNNER_TEMP/llave/AuthKey_$ASC_KEY_ID.p8" >> "$GITHUB_ENV"
+
+      - name: Compilar y firmar
+        if: steps.secretos.outputs.listo == 'true'
+        working-directory: hq-ios
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          xcodebuild archive \
+            -project NXUSHQ.xcodeproj -scheme NXUSHQ \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/NXUSHQ.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$LLAVE" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            | tail -n 60
+          test "${PIPESTATUS[0]}" -eq 0
+
+      - name: Subir a TestFlight
+        if: steps.secretos.outputs.listo == 'true'
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>$APPLE_TEAM_ID</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/NXUSHQ.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$LLAVE" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          echo "✅ Subida a TestFlight (build ${{ github.run_number }}). Apple tarda 5-30 min en procesarla."
+
+      - name: Borrar la llave
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/llave"

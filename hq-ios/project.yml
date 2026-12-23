@@ -1,0 +1,49 @@
+# NXUS HQ para iPhone y iPad. XcodeGen arma el proyecto de Xcode con este archivo
+# (lo corre la Mac de GitHub Actions: .github/workflows/hq-ios.yml).
+name: NXUSHQ
+options:
+  bundleIdPrefix: com.nxusai
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+targets:
+  NXUSHQ:
+    type: application
+    platform: iOS
+    sources: [NXUSHQ]
+    scheme: {}
+    info:
+      path: NXUSHQ/Info.plist
+      properties:
+        CFBundleDisplayName: NXUS HQ
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen:
+          UIColorName: Fondo
+        UIStatusBarStyle: UIStatusBarStyleLightContent
+        UIViewControllerBasedStatusBarAppearance: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSMicrophoneUsageDescription: NEX usa el micrófono para escucharte cuando le hablas o dictas.
+        NSCameraUsageDescription: Para tomar fotos del equipo y de los trabajos del portafolio.
+        NSPhotoLibraryUsageDescription: Para subir fotos del equipo y de los trabajos del portafolio.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nxusai.hq
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_BITCODE: false
