@@ -213,3 +213,9 @@ Estados: **confirmado** (visto en pantalla o en una página oficial), **pendient
 - Flyer en feed (4:5) e historia (9:16): `aurelius/redes/cumpleanos/`. Esmeralda y oro, globos y confeti, "NO PAGA!" en oro; con dirección y redes (@aurelius.mx, TikTok @aureliusmx, Facebook Aurelius).
 - Las condiciones no se inventaron: va "Aplican condiciones · Pregúntanos por mensaje". Pendiente que Eduardo diga cuáles son (mínimo de acompañantes, identificación, día o semana del cumple, si es solo el come todo).
 - Cuando la promo se publique, cambiar también el mensaje de ManyChat "Aurelius | General | Respuesta" con las condiciones.
+
+## 24 dic 2026 · Estrategia de redes y "Formato Aurelius" (fuente: Eduardo en el chat + 3 investigaciones con fuentes)
+- Eduardo: "No me están gustando los post". Diagnóstico: eran flyers tipográficos (letras doradas, globos, confeti, mucho texto), sin gente real, sin oferta con fecha y sin forma de medir. El flyer "El cumpleañero no paga" del 24 dic es ejemplo de lo que ya NO se hace.
+- **Leer `docs/estrategia-redes-aurelius.md` completo antes de cualquier post, reel, historia o flyer de Aurelius.** Ahí está el formato de edición en 4 tiempos (gancho 0–1.5 s, promesa antes de 3 s, prueba, acción), los momentos de firma (desfile imperial, brindis imperial, vapor del César, "Aurelius aprueba"), las series semanales, el diseño de carruseles, captions, cómo medir y la lista de revisión.
+- Reglas clave: gente real y comida real primero (nada de platillos con IA); meta de cada pieza = que se mande por DM; una sola llamada a la acción con palabra clave/código/WhatsApp para medir; máximo 2 tipografías; máximo 5 hashtags; subir nativo sin marca de agua; pautar solo lo que funcionó en orgánico, con objetivo de mensajes, no de alcance.
+- Prompt para auditar las redes actuales con la extensión: `docs/prompt-auditoria-redes-aurelius.md` (pendiente que Eduardo lo corra).
