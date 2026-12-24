@@ -2243,11 +2243,11 @@ VIEWS.cobranza = {
     rows.forEach((r) => { r.exig = exR.get(r.ruta_id) || 0 }); const exig = sum(rows, (r) => r.exig)
     this.unaRuta = rows.length === 1 ? rows[0].ruta_id : null
     if (this.unaRuta) return `${head('Mi ruta de cobro', 'Toca «Cobrar» en cada cliente. Los colores dicen cómo va: verde al día, amarillo atrasado, rosa alto riesgo y rojo vencido.')}
-      <div class="statrow c5">${[['Cobrado hoy', peso(tot), `de ${peso(exig)} exigible hoy`], ['Clientes cobrados hoy', cobradosTxt(cli)], ['Pagos registrados hoy', NUM.format(sum(rows, (r) => r.pagos))], ['Promedio diario', peso(prom), 'de los días que hubo cobranza en las 2 semanas anteriores, sin contar hoy'], ['Avance', pct(cli.n, cli.de) + '%', 'clientes cobrados ÷ por cobrar']]
+      <div class="statrow c5">${[['Cobrado hoy', peso(tot), exig ? `${pct(tot, exig)}% de ${peso(exig)} exigible hoy` : 'hoy no hay nada exigible'], ['Clientes cobrados hoy', cobradosTxt(cli)], ['Pagos registrados hoy', NUM.format(sum(rows, (r) => r.pagos))], ['Promedio diario', peso(prom), 'de los días que hubo cobranza en las 2 semanas anteriores, sin contar hoy'], ['Avance', pct(cli.n, cli.de) + '%', 'clientes cobrados ÷ por cobrar']]
         .map(([l, v, d]) => `<div class="card lift"><div class="lab">${l}</div><div class="val">${v}</div>${d ? `<div class="deq">${d}</div>` : ''}</div>`).join('')}</div>
       <div class="card panel" id="miRuta"></div><div class="note">${COBRADOS_NOTA} ${notaCierre()}</div>`
     return `${head('Cobranza', 'Cobro en efectivo por ruta: lo cobrado hoy, el ritmo normal de cada ruta y quién trae atraso. Toca una ruta para ver sus clientes por color y en su orden de visita.', '<button class="btn ghost" type="button" id="cprom">Promesas de pago</button><button class="btn ghost" type="button" id="cdia">Reporte del día</button>' + (false ? '<button class="btn" type="button" id="cpago"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Registrar pago</button>' : ''))}
-      <div class="statrow c5">${[['Cobrado hoy', peso(tot), `de ${peso(exig)} exigible hoy`], ['Clientes cobrados hoy', cobradosTxt(cli)], ['Pagos registrados hoy', NUM.format(sum(rows, (r) => r.pagos))], ['Promedio diario', peso(prom), 'de los días que hubo cobranza en las 2 semanas anteriores, sin contar hoy'], ['Avance', pct(cli.n, cli.de) + '%', 'clientes cobrados ÷ por cobrar']]
+      <div class="statrow c5">${[['Cobrado hoy', peso(tot), exig ? `${pct(tot, exig)}% de ${peso(exig)} exigible hoy` : 'hoy no hay nada exigible'], ['Clientes cobrados hoy', cobradosTxt(cli)], ['Pagos registrados hoy', NUM.format(sum(rows, (r) => r.pagos))], ['Promedio diario', peso(prom), 'de los días que hubo cobranza en las 2 semanas anteriores, sin contar hoy'], ['Avance', pct(cli.n, cli.de) + '%', 'clientes cobrados ÷ por cobrar']]
         .map(([l, v, d]) => `<div class="card lift"><div class="lab">${l}</div><div class="val">${v}</div>${d ? `<div class="deq">${d}</div>` : ''}</div>`).join('')}</div>
       <div class="card panel"><div class="ph"><h3>Por ruta</h3></div>
         <div class="tablewrap"><table class="tbl"><thead><tr><th>Ruta</th><th>Asesor</th><th>Gerencia</th><th class="num">Exigible hoy</th><th class="num">Cobrado hoy</th><th class="num">Clientes cobrados</th><th class="num">Pagos</th><th class="num">Promedio diario</th><th class="num">Avance</th><th class="num">Clientes con atraso</th><th class="num">Saldo en atraso</th></tr></thead><tbody>
@@ -4404,37 +4404,24 @@ function invitarUsuario() {
 
 // ============================================================ Normalidad
 // Normalidad (fórmula del administrador) = cartera al día ÷ cartera total × 100, en dinero.
-// Como dato de apoyo se muestra también lo cobrado contra lo que tocaba cobrar.
-function agenda(desde, hasta) {
-  const m = new Map()
-  // Créditos traídos del sistema anterior: los pagos que ya venían cobrados de allá no se esperan aquí
-  // (si no, la efectividad compararía lo cobrado en este sistema contra pagos que se cobraron en el otro)
-  const aqui = new Map(); DB.pagos.forEach((x) => aqui.set(x.credito_id, (aqui.get(x.credito_id) || 0) + x.monto))
-  sc.cartera().forEach((c) => {
-    const previos = c.origen === 'migrado' && c.cuota > 0 ? Math.max(0, Math.floor((c.total_pagar - c.saldo - (aqui.get(c.credito_id) || 0)) / c.cuota + 1e-4)) : 0
-    for (let k = previos + 1; k <= c.num_cuotas; k++) {
-      const d = fechaPagoK(c, k)
-      if (d > hasta) break
-      if (d < desde) continue
-      const key = c.ruta_id + '|' + d, x = m.get(key) || { n: 0, s: 0 }
-      x.n++; x.s += c.cuota; m.set(key, x)
-    }
-  })
-  return m
+// Efectividad (fórmula del administrador) = cobrado del día ÷ exigible del día (lo que toca ese día + los atrasos).
+// Exigible por ruta: el mismo número que sale en Cobranza y en el reporte «Exigible del día»
+function exigibleRutas(d) {
+  const m = new Map(); exigibleDia(sc.cartera(), d).forEach((x) => m.set(x.c.ruta_id, (m.get(x.c.ruta_id) || 0) + x.total)); return m
 }
 const semaforo = (p) => (p >= PARAM('meta_normalidad', 95) ? 'ok' : p >= PARAM('meta_normalidad', 95) - 15 ? 'wait' : 'bad')
 const rangoFechas = (a, b) => { const out = []; for (let d = a; d <= b; d = addDays(d, 1)) out.push(d); return out }
 VIEWS.normalidad = {
-  r: {}, rango: '30', nivel: 'ruta', fecha: null, comp: 'mes', A: null, B: null,
-  // Las fechas elegidas: la normalidad es la del día «Hasta»; la efectividad y la gráfica van de «Desde» a «Hasta»
-  fechas() { rangoIni(this.r, 'mes'); this.fecha = this.r.hasta; this.rango = String(dias(this.r.desde, this.r.hasta) + 1) },
+  r: {}, nivel: 'ruta', fecha: null, comp: 'mes', A: null, B: null,
+  // Se revisa un solo día (normalidad y efectividad son diarias); la gráfica enseña los 30 días que terminan en ese día
+  fechas() { rangoIni(this.r, 'hoy'); this.fecha = this.r.hasta },
   html() {
     const hoy = DB.hoy
     this.fechas()
     const mes = hoy.slice(0, 7), mesAnt = addDays(hoy.slice(0, 8) + '01', -1).slice(0, 7), anio = +hoy.slice(0, 4)
     if (!this.A || (this.comp === 'anio' && ['asesor', 'gerente'].includes(DB.perfil.rol))) this.ajustarComp()
     return `${head('Normalidad', `Cartera al día ÷ cartera total, en dinero. Meta: ${PARAM('meta_normalidad', 95)} %.`,
-      rangoHtml(this.r, 'nrango'))}
+      diaHtml(this.r, 'nrango'))}
       <section class="kpis" id="nk"></section>
       <div class="card panel"><div class="ph"><div><h3>Normalidad por día</h3><div class="sub" id="ngsub"></div></div></div><div class="chart-box" style="height:250px"><canvas id="nchart"></canvas></div></div>
       <div class="card panel"><div class="ph"><div><h3>Comparar periodos</h3><div class="sub">Un día contra otro, un mes contra otro o un año contra otro</div></div>
@@ -4444,7 +4431,7 @@ VIEWS.normalidad = {
         <div class="chart-box" style="height:240px"><canvas id="ncchart"></canvas></div></div>
       <div class="card panel"><div class="ph"><div><h3>Por nivel</h3><div class="sub" id="nsub"></div></div><div class="tabs" id="nnivel">${[['ruta', 'Ruta'], ['gerencia', 'Gerencia'], ['zona', 'Zona']].map(([k, t]) => `<button type="button" data-n="${k}" class="${this.nivel === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>
         <div id="ntabla"></div>
-        <div class="note">Normalidad = saldo de créditos al día ÷ saldo total. «Efectividad» compara lo cobrado con las cuotas que vencían en las fechas que elijas arriba. En los créditos traídos del sistema anterior no se esperan los pagos que ya venían cobrados de allá. Verde: en meta · ámbar: hasta 15 puntos abajo.</div></div>`
+        <div class="note">Normalidad = saldo de créditos al día ÷ saldo total. Efectividad = cobrado ese día ÷ total por cobrar ese día (lo que toca más los atrasos); es el mismo «Exigible» de Cobranza. Puede pasar de 100 % si hay clientes que adelantan. Verde: en meta · ámbar: hasta 15 puntos abajo.</div></div>`
   },
   ajustarComp() {
     const hoy = DB.hoy
@@ -4454,7 +4441,7 @@ VIEWS.normalidad = {
     else { this.A = String(+hoy.slice(0, 4) - 1); this.B = hoy.slice(0, 4) }
   },
   init() {
-    bindRango(this.r, 'nrango', () => { this.fechas(); reveal(); this.pintar(); this.grafica() })
+    bindDia(this.r, 'nrango', () => render())
     $$('#nnivel button').forEach((b) => b.addEventListener('click', () => { this.nivel = b.dataset.n; $$('#nnivel button').forEach((x) => x.classList.toggle('on', x === b)); this.tabla() }))
     $$('#ncomp button').forEach((b) => b.addEventListener('click', () => { this.comp = b.dataset.c; $$('#ncomp button').forEach((x) => x.classList.toggle('on', x === b)); this.ajustarComp(); this.comparar() }))
     this.pintar(); this.grafica(); this.comparar()
@@ -4463,16 +4450,14 @@ VIEWS.normalidad = {
   pintar() {
     const d = this.fecha, esHoy = d === DB.hoy
     const N = esHoy ? normalidadHoy(sc.cartera()) : (() => { const x = this.enFecha(d); return { ...x, p: x.tot ? (x.ok / x.tot) * 100 : 0 } })()
-    const n = +this.rango || 7, hace = n === 1 ? 'ayer' : n === 7 ? 'hace una semana' : `hace ${n} días`
-    const ant = this.enFecha(addDays(d, -n)), pAnt = ant.tot ? (ant.ok / ant.tot) * 100 : 0
-    const desde = addDays(d, -(n - 1)), ag = agenda(desde, d)
-    let esp = 0; ag.forEach((v) => { esp += v.s })
-    const cob = sum(sc.recaudo().filter((r) => r.fecha >= desde && r.fecha <= d), (r) => r.monto)
+    const ant = this.enFecha(addDays(d, -1)), pAnt = ant.tot ? (ant.ok / ant.tot) * 100 : 0
+    let esp = 0; exigibleRutas(d).forEach((v) => { esp += v })
+    const cob = sum(sc.recaudo().filter((r) => r.fecha === d), (r) => r.monto)
     const k = [
-      { lab: 'Normalidad', val: p2(N.p) + '%', meta: `${esHoy ? 'hoy' : 'al ' + fechaCorta(d)} · ${hace} ${p2(pAnt)}%`, g: [COL.green, COL.teal], st: semaforo(N.p) },
+      { lab: 'Normalidad', val: p2(N.p) + '%', meta: `${esHoy ? 'hoy' : 'al ' + fechaCorta(d)} · ${esHoy ? 'ayer' : 'un día antes'} ${p2(pAnt)}%`, g: [COL.green, COL.teal], st: semaforo(N.p) },
       { lab: 'Cartera al día', val: peso(N.ok), meta: 'saldo de créditos sin atraso', g: [COL.teal, COL.blue] },
       { lab: 'Cartera total', val: peso(N.tot), meta: 'saldo por cobrar', g: [COL.blue, COL.violet] },
-      { lab: 'Efectividad', val: pct2(cob, esp) + '%', meta: `cobrado ${peso(cob)} de ${peso(esp)} esperado · ${rangoTxt(this.r)}`, g: [COL.violet, COL.teal] },
+      { lab: 'Efectividad', val: esp ? pct2(cob, esp) + '%' : '—', meta: `cobrado ${peso(cob)} de ${peso(esp)} por cobrar ${rangoTxt(this.r)}, con atrasos`, g: [COL.violet, COL.teal] },
     ]
     $('#nk').innerHTML = k.map((x) => `<div class="card kpi lift"><div class="row1"><div class="ico" style="background:linear-gradient(135deg,${x.g[0]},${x.g[1]})"><svg viewBox="0 0 24 24">${ICON.normalidad}</svg></div>${x.st ? `<span class="st ${x.st}">${x.st === 'ok' ? 'En meta' : x.st === 'wait' ? 'Atención' : 'Baja'}</span>` : ''}</div>
       <div><div class="lab">${x.lab}</div><div class="val">${x.val}</div><div class="meta">${x.meta}</div></div></div>`).join('')
@@ -4480,8 +4465,8 @@ VIEWS.normalidad = {
     this.tabla()
   },
   tabla() {
-    const d = this.fecha, nivel = this.nivel, esHoy = d === DB.hoy, n = +this.rango || 7
-    const desde = addDays(d, -(n - 1)), ag = agenda(desde, d), rec = sc.recaudo().filter((r) => r.fecha >= desde && r.fecha <= d)
+    const d = this.fecha, nivel = this.nivel, esHoy = d === DB.hoy
+    const ex = exigibleRutas(d), rec = sc.recaudo().filter((r) => r.fecha === d)
     const m = new Map()
     const get = (r) => {
       const id = r[nivel + '_id']; let y = m.get(id)
@@ -4495,7 +4480,7 @@ VIEWS.normalidad = {
       DB.rutas.filter(inScope).forEach((r) => { SCOPE = 'ruta:' + r.ruta_id; const x = historiaNormalidad([d]).get(d); const y = get(r); y.tot += x.tot; y.ok += x.ok })
       SCOPE = k0
     }
-    ag.forEach((v, k) => { const r = DB.R[+k.split('|')[0]]; if (r) get(r).esp += v.s })
+    ex.forEach((v, k) => { const r = DB.R[k]; if (r) get(r).esp += v })
     rec.forEach((x) => { const r = DB.R[x.ruta_id]; if (r) get(r).cob += x.monto })
     const rows = [...m.values()].map((y) => ({ ...y, p: y.tot ? (y.ok / y.tot) * 100 : 0, pc: pct(y.cob, y.esp) })).sort((a, b) => a.p - b.p)
     const chip = (p) => `<span class="st ${semaforo(p)}">${p2(p)}%</span>`
@@ -4505,11 +4490,12 @@ VIEWS.normalidad = {
       { t: 'Normalidad', num: 1, f: (r) => chip(r.p), tot: (r) => chip((sum(r, (x) => x.ok) / Math.max(1, sum(r, (x) => x.tot))) * 100) },
       { t: 'Cartera al día', num: 1, f: P('ok'), tot: T('ok') }, { t: 'Cartera total', num: 1, b: 1, f: P('tot'), tot: T('tot') },
       { t: 'Con atraso', num: 1, f: (r) => peso(r.tot - r.ok), tot: (r) => peso(sum(r, (x) => x.tot - x.ok)) },
-      { t: `Efectividad (${n} d)`, num: 1, f: (r) => r.esp ? pct2(r.cob, r.esp) + '%' : '—', tot: (r) => pct2(sum(r, (x) => x.cob), sum(r, (x) => x.esp)) + '%' },
+      { t: 'Por cobrar (con atrasos)', num: 1, f: P('esp'), tot: T('esp') }, { t: 'Cobrado', num: 1, f: P('cob'), tot: T('cob') },
+      { t: 'Efectividad', num: 1, f: (r) => r.esp ? pct2(r.cob, r.esp) + '%' : '—', tot: (r) => pct2(sum(r, (x) => x.cob), sum(r, (x) => x.esp)) + '%' },
     ], rows, true)
   },
   grafica() {
-    const fin = this.fecha, n = Math.max(7, +this.rango || 7), dd = rangoFechas(addDays(fin, -(n - 1)), fin)
+    const fin = this.fecha, n = 30, dd = rangoFechas(addDays(fin, -(n - 1)), fin)
     const H = historiaNormalidad(dd), meta = PARAM('meta_normalidad', 95)
     const ys = dd.map((d) => { const x = H.get(d); return x.tot ? +((x.ok / x.tot) * 100).toFixed(1) : null })
     $('#ngsub').textContent = `Del ${fechaCorta(dd[0])} al ${fechaCorta(fin)} · ${scopeLabel()}`
@@ -4649,11 +4635,11 @@ VIEWS.proyecciones = {
   capturar(gid, rows) {
     const g = DB.gerencias.find((x) => x.id === gid), d = this.fecha, jefe = autorizaProy()
     const R = rows.filter((r) => r.gerencia_id === gid && (jefe || r.estado !== 'autorizada'))
-    const ag = agenda(d, d), esp = (id) => ag.get(id + '|' + d)?.s || 0
+    const ex = exigibleRutas(d), esp = (id) => ex.get(id) || 0
     const inp = (r, k, v, ph, step, max) => `<input class="ctl" type="number" inputmode="decimal" min="0"${max ? ` max="${max}"` : ''} step="${step}" data-pr="${r.id}" data-k="${k}" value="${v ?? ''}" placeholder="${ph}" aria-label="${k} de ${esc(r.ruta)}">`
     modal(`<div class="ph"><div><h3 style="font-size:19px">Proyección · ${esc(g?.nombre || '')}</h3><div class="sub">${d === DB.hoy ? 'Hoy' : fechaCorta(d)} · por ruta. ${jefe ? 'Al guardar quedan «por autorizar».' : 'Las puedes corregir hasta que el zonal las autorice.'} El cumplimiento lo llena solo el sistema.</div></div><button class="x" data-close aria-label="Cerrar">×</button></div>
       <form id="pform"><div class="pgrid"><div class="ph0">Ruta</div><div class="ph0">Cobranza $</div><div class="ph0">Colocación $</div><div class="ph0">Normalidad %</div>
-        ${R.map((r) => `<div class="pr"><b>${esc(r.ruta)}</b><small>${esc(r.asesor)}${esp(r.id) ? ' · le toca cobrar ' + peso(esp(r.id)) : ''}</small></div>${inp(r, 'cobro', r.mCob, esp(r.id) ? Math.round(esp(r.id)) : '0', '50')}${inp(r, 'colocacion', r.mCol, '0', '100')}${inp(r, 'normalidad', r.mNor, PARAM('meta_normalidad', 95), '0.1', 100)}`).join('')}</div>
+        ${R.map((r) => `<div class="pr"><b>${esc(r.ruta)}</b><small>${esc(r.asesor)}${esp(r.id) ? ' · por cobrar con atrasos ' + peso(esp(r.id)) : ''}</small></div>${inp(r, 'cobro', r.mCob, esp(r.id) ? Math.round(esp(r.id)) : '0', '50')}${inp(r, 'colocacion', r.mCol, '0', '100')}${inp(r, 'normalidad', r.mNor, PARAM('meta_normalidad', 95), '0.1', 100)}`).join('')}</div>
       <div class="err" id="pErr" role="alert"></div>
       <div class="toolbar" style="justify-content:flex-end"><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn" type="submit" id="pOk">Guardar proyección</button></div></form>`)
     $('#pform').addEventListener('submit', async (e) => {
