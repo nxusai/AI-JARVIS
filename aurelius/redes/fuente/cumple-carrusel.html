@@ -1,0 +1,33 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="cumple.css"><script src="cumple.js"></script>
+<style>
+#shot{height:1350px;background:#000}
+.foto{position:absolute;inset:0;width:1080px;height:1350px;object-fit:cover}
+.som{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.55) 0,rgba(0,0,0,0) 22%,rgba(0,0,0,0) 45%,rgba(0,0,0,.85) 75%,rgba(0,0,0,.95) 100%)}
+.fino{position:absolute;inset:28px;border:2px solid rgba(217,174,82,.8);z-index:8}
+.t{font-family:Anton;text-transform:uppercase;-webkit-text-stroke:12px #000;paint-order:stroke fill;line-height:1}
+.st{display:inline-block;background:#FFD45C;color:#111;font-family:Anton;padding:8px 30px 2px;border:5px solid #111;border-radius:12px;box-shadow:8px 8px 0 #111;font-size:64px;transform:rotate(-3deg)}
+.e{font-family:'Noto Color Emoji'}
+.paso{display:flex;align-items:center;gap:30px;text-align:left;margin:0 90px 30px}
+.num{flex:none;width:96px;height:96px;border-radius:50%;background:linear-gradient(180deg,#ffe39a,#d9a441);color:#1a1004;font-family:Anton;font-size:62px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 4px #000,0 0 0 6px #e9c46a}
+.paso div{font-family:Anton;font-size:58px;color:#fff;-webkit-text-stroke:8px #000;paint-order:stroke fill;line-height:1.05}
+.paso b{color:#FFD45C;font-weight:400}
+.mini{position:absolute;left:50%;margin-left:-60px;top:52px;width:120px;z-index:9}
+</style>
+<div id="shot"><div id="s"></div></div>
+<script>
+const n=+(new URLSearchParams(location.search).get('n')||1);const s=document.getElementById('s');
+const base=f=>`<img class="foto" src="cumple-fotos/${f}.jpg"><div class="som"></div><div class="fino"></div><img class="mini" src="logo-alfa.png">`;
+if(n==1)s.innerHTML=base('f1')+`<div class="a" style="top:880px;z-index:9"><span class="st">¿CUMPLES AÑOS? <span class="e">🎂</span></span></div>
+ <div class="a t" style="top:990px;font-size:110px;color:#fff;z-index:9">EL CUMPLEAÑERO</div>
+ <div class="a t oro2" style="top:1095px;font-size:190px;color:#FFD45C;z-index:9">NO PAGA</div>
+ <div class="a" style="top:1290px;font-family:Cinzel;font-size:24px;letter-spacing:6px;color:#e9c46a;z-index:9">DESLIZA →</div>`;
+if(n==2)s.innerHTML=base('f2')+`<div class="a t" style="top:700px;font-size:96px;color:#FFD45C;z-index:9">ASÍ DE FÁCIL</div>
+ <div class="a" style="top:840px;z-index:9">
+  <div class="paso"><span class="num">1</span><div>Escríbenos <b>CUMPLE</b> por mensaje</div></div>
+  <div class="paso"><span class="num">2</span><div>Te mandamos las <b>condiciones</b></div></div>
+  <div class="paso"><span class="num">3</span><div>Ven con tu banda <b>y celebra</b> <span class="e">👑</span></div></div></div>`;
+if(n==3)s.innerHTML=base('f3')+`<div class="a t" style="top:820px;font-size:104px;color:#fff;z-index:9">EL IMPERIO</div>
+ <div class="a t" style="top:925px;font-size:104px;color:#FFD45C;z-index:9">TE ESPERA</div>
+ <div class="a" style="top:1060px;z-index:9"><span class="chip"><b>COME TODO</b> · TODOS LOS DÍAS · 8 AM – 11 PM</span></div>
+ <div class="a pie" style="top:1150px;z-index:9">${pie()}</div>`;
+</script>
