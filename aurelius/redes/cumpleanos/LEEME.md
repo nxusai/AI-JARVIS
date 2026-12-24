@@ -11,7 +11,7 @@ Pedido que le llegó a Eduardo: "el cumpleañero NO PAGA · VEN Y FESTEJA TU CUM
 ## Texto para publicar
 ¡EL CUMPLEAÑERO NO PAGA! 🎂👑
 Ven y festeja tu cumple con nosotros. Tú cumples años… nosotros cumplimos tus antojos 😏
-Trae a tu banda y llegue el emperador del día: aquí nadie te cuenta los platos.
+Trae a tu banda y siéntete el emperador del día: aquí nadie te cuenta los platos.
 🕗 Todos los días de 8 am a 11 pm
 📍 Plaza Allende · C. Ignacio Allende 20-A · Coacalco
 💬 Mándanos mensaje para conocer las condiciones.
