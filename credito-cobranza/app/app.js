@@ -4402,6 +4402,17 @@ function invitarUsuario() {
   $('#f_rol').addEventListener('change', (e) => casillasAmbito(e.target.value, ''))
 }
 
+// ============================================================ Letrero de Netlify
+// Netlify lo pone flotando sobre la página y tapaba el botón de cerrar. No se quita: ya dentro del sistema va al final de la página.
+function acomodaLetrero() {
+  const f = document.getElementById('nl-badge-frame'); if (!f) return
+  const dest = $('#app').hidden ? document.body : $('#main')
+  if (f.parentNode !== dest) dest.appendChild(f)
+}
+new MutationObserver(acomodaLetrero).observe(document.body, { childList: true })
+new MutationObserver(acomodaLetrero).observe($('#app'), { attributes: true, attributeFilter: ['hidden'] })
+acomodaLetrero()
+
 // ============================================================ Normalidad
 // Normalidad (fórmula del administrador) = cartera al día ÷ cartera total × 100, en dinero.
 // Efectividad (fórmula del administrador) = cobrado del día ÷ exigible del día (lo que toca ese día + los atrasos).
