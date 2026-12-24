@@ -171,3 +171,8 @@ Estados: **confirmado** (visto en pantalla o en una página oficial), **pendient
 - Lo que funciona en sus videos de meseros: las risas (la cocinera que no para de reír es el mejor gancho), los aplausos y los gestos dramáticos. Se hicieron 3 formatos: "nadie canta bien", "calificamos a los meseros" (tarjetas con puntaje) y "POV: es sábado".
 - Juego con el lema: "Conquistando el canta todo".
 - Las canciones tienen derechos de autor: para orgánico sí; para anuncio pagado en Meta hay riesgo de silencio o rechazo (usar versión con música propia si se pauta).
+
+## 24 dic 2026 · Promo "El cumpleañero no paga" (fuente: Eduardo en el chat)
+- Flyer en feed (4:5) e historia (9:16): `aurelius/redes/cumpleanos/`. Esmeralda y oro, globos y confeti, "NO PAGA!" en oro; con dirección y redes (@aurelius.mx, TikTok @aureliusmx, Facebook Aurelius).
+- Las condiciones no se inventaron: va "Aplican condiciones · Pregúntanos por mensaje". Pendiente que Eduardo diga cuáles son (mínimo de acompañantes, identificación, día o semana del cumple, si es solo el come todo).
+- Cuando la promo se publique, cambiar también el mensaje de ManyChat "Aurelius | General | Respuesta" con las condiciones.

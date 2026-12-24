@@ -1,0 +1,36 @@
+@font-face{font-family:Anton;src:url(../../menu/marca/anton-latin-400-normal.woff2)}
+@font-face{font-family:Cinzel;font-weight:700;src:url(../../menu/marca/cinzel-latin-700-normal.woff2)}
+@font-face{font-family:Cor;font-style:italic;font-weight:500;src:url(../../menu/marca/cormorant-garamond-latin-500-italic.woff2)}
+@font-face{font-family:Pinyon;src:url(../../menu/marca/pinyon-script-latin-400-normal.woff2)}
+*{margin:0;padding:0;box-sizing:border-box}body{background:#000}
+#shot{position:relative;width:1080px;overflow:hidden;color:#f6ecd2;text-align:center;font-family:Cinzel;
+ background:radial-gradient(ellipse 75% 45% at 50% 40%,#17573a 0,#0b3322 38%,#04140d 70%,#010504 100%)}
+.ab{position:absolute}.a{position:absolute;left:0;right:0}
+.rayos{left:50%;width:2600px;height:2600px;margin-left:-1300px;border-radius:50%;
+ background:repeating-conic-gradient(from 0deg,rgba(240,200,110,.20) 0 1.2deg,transparent 1.2deg 7.5deg);
+ -webkit-mask-image:radial-gradient(circle,transparent 0 6%,#000 12%,rgba(0,0,0,.35) 30%,transparent 46%)}
+.spot{left:50%;width:1100px;height:1100px;margin-left:-550px;border-radius:50%;background:radial-gradient(circle,rgba(255,214,120,.28),rgba(255,200,90,.08) 45%,transparent 70%)}
+.marco{position:absolute;inset:34px;border:2px solid rgba(217,174,82,.75);z-index:8;pointer-events:none}
+.marco:after{content:"";position:absolute;inset:10px;border:1px solid rgba(217,174,82,.4)}
+.esq{position:absolute;width:70px;height:70px;z-index:9}
+.oro{background:linear-gradient(180deg,#fff6d6 0,#ffd879 30%,#e2a73c 55%,#b47a1e 75%,#fbe3a0 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo{left:50%;margin-left:-115px;width:230px;z-index:5}
+.marca{font-size:34px;letter-spacing:16px;color:#e9c46a;z-index:5}
+.l1{font-family:Anton;font-size:128px;line-height:1;letter-spacing:2px;color:#fff;z-index:6;text-shadow:0 6px 0 #062417,0 12px 30px rgba(0,0,0,.6)}
+.np{z-index:6}
+.np .s,.np .f{position:absolute;left:0;right:0;font-family:Anton;line-height:.92;letter-spacing:4px}
+.np .s{color:#5c3a08;text-shadow:0 2px 0 #4a2e06,0 4px 0 #4a2e06,0 6px 0 #3f2705,0 8px 0 #3f2705,0 10px 0 #352004,0 12px 0 #2a1a03,0 18px 40px rgba(0,0,0,.75)}
+.np .f{filter:drop-shadow(0 0 30px rgba(255,200,80,.35))}
+.brillo{background:linear-gradient(115deg,transparent 36%,rgba(255,255,255,.45) 46%,transparent 54%);-webkit-background-clip:text;background-clip:text;color:transparent;mix-blend-mode:overlay}
+.script{font-family:Pinyon;color:#fbeccc;z-index:6;text-shadow:0 4px 18px rgba(0,0,0,.7)}
+.cor{font-family:Cor;font-style:italic;color:#f2e3bf;z-index:6}
+.chip{display:inline-flex;align-items:center;gap:14px;padding:14px 30px 12px;border:2px solid #d9ae52;border-radius:60px;background:rgba(2,15,10,.72);font-size:28px;letter-spacing:4px;color:#f6ecd2}
+.chip b{color:#ffd56e;font-weight:700}
+.cta{display:inline-block;padding:22px 64px 16px;border-radius:80px;background:linear-gradient(180deg,#ffe39a,#e7b04a 55%,#b27719);color:#1a1004;font-family:Anton;letter-spacing:3px;box-shadow:0 0 0 4px rgba(0,0,0,.5),0 0 0 6px #f1cf7a,0 18px 40px rgba(0,0,0,.6),0 0 60px rgba(255,200,90,.35)}
+.pie{z-index:7;color:#f1e2bd}
+.dir{font-size:26px;letter-spacing:3px;color:#e9c46a;display:flex;justify-content:center;align-items:center;gap:12px}
+.redes{display:flex;justify-content:center;gap:34px;font-family:Cinzel;font-size:25px;letter-spacing:1px;color:#f6ecd2;margin-top:16px}
+.redes span{display:flex;align-items:center;gap:10px}
+.cond{font-family:Cor;font-style:italic;font-size:26px;color:rgba(246,236,210,.75)}
+.conf{position:absolute;z-index:4}
+.globo{position:absolute;z-index:3}
