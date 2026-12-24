@@ -824,3 +824,8 @@ html.navidad .brand::after { content: ""; position: absolute; left: -3px; top: -
 /* Contabilidad · todos los movimientos: la fecha y el tipo no se parten en dos renglones */
 .movs .tbl td:first-child, .movs .tbl td:nth-child(2) { white-space: nowrap; }
 .movs .tbl td:nth-child(5) { min-width: 240px; font-size: 12.5px; color: var(--ink-2); }
+/* Inicio: elegir un solo día */
+.pasodia { display: flex; gap: 8px; align-items: flex-end; }
+.pasodia .field { flex: 1; }
+.pasodia .btn { min-width: 44px; font-size: 20px; line-height: 1; justify-content: center; }
+.pasodia .btn:disabled { opacity: .35; }

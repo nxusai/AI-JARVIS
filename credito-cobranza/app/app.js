@@ -357,6 +357,23 @@ function normalidadHoy(rows) {
   return { tot, ok, p: tot ? (ok / tot) * 100 : 0 }
 }
 // Historia: reconstruye el saldo y el atraso de cada crédito en cada fecha con sus pagos
+// Promedio diario de cobranza: las 2 semanas antes de una fecha, contando sólo los días en que sí se cobró
+// (así una ruta que lleva 2 días en el sistema no se divide entre 14).
+function promCobro(rec, antes) {
+  const L = rec.filter((r) => r.fecha >= addDays(antes, -14) && r.fecha < antes && r.monto > 0), n = new Set(L.map((r) => r.fecha)).size
+  return n ? sum(L, (r) => r.monto) / n : 0
+}
+// La cartera como estaba al terminar un día pasado: saldo, atraso y color de cada crédito se reconstruyen con sus pagos
+function carteraAl(rows, d) {
+  if (d >= DB.hoy) return rows
+  const desp = new Map(); DB.pagos.forEach((x) => { if (x.fecha > d) desp.set(x.credito_id, (desp.get(x.credito_id) || 0) + x.monto) })
+  return rows.filter((c) => c.fecha_inicio <= d).map((c) => {
+    const saldo = Math.round((c.saldo + (desp.get(c.credito_id) || 0)) * 100) / 100
+    if (saldo <= 0.5) return { ...c, saldo: 0, dias_atraso: 0, estado: 'al_dia' }
+    const pagadas = Math.min(c.num_cuotas, Math.floor((c.total_pagar - saldo) / c.cuota + 1e-4)), at = atrasoAl(c, pagadas, d)
+    return { ...c, saldo, cuotas_pagadas: pagadas, dias_atraso: at, estado: estadoDeDias(at) }
+  })
+}
 const _hist = new Map()
 function historiaNormalidad(fechas, clave = '') {
   const key = SCOPE + '|' + clave + '|' + fechas[0] + '|' + fechas[fechas.length - 1] + '|' + fechas.length
@@ -657,6 +674,20 @@ function bindRango(st, id, alCambiar) {
   }
   d.addEventListener('change', cambio); h.addEventListener('change', cambio)
 }
+// Un solo día (Inicio): la cartera, la normalidad, la cobranza y la colocación se revisan día por día, no por rangos
+const atajosDia = () => [[DB.hoy, 'Hoy'], [addDays(DB.hoy, -1), 'Ayer'], [addDays(DB.hoy, -2), 'Antier']].filter(([d]) => acota(d) === d)
+function diaHtml(st, id) {
+  const min = fechaMin()
+  return `<div class="rango undia" id="${id}"><div class="seg">${atajosDia().map(([d, t]) => `<button type="button" data-dd="${d}" class="${d === st.hasta ? 'on' : ''}">${t}</button>`).join('')}</div>
+    <div class="pasodia"><button class="btn ghost" type="button" data-paso="-1" aria-label="Día anterior"${min && st.hasta <= min ? ' disabled' : ''}>‹</button><label class="field"><label>Día</label><input class="ctl" type="date" data-dia value="${st.hasta}" max="${DB.hoy}"${min ? ` min="${min}"` : ''}></label><button class="btn ghost" type="button" data-paso="1" aria-label="Día siguiente"${st.hasta >= DB.hoy ? ' disabled' : ''}>›</button></div></div>`
+}
+function bindDia(st, id, alCambiar) {
+  const box = $('#' + id); if (!box) return
+  const pon = (x) => { const d = acota(x > DB.hoy ? DB.hoy : x); if (d === st.hasta) return; st.desde = d; st.hasta = d; alCambiar() }
+  $$('[data-dd]', box).forEach((b) => b.addEventListener('click', () => pon(b.dataset.dd)))
+  $$('[data-paso]', box).forEach((b) => b.addEventListener('click', () => pon(addDays(st.hasta, +b.dataset.paso))))
+  $('[data-dia]', box).addEventListener('change', (e) => { if (e.target.value) pon(e.target.value); else e.target.value = st.hasta })
+}
 const rangoTxt = (st) => (st.desde === st.hasta ? (st.desde === DB.hoy ? 'hoy' : 'el ' + fechaCorta(st.desde)) : `del ${fechaCorta(st.desde)} al ${fechaCorta(st.hasta)}`)
 function chart(el, cfg) { if (!window.Chart || !el) return; const c = new Chart(el, cfg); charts.push(c); return c }
 function estadoChip(k) { const e = ESTADO[k] || ESTADO.al_dia; return `<span class="st ${e.st}">${e.n}</span>` }
@@ -672,7 +703,7 @@ function inicioCampo() {
   const toca = act.filter((c) => fechaPagoK(c, c.cuotas_pagadas + 1) <= hoy || pagHoy.has(c.credito_id))
   const esperado = sum(toca, (c) => Math.min(c.cuota, c.saldo + (pagHoy.has(c.credito_id) ? c.cuota : 0)))
   const cobrado = sum(sc.recaudo().filter((r) => r.fecha === hoy), (r) => r.monto)
-  const visitados = toca.filter((c) => pagHoy.has(c.credito_id)).length, faltan = toca.length - visitados
+  const KC = cobradosHoy(new Set(sc.rutas().map((r) => r.ruta_id))), faltan = KC.de - KC.n
   const P = esperado ? Math.min(100, Math.round(cobrado / esperado * 100)) : 0
   const S = sc.solicitudes(), A = S.filter((x) => x.estado === 'autorizada' && puedeDesembolsar(x)).length, O = S.filter((x) => x.estado === 'observada').length
   const sinF = S.filter((x) => x.estado === 'autorizada' && puedeDesembolsar(x) && faltaFondos(x)).length
@@ -698,7 +729,7 @@ function inicioCampo() {
         <circle cx="60" cy="60" r="54" class="trk"/><circle cx="60" cy="60" r="54" class="val" stroke="url(#rg)" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - P / 100)}"/></svg>
         <div class="rc"><b>${P}%</b><span>de la meta de hoy</span></div></div>
       <div class="hi"><div class="dt">${new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })}</div><h1>${saludo}${nombre ? ', ' + esc(nombre) : ''}</h1>
-        <div class="hm"><div><b>${peso(cobrado)}</b><span>cobrado de ${peso(esperado)}</span></div><div><b>${visitados}/${toca.length}</b><span>clientes cobrados hoy</span></div><div><b>${act.filter((c) => c.dias_atraso > 0).length}</b><span>con atraso</span></div></div></div></div>
+        <div class="hm"><div><b>${peso(cobrado)}</b><span>cobrado de ${peso(esperado)}</span></div><div><b>${KC.n}/${KC.de}</b><span>clientes cobrados hoy</span></div><div><b>${act.filter((c) => c.dias_atraso > 0).length}</b><span>con atraso</span></div></div></div></div>
     <div class="tiles">${tiles.map(([k, t, d, ico, g, n]) => `<button type="button" class="tile card" data-tile="${k}"><span class="ti" style="background:linear-gradient(135deg,${g[0]},${g[1]})"><svg viewBox="0 0 24 24">${ico}</svg></span>${n ? `<span class="tb">${n}</span>` : ''}<b>${t}</b><small>${d}</small></button>`).join('')}</div>
     <button type="button" class="btn ghost sm vertab" id="vTab">Ver tablero completo</button></div>`
 }
@@ -719,23 +750,24 @@ VIEWS.tablero = {
   r: {},
   html() {
     if (esInicioCampo()) return inicioCampo()
-    rangoIni(this.r, 'sem')
+    rangoIni(this.r, 'hoy')
+    const unDia = this.r.desde === this.r.hasta
     const h = new Date().getHours()
     const saludo = h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches'
     const nombre = SIM && SIM.nombre === ROLES[SIM.rol] ? '' : (DB.perfil.nombre || '').split(' ')[0]
     return `<div class="top">
-        <div class="hello"><h1>${saludo}${nombre ? ', ' + esc(nombre) : ''}</h1><p>Así va la cartera de ${esc(scopeLabel())} hoy.</p></div>
-        <div class="toolbar">${scopeField()}${rangoHtml(this.r, 'tbrango')}</div>
+        <div class="hello"><h1>${saludo}${nombre ? ', ' + esc(nombre) : ''}</h1><p>Así ${this.r.hasta === DB.hoy ? 'va' : 'estaba'} la cartera de ${esc(scopeLabel())} ${this.r.hasta === DB.hoy ? 'hoy' : 'al ' + fechaCorta(this.r.hasta)}.</p></div>
+        <div class="toolbar">${scopeField()}${diaHtml(this.r, 'tbrango')}</div>
       </div>
       ${fondosHtml()}
       <section class="kpis" id="kpis"></section>
       <div class="grid2">
         <div class="card panel">
-          <div class="ph"><div><h3>Cartera por estado</h3><div class="sub">Saldo pendiente en pesos · ${esc(scopeLabel())}</div></div><span class="chip" id="cliDeuda"></span></div>
+          <div class="ph"><div><h3>Cartera por estado</h3><div class="sub">Saldo pendiente en pesos${this.r.hasta === DB.hoy ? '' : ' al ' + fechaCorta(this.r.hasta)} · ${esc(scopeLabel())}</div></div><span class="chip" id="cliDeuda"></span></div>
           <div class="donut-wrap"><div class="chart-box" style="height:190px;width:190px"><canvas id="donut"></canvas><div class="donut-center"><div><b id="donutTot"></b><span>cartera activa</span></div></div></div><div class="legend" id="legend"></div></div>
           <div class="note"><b>Toca un color</b> para ver quiénes son esos clientes, exportarlos o pasárselos a otro asesor. Rangos: al día · 1–7 días · 8–30 días · más de 30 días.</div>
         </div>
-        <div class="card panel"><div class="ph"><div><h3>Cobranza del día</h3><div class="sub">Cobrado hoy vs promedio diario de las últimas 2 semanas</div></div></div><div class="list" id="cobranza"></div></div>
+        <div class="card panel"><div class="ph"><div><h3>${unDia ? 'Cobranza del día' : 'Cobranza del periodo'}</h3><div class="sub">Todas las rutas · cobrado ${rangoTxt(this.r)}${unDia ? ' y clientes que ya dieron su pago completo, de los que les tocaba' : ''}</div></div></div><div class="list" id="cobranza"></div></div>
       </div>
       <div class="grid2">
         <div class="card panel"><div class="ph"><div><h3>Colocación: nuevos y renovaciones</h3><div class="sub" id="colSub"></div></div></div><div id="colTab"></div></div>
@@ -743,38 +775,43 @@ VIEWS.tablero = {
       </div>
       <div class="grid3">
         <div class="card panel span2"><div class="ph"><div><h3>Recaudo vs colocación</h3><div class="sub" id="trendSub"></div></div></div><div class="chart-box" style="height:250px"><canvas id="trend"></canvas></div></div>
-        <div class="card panel"><div class="ph"><div><h3>Cajas por gerente</h3><div class="sub">Cobranza recibida hoy</div></div></div><div class="list" id="cajas"></div>
+        <div class="card panel"><div class="ph"><div><h3>Cajas por gerente</h3><div class="sub">Cobranza recibida ${rangoTxt(this.r)}</div></div></div><div class="list" id="cajas"></div>
           <div class="auto"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Traslado automático a las ${horaCierreTxt()} · con bitácora</div></div>
       </div>`
   },
   init() {
     if (esInicioCampo()) return inicioCampoInit()
     bindFondear()
-    const hoy = DB.hoy, act = sc.activos(), car = sc.cartera(), rec = sc.recaudo()
+    // Todo el tablero sigue el día de arriba (desde = hasta): dinero de ese día; cartera y normalidad como quedaron al terminarlo
+    const desdeP = this.r.desde, hastaP = this.r.hasta, txtP = rangoTxt(this.r), unDia = desdeP === hastaP
+    const hoy = DB.hoy, car = sc.cartera(), rec = sc.recaudo(), carF = carteraAl(car, hastaP), act = carF.filter((c) => c.saldo > 0)
     const total = sum(act, (c) => c.saldo)
     const atraso = sum(act.filter((c) => c.dias_atraso > 0), (c) => c.saldo)
-    const recHoy = sum(rec.filter((r) => r.fecha === hoy), (r) => r.monto)
-    // El periodo (semana, mes o año) cambia lo colocado y lo cobrado del periodo
-    const desdeP = this.r.desde, hastaP = this.r.hasta, txtP = rangoTxt(this.r)
+    const enP = rec.filter((r) => r.fecha >= desdeP && r.fecha <= hastaP)
     const colMes = sum(car.filter((c) => esColoc(c) && c.fecha_inicio >= desdeP && c.fecha_inicio <= hastaP), (c) => c.monto)
-    const recP = sum(rec.filter((r) => r.fecha >= desdeP && r.fecha <= hastaP), (r) => r.monto)
-    const d14 = Array.from({ length: 14 }, (_, i) => addDays(hoy, i - 13))
-    const recD = porDia(rec, 'fecha', 'monto', d14[0], hoy), colD = porDia(car.filter(esColoc), 'fecha_inicio', 'monto', d14[0], hoy)
-    const recPrev = sum(rec.filter((r) => r.fecha >= addDays(hoy, -14) && r.fecha < hoy), (r) => r.monto) / 14
+    const recP = sum(enP, (r) => r.monto), diasP = unDia ? 1 : Math.max(1, new Set(enP.filter((r) => r.monto > 0).map((r) => r.fecha)).size)
+    const d14 = Array.from({ length: 14 }, (_, i) => addDays(hastaP, i - 13))
+    const recD = porDia(rec, 'fecha', 'monto', d14[0], hastaP), colD = porDia(car.filter(esColoc), 'fecha_inicio', 'monto', d14[0], hastaP)
+    const rutas = sc.rutas().map((r) => {
+      const cob = sum(enP.filter((x) => x.ruta_id === r.ruta_id), (x) => x.monto), prom = promCobro(rec.filter((x) => x.ruta_id === r.ruta_id), desdeP)
+      const k = unDia ? cobradosHoy(new Set([r.ruta_id]), hastaP) : null
+      return { ...r, cob, prom, k }
+    }).sort((a, b) => b.cob - a.cob || String(a.ruta).localeCompare(String(b.ruta)))
+    const recPrev = sum(rutas, (r) => r.prom)
     const porEstado = Object.fromEntries(ESTADOS.map((e) => [e.k, sum(act.filter((c) => c.estado === e.k), (c) => c.saldo)]))
     const meter = (parts) => `<div class="meter">${parts.map(([v, c]) => `<i style="width:${v}%;background:${c}"></i>`).join('')}</div>`
     const umbral = PARAM('atraso_dias', 1)
-    const N = normalidadHoy(car), meta = PARAM('meta_normalidad', 95)
+    const N = normalidadHoy(carF), meta = PARAM('meta_normalidad', 95)
     const colm = car.filter((c) => esColoc(c) && c.fecha_inicio >= desdeP && c.fecha_inicio <= hastaP)
     const nuevos = colm.filter((c) => c.tipo !== 'renovacion'), renov = colm.filter((c) => c.tipo === 'renovacion')
     const clientes = new Set(act.map((c) => c.cliente_id)).size
     const K = [
-      { lab: 'Cartera total', val: peso(total), meta: `${NUM.format(clientes)} clientes · ${NUM.format(act.length)} créditos activos`, grad: [COL.teal, COL.blue], ico: '<path d="M3 6h18v12H3z"/><path d="M3 10h18"/>',
+      { lab: 'Cartera total' + (hastaP === hoy ? '' : ' al ' + fechaCorta(hastaP)), val: peso(total), meta: `${NUM.format(clientes)} clientes · ${NUM.format(act.length)} créditos activos`, grad: [COL.teal, COL.blue], ico: '<path d="M3 6h18v12H3z"/><path d="M3 10h18"/>',
         extra: meter(ESTADOS.map((e) => [pct(porEstado[e.k], total), e.c])) },
-      { lab: 'Normalidad', val: p2(N.p) + '%', meta: `${peso(N.ok)} al día de ${pesoK(N.tot)} · meta ${meta}%`, grad: [COL.green, COL.teal], ico: ICON.normalidad,
+      { lab: 'Normalidad' + (hastaP === hoy ? '' : ' al ' + fechaCorta(hastaP)), val: p2(N.p) + '%', meta: `${peso(N.ok)} al día de ${pesoK(N.tot)} · meta ${meta}%`, grad: [COL.green, COL.teal], ico: ICON.normalidad,
         chip: `<span class="chip ${N.p >= meta ? 'g' : N.p >= meta - 15 ? 'a' : 'r'}">${N.p >= meta ? 'En meta' : 'Abajo de meta'}</span>`, extra: meter([[Math.round(N.p), N.p >= meta ? COL.green : COL.amber]]) },
-      { lab: 'Cobrado hoy', val: peso(recHoy), meta: `promedio diario ${peso(recPrev)} · cobrado ${txtP} ${pesoK(recP)}`, grad: [COL.blue, COL.violet], ico: '<path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>',
-        chip: recPrev ? `<span class="chip ${recHoy >= recPrev ? 'g' : 'a'}">${recHoy >= recPrev ? '▲' : '▼'} ${Math.abs(pct(recHoy - recPrev, recPrev))}%</span>` : '', spark: d14.map((d) => recD.get(d) || 0), sc: COL.blue },
+      { lab: 'Cobrado ' + txtP, val: peso(recP), meta: recPrev ? `promedio diario de las 2 semanas anteriores ${peso(recPrev)}` : 'sin cobranza en las 2 semanas anteriores para comparar', grad: [COL.blue, COL.violet], ico: '<path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>',
+        chip: recPrev ? ((x) => `<span class="chip ${x >= recPrev ? 'g' : 'a'}">${x >= recPrev ? '▲' : '▼'} ${Math.round(Math.abs(x - recPrev) / recPrev * 100)}%</span>`)(recP / diasP) : '', spark: d14.map((d) => recD.get(d) || 0), sc: COL.blue },
       { lab: 'Colocado ' + txtP, val: peso(colMes), meta: `${((n) => NUM.format(n) + (n === 1 ? ' cliente nuevo' : ' clientes nuevos'))(new Set(nuevos.map((c) => c.cliente_id)).size)} · renovaciones ${pesoK(sum(renov, (c) => c.entregado))}`, grad: [COL.violet, COL.teal], ico: '<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>',
         spark: d14.map((d) => colD.get(d) || 0), sc: COL.violet },
     ]
@@ -799,30 +836,28 @@ VIEWS.tablero = {
     chart($('#donut'), {
       type: 'doughnut',
       data: { labels: ESTADOS.map((e) => e.n), datasets: [{ data: total ? ESTADOS.map((e) => porEstado[e.k]) : [1], backgroundColor: total ? ESTADOS.map((e) => e.c) : ['rgba(255,255,255,.08)'], borderWidth: 0, cutout: '74%', hoverOffset: 6, spacing: 2 }] },
-      options: { responsive: true, maintainAspectRatio: false, onClick: (ev, els) => { if (total && els[0]) clientesPorEstado(ESTADOS[els[0].index].k) },
+      options: { responsive: true, maintainAspectRatio: false, onClick: (ev, els) => { if (total && els[0]) clientesPorEstado(ESTADOS[els[0].index].k, hastaP) },
         onHover: (ev, els) => { if (ev.native?.target) ev.native.target.style.cursor = els[0] ? 'pointer' : 'default' },
         plugins: { legend: { display: false }, tooltip: { enabled: !!total, callbacks: { label: (c) => ' ' + peso(c.raw) + ' · toca para ver' } } } },
     })
-    $$('#legend [data-est]').forEach((b) => b.addEventListener('click', () => clientesPorEstado(b.dataset.est)))
+    $$('#legend [data-est]').forEach((b) => b.addEventListener('click', () => clientesPorEstado(b.dataset.est, hastaP)))
 
-    const rutas = sc.rutas().map((r) => {
-      const hoyR = sum(rec.filter((x) => x.ruta_id === r.ruta_id && x.fecha === hoy), (x) => x.monto)
-      const prom = sum(rec.filter((x) => x.ruta_id === r.ruta_id && x.fecha >= addDays(hoy, -14) && x.fecha < hoy), (x) => x.monto) / 14
-      return { ...r, hoyR, prom, p: pct(hoyR, prom) }
-    }).sort((a, b) => b.prom - a.prom).slice(0, 4)
-    $('#cobranza').innerHTML = rutas.length ? rutas.map((r) => `<div class="rowitem inset"><div><div class="t">${esc(r.ruta)}</div><div class="s">${esc(r.asesor || '')}</div></div>
-      <div class="m">${peso(r.hoyR)}<small>de ${peso(r.prom)} · ${r.p}%</small></div><div class="bar ${r.p < 60 ? 'warn' : ''}"><i style="width:${Math.min(100, r.p)}%"></i></div></div>`).join('')
+    const fila = (t, sub, cob, k) => { const p = k ? pct(k.n, k.de) : pct(cob, recP)
+      return `<div class="rowitem inset"><div><div class="t">${t}</div><div class="s">${sub}</div></div>
+      <div class="m">${peso(cob)}<small>${k ? (k.de ? `${cobradosTxt(k)} clientes · ${p}%` : 'nadie por cobrar') : `${p}% de lo cobrado`}</small></div><div class="bar ${k && k.de && p < 60 ? 'warn' : ''}"><i style="width:${Math.min(100, p)}%"></i></div></div>` }
+    const kT = unDia ? { n: sum(rutas, (r) => r.k.n), de: sum(rutas, (r) => r.k.de) } : null
+    $('#cobranza').innerHTML = rutas.length ? rutas.map((r) => fila(esc(r.ruta), esc(r.asesor || ''), r.cob, r.k)).join('') + (rutas.length > 1 ? fila('Total', `${rutas.length} rutas`, recP, kT) : '')
       : '<div class="empty"><b>Sin rutas en este ámbito</b></div>'
 
     const ger = DB.gerencias.filter((g) => sc.rutas().some((r) => r.gerencia_id === g.id))
     const cerrada = cajaCerrada()
     $('#cajas').innerHTML = ger.map((g) => {
-      const m = sum(rec.filter((x) => x.gerencia_id === g.id && x.fecha === hoy), (x) => x.monto)
-      return `<div class="rowitem inset"><div><div class="t">${esc(g.resp || g.nombre)}</div><div class="s">${esc(g.nombre)}</div></div><div class="m">${peso(m)}<small><span class="st ${cerrada ? 'ok' : 'wait'}">${cerrada ? 'Recibido ' + horaCierreTxt() : 'Cierre ' + horaCierreTxt()}</span></small></div></div>`
+      const m = sum(enP.filter((x) => x.gerencia_id === g.id), (x) => x.monto), pend = hastaP === hoy && !cerrada
+      return `<div class="rowitem inset"><div><div class="t">${esc(g.resp || g.nombre)}</div><div class="s">${esc(g.nombre)}</div></div><div class="m">${peso(m)}<small><span class="st ${pend ? 'wait' : 'ok'}">${pend ? 'Cierre ' + horaCierreTxt() : hastaP === hoy && unDia ? 'Recibido ' + horaCierreTxt() : 'Recibido'}</span></small></div></div>`
     }).join('')
     this.colocacion(); this.seguros()
     this.trend()
-    bindRango(this.r, 'tbrango', () => render())
+    bindDia(this.r, 'tbrango', () => render())
   },
   colocacion() {
     const { desde, hasta } = this.r
@@ -838,7 +873,7 @@ VIEWS.tablero = {
     const s = (desde, hasta = DB.hoy) => sum(L.filter((m) => m.fecha >= desde && m.fecha <= hasta), (m) => m.monto)
     const elegido = rangoTxt(this.r), ga = gaModo()
     const tiles = ga === 'hoy' ? [['Hoy', s(DB.hoy)]] : ga === 'dia' ? [['Hoy', s(DB.hoy)], ...(this.r.hasta !== DB.hoy ? [['El ' + fechaCorta(this.r.hasta), s(this.r.hasta, this.r.hasta)]] : [])]
-      : [['Hoy', s(DB.hoy)], [elegido[0].toUpperCase() + elegido.slice(1), s(this.r.desde, this.r.hasta)], ['Este mes', s(DB.hoy.slice(0, 8) + '01')], ['Este año', s(DB.hoy.slice(0, 4) + '-01-01')]]
+      : [['Hoy', s(DB.hoy)], ...(elegido === 'hoy' ? [] : [[elegido[0].toUpperCase() + elegido.slice(1), s(this.r.desde, this.r.hasta)]]), ['Este mes', s(DB.hoy.slice(0, 8) + '01')], ['Este año', s(DB.hoy.slice(0, 4) + '-01-01')]]
     $('#segTab').innerHTML = tiles.map(([l, v]) => `<div class="mini inset"><div class="lab">${l}</div><div class="val">${peso(v)}</div></div>`).join('')
   },
   trend() {
@@ -2170,51 +2205,54 @@ function exigibleDia(car, dia) {
 }
 // «Clientes cobrados hoy 70 / 120»: de los clientes a los que hoy les toca pago (o traen pagos atrasados),
 // cuántos ya lo dieron COMPLETO. Varios abonos del mismo cliente cuentan una sola vez; si le falta para su pago, no cuenta.
-function cobradosHoy(rutas) {
-  const hoy = DB.hoy, ayer = addDays(hoy, -1), pagHoy = new Map()
-  DB.pagos.forEach((x) => { if (x.fecha === hoy && x.tipo !== 'liquidacion_renovacion') pagHoy.set(x.credito_id, (pagHoy.get(x.credito_id) || 0) + x.monto) })
-  const cli = new Map()
+// Devuelve también el detalle por crédito, para que la lista de la ruta explique la misma cuenta que la tarjeta.
+function cobradosHoy(rutas, hoy = DB.hoy) {
+  const ayer = addDays(hoy, -1), pagHoy = new Map(), desde = new Map()
+  DB.pagos.forEach((x) => { if (x.fecha >= hoy) desde.set(x.credito_id, (desde.get(x.credito_id) || 0) + x.monto); if (x.fecha === hoy && x.tipo !== 'liquidacion_renovacion') pagHoy.set(x.credito_id, (pagHoy.get(x.credito_id) || 0) + x.monto) })
+  const cli = new Map(), cred = new Map()
   DB.cartera.forEach((c) => {
     if (!rutas.has(c.ruta_id) || !(c.cuota > 0)) return
-    const dio = pagHoy.get(c.credito_id) || 0, debia = c.saldo + dio
-    if (debia <= 0.5 || c.fecha_inicio >= hoy) return
+    const dio = pagHoy.get(c.credito_id) || 0, debia = c.saldo + (hoy === DB.hoy ? dio : desde.get(c.credito_id) || 0)
+    if (debia <= 0.5) return
+    const falta = Math.max(0, Math.round((Math.min(c.cuota, debia) - dio) * 100) / 100), x = { dio, falta, toca: false }
+    cred.set(c.credito_id, x)
+    if (c.fecha_inicio >= hoy) return
     const pagadas = Math.floor((c.total_pagar - debia) / c.cuota + 1e-4)
-    const toca = pagosVencidos(c, hoy) > pagosVencidos(c, ayer) || pagadas < pagosVencidos(c, ayer)
-    if (!toca) return
+    x.toca = pagosVencidos(c, hoy) > pagosVencidos(c, ayer) || pagadas < pagosVencidos(c, ayer)
+    if (!x.toca) return
     const y = cli.get(c.cliente_id) || { ok: true }
-    if (dio < Math.min(c.cuota, debia) - 0.005) y.ok = false
+    if (falta > 0.005) y.ok = false
     cli.set(c.cliente_id, y)
   })
-  return { n: [...cli.values()].filter((y) => y.ok).length, de: cli.size }
+  return { n: [...cli.values()].filter((y) => y.ok).length, de: cli.size, cred }
 }
 const cobradosTxt = (k) => `${NUM.format(k.n)} / ${NUM.format(k.de)}`
-const COBRADOS_NOTA = '«Clientes cobrados hoy» cuenta a los clientes que ya dieron su pago completo, de los que hoy les toca pagar o traen pagos atrasados. Si a un cliente le falta para completar su pago, todavía no cuenta. Es sólo informativa.'
+const COBRADOS_NOTA = '«Avance» = clientes cobrados ÷ clientes por cobrar (48 de 64 = 75 %). «Clientes cobrados hoy» cuenta a los clientes que ya dieron su pago completo, de los que hoy les toca pagar o traen pagos atrasados. Si a un cliente le falta para completar su pago, todavía no cuenta. Es sólo informativa.'
 VIEWS.cobranza = {
   html() {
     const hoy = DB.hoy, rec = sc.recaudo(), act = sc.activos()
     const recHoy = rec.filter((r) => r.fecha === hoy)
-    const prom = sum(rec.filter((r) => r.fecha >= addDays(hoy, -14) && r.fecha < hoy), (r) => r.monto) / 14
     const rows = sc.rutas().map((r) => {
       const hoyR = recHoy.filter((x) => x.ruta_id === r.ruta_id)
-      const p = sum(rec.filter((x) => x.ruta_id === r.ruta_id && x.fecha >= addDays(hoy, -14) && x.fecha < hoy), (x) => x.monto) / 14
+      const p = promCobro(rec.filter((x) => x.ruta_id === r.ruta_id), hoy)
       const at = act.filter((c) => c.ruta_id === r.ruta_id && c.dias_atraso > 0)
       return { ...r, cli: cobradosHoy(new Set([r.ruta_id])), cobrado: sum(hoyR, (x) => x.monto), pagos: sum(hoyR, (x) => x.pagos), prom: p, atN: new Set(at.map((c) => c.cliente_id)).size, atS: sum(at, (c) => c.saldo) }
     })
-    const tot = sum(rows, (r) => r.cobrado), cli = { n: sum(rows, (r) => r.cli.n), de: sum(rows, (r) => r.cli.de) }
+    const prom = sum(rows, (r) => r.prom), tot = sum(rows, (r) => r.cobrado), cli = { n: sum(rows, (r) => r.cli.n), de: sum(rows, (r) => r.cli.de) }
     const exR = new Map(); exigibleDia(sc.cartera(), hoy).forEach((x) => exR.set(x.c.ruta_id, (exR.get(x.c.ruta_id) || 0) + x.total))
     rows.forEach((r) => { r.exig = exR.get(r.ruta_id) || 0 }); const exig = sum(rows, (r) => r.exig)
     this.unaRuta = rows.length === 1 ? rows[0].ruta_id : null
     if (this.unaRuta) return `${head('Mi ruta de cobro', 'Toca «Cobrar» en cada cliente. Los colores dicen cómo va: verde al día, amarillo atrasado, rosa alto riesgo y rojo vencido.')}
-      <div class="statrow c5">${[['Cobrado hoy', peso(tot), `de ${peso(exig)} exigible hoy`], ['Clientes cobrados hoy', cobradosTxt(cli)], ['Pagos registrados hoy', NUM.format(sum(rows, (r) => r.pagos))], ['Promedio diario', peso(prom)], ['Avance vs promedio', pct(tot, prom) + '%']]
+      <div class="statrow c5">${[['Cobrado hoy', peso(tot), `de ${peso(exig)} exigible hoy`], ['Clientes cobrados hoy', cobradosTxt(cli)], ['Pagos registrados hoy', NUM.format(sum(rows, (r) => r.pagos))], ['Promedio diario', peso(prom)], ['Avance', pct(cli.n, cli.de) + '%', 'clientes cobrados ÷ por cobrar']]
         .map(([l, v, d]) => `<div class="card lift"><div class="lab">${l}</div><div class="val">${v}</div>${d ? `<div class="deq">${d}</div>` : ''}</div>`).join('')}</div>
       <div class="card panel" id="miRuta"></div><div class="note">${COBRADOS_NOTA} ${notaCierre()}</div>`
     return `${head('Cobranza', 'Cobro en efectivo por ruta: lo cobrado hoy, el ritmo normal de cada ruta y quién trae atraso. Toca una ruta para ver sus clientes por color y en su orden de visita.', '<button class="btn ghost" type="button" id="cprom">Promesas de pago</button><button class="btn ghost" type="button" id="cdia">Reporte del día</button>' + (false ? '<button class="btn" type="button" id="cpago"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Registrar pago</button>' : ''))}
-      <div class="statrow c5">${[['Cobrado hoy', peso(tot), `de ${peso(exig)} exigible hoy`], ['Clientes cobrados hoy', cobradosTxt(cli)], ['Pagos registrados hoy', NUM.format(sum(rows, (r) => r.pagos))], ['Promedio diario', peso(prom)], ['Avance vs promedio', pct(tot, prom) + '%']]
+      <div class="statrow c5">${[['Cobrado hoy', peso(tot), `de ${peso(exig)} exigible hoy`], ['Clientes cobrados hoy', cobradosTxt(cli)], ['Pagos registrados hoy', NUM.format(sum(rows, (r) => r.pagos))], ['Promedio diario', peso(prom)], ['Avance', pct(cli.n, cli.de) + '%', 'clientes cobrados ÷ por cobrar']]
         .map(([l, v, d]) => `<div class="card lift"><div class="lab">${l}</div><div class="val">${v}</div>${d ? `<div class="deq">${d}</div>` : ''}</div>`).join('')}</div>
       <div class="card panel"><div class="ph"><h3>Por ruta</h3></div>
         <div class="tablewrap"><table class="tbl"><thead><tr><th>Ruta</th><th>Asesor</th><th>Gerencia</th><th class="num">Exigible hoy</th><th class="num">Cobrado hoy</th><th class="num">Clientes cobrados</th><th class="num">Pagos</th><th class="num">Promedio diario</th><th class="num">Avance</th><th class="num">Clientes con atraso</th><th class="num">Saldo en atraso</th></tr></thead><tbody>
-        ${rows.map((r) => `<tr class="click" data-ruta="${r.ruta_id}"><td class="strong">${esc(r.ruta)}</td><td>${esc(r.asesor || '')}</td><td>${esc(r.gerencia || '')}</td><td class="num">${peso(r.exig)}</td><td class="num strong">${peso(r.cobrado)}</td><td class="num">${cobradosTxt(r.cli)}</td><td class="num">${r.pagos}</td><td class="num">${peso(r.prom)}</td><td class="num"><span class="st ${pct(r.cobrado, r.prom) >= 80 ? 'ok' : pct(r.cobrado, r.prom) >= 40 ? 'wait' : 'bad'}">${pct(r.cobrado, r.prom)}%</span></td><td class="num">${r.atN}</td><td class="num">${peso(r.atS)}</td></tr>`).join('')}
-        </tbody><tfoot><tr><td colspan="3">Total</td><td class="num">${peso(exig)}</td><td class="num">${peso(tot)}</td><td class="num">${cobradosTxt(cli)}</td><td class="num">${sum(rows, (r) => r.pagos)}</td><td class="num">${peso(prom)}</td><td class="num">${pct(tot, prom)}%</td><td class="num">${sum(rows, (r) => r.atN)}</td><td class="num">${peso(sum(rows, (r) => r.atS))}</td></tr></tfoot></table></div>
+        ${rows.map((r) => `<tr class="click" data-ruta="${r.ruta_id}"><td class="strong">${esc(r.ruta)}</td><td>${esc(r.asesor || '')}</td><td>${esc(r.gerencia || '')}</td><td class="num">${peso(r.exig)}</td><td class="num strong">${peso(r.cobrado)}</td><td class="num">${cobradosTxt(r.cli)}</td><td class="num">${r.pagos}</td><td class="num">${peso(r.prom)}</td><td class="num"><span class="st ${pct(r.cli.n, r.cli.de) >= 80 ? 'ok' : pct(r.cli.n, r.cli.de) >= 40 ? 'wait' : 'bad'}">${pct(r.cli.n, r.cli.de)}%</span></td><td class="num">${r.atN}</td><td class="num">${peso(r.atS)}</td></tr>`).join('')}
+        </tbody><tfoot><tr><td colspan="3">Total</td><td class="num">${peso(exig)}</td><td class="num">${peso(tot)}</td><td class="num">${cobradosTxt(cli)}</td><td class="num">${sum(rows, (r) => r.pagos)}</td><td class="num">${peso(prom)}</td><td class="num">${pct(cli.n, cli.de)}%</td><td class="num">${sum(rows, (r) => r.atN)}</td><td class="num">${peso(sum(rows, (r) => r.atS))}</td></tr></tfoot></table></div>
         <div class="note">${COBRADOS_NOTA} ${notaCierre()}</div></div>`
   },
   init() {
@@ -2236,15 +2274,24 @@ function listaCobro(el, rutaId, est = { f: null, ordenar: false }) {
   if (!el) return
   const r = DB.R[rutaId], hoy = DB.hoy
   const pagHoy = new Set(DB.pagos.filter((x) => x.fecha === hoy && x.tipo !== 'liquidacion_renovacion').map((x) => x.credito_id))
-  const todos = ordenRuta(DB.cartera.filter((c) => c.ruta_id === rutaId && c.saldo > 0))
+  // Quien pagó hoy y con eso liquidó sigue en la lista hasta que acabe el día (si no, «Pagaron hoy» no cuadraba con Cobranza)
+  const todos = ordenRuta(DB.cartera.filter((c) => c.ruta_id === rutaId && (c.saldo > 0 || (pagHoy.has(c.credito_id) && !est.ordenar))))
+  const K = cobradosHoy(new Set([rutaId])), kc = (c) => K.cred.get(c.credito_id) || { dio: 0, falta: 0, toca: false }
   const promHoy = new Map(promesasDel(hoy, todos).map((g) => [g.credito_id, g]))
-  const F = { promesas: (c) => promHoy.has(c.credito_id), todos: () => true, pendientes: (c) => !pagHoy.has(c.credito_id), atraso: (c) => c.dias_atraso > 0, pagaron: (c) => pagHoy.has(c.credito_id) }
+  const F = { promesas: (c) => promHoy.has(c.credito_id), todos: () => true, pendientes: (c) => c.saldo > 0 && kc(c).toca && kc(c).falta > 0.005, atraso: (c) => c.dias_atraso > 0, pagaron: (c) => pagHoy.has(c.credito_id) }
   // Al empezar el día el asesor ve primero sus promesas de pago
   if (!est.f) est = { ...est, f: promHoy.size ? 'promesas' : 'todos' }
   const ultG = (k) => gestionesDe(k).slice(-1)[0]
   const q = norm(est.q || '')
   const L = est.ordenar ? todos : todos.filter(F[est.f] || F.todos).filter((c) => !q || norm([c.cliente, c.direccion, c.colonia, c.codigo].filter(Boolean).join(' ')).includes(q))
   const n = (k) => todos.filter(F[k]).length
+  // Explica «Pagaron hoy» contra «Clientes cobrados» (que sólo cuenta pagos completos de a quien le toca)
+  const resumen = () => {
+    const pg = todos.filter(F.pagaron), inc = pg.filter((c) => kc(c).falta > 0.005), liq = pg.filter((c) => !(c.saldo > 0)), ade = pg.filter((c) => kc(c).falta <= 0.005 && !kc(c).toca)
+    const idP = new Set(pg.map((c) => c.credito_id)), nPag = DB.pagos.filter((x) => x.fecha === hoy && x.tipo !== 'liquidacion_renovacion' && idP.has(x.credito_id)).length
+    const uno = (n, a, b) => `${n} ${n === 1 ? a : b}`
+    return `<div class="sub" id="cbRes"><b>Clientes cobrados hoy ${cobradosTxt(K)}</b> · ${pg.length ? `${uno(nPag, 'pago', 'pagos')} de ${uno(pg.length, 'crédito', 'créditos')}, ${peso(sum(pg, (c) => kc(c).dio))}` : 'nadie ha pagado hoy'}${inc.length ? ` · ${uno(inc.length, 'abonó sin completar (no cuenta como cobrado)', 'abonaron sin completar (no cuentan como cobrados)')}` : ''}${ade.length ? ` · ${uno(ade.length, 'adelantó pago (hoy no le tocaba)', 'adelantaron pago (hoy no les tocaba)')}` : ''}${liq.length ? ` · ${uno(liq.length, 'liquidó su crédito', 'liquidaron su crédito')}` : ''}</div>`
+  }
   const card = (c, i) => {
     const e = ESTADO[c.estado] || ESTADO.al_dia, foto = fotoCliente(c.cliente_id)
     const cob = mapsUrl(c.lat, c.lng, [c.direccion, c.colonia].filter(Boolean).join(', ')), neg = c.direccion_negocio || c.lat_negocio != null ? mapsUrl(c.lat_negocio, c.lng_negocio, c.direccion_negocio) : ''
@@ -2254,16 +2301,16 @@ function listaCobro(el, rutaId, est = { f: null, ordenar: false }) {
         <span class="muted">${e.n}${c.dias_atraso ? ` · ${c.dias_atraso} día${c.dias_atraso === 1 ? '' : 's'}` : ''} · ${c.cuotas_pagadas}/${c.num_cuotas} pagos · ${FREC_TXT[c.frecuencia] || ''}</span>
         ${promHoy.has(c.credito_id) ? `<span class="chip ${promHoy.get(c.credito_id).ok ? 'g' : 'a'}">Promesa hoy ${horaTxt(promHoy.get(c.credito_id).promesa_hora)}${promHoy.get(c.credito_id).promesa_monto ? ' · ' + peso(promHoy.get(c.credito_id).promesa_monto) : ''}${promHoy.get(c.credito_id).ok ? ' · cumplió' : ''}</span>`
           : ultG(c.credito_id) && String(ultG(c.credito_id).creado).slice(0, 10) >= addDays(hoy, -7) ? `<span class="chip">${esc(GEST[ultG(c.credito_id).tipo])} · ${fechaCorta(String(ultG(c.credito_id).creado).slice(0, 10))}${ultG(c.credito_id).promesa_fecha ? ' → ' + fechaCorta(ultG(c.credito_id).promesa_fecha) : ''}</span>` : ''}</div>
-      <div class="cmonto"><b>${peso(Math.min(c.cuota, c.saldo))}</b><small>debe ${peso(c.saldo)}</small>${pagHoy.has(c.credito_id) ? '<span class="st ok">Pagó hoy</span>' : ''}</div>
+      <div class="cmonto"><b>${peso(Math.min(c.cuota, c.saldo))}</b><small>debe ${peso(c.saldo)}</small>${!pagHoy.has(c.credito_id) ? '' : kc(c).falta > 0.005 ? `<span class="st wait">Abonó ${peso(kc(c).dio)} · le faltan ${peso(kc(c).falta)}</span>` : `<span class="st ok">${c.saldo > 0 ? (kc(c).toca ? 'Pagó hoy' : 'Adelantó hoy') : 'Pagó hoy y liquidó'} · ${peso(kc(c).dio)}</span>`}</div>
       ${alCorriente(c) > 0 ? `<div class="ccorr">Para estar al corriente <b>${peso(alCorriente(c))}</b></div>` : ''}
       <div class="cacc">${est.ordenar ? `<button class="btn ghost sm" type="button" data-up="${i}" aria-label="Subir">▲</button><button class="btn ghost sm" type="button" data-dn="${i}" aria-label="Bajar">▼</button>`
-        : `${puede('registrar_pagos') ? `<button class="btn sm" type="button" data-cobrar="${c.credito_id}">Cobrar</button>${pagHoy.has(c.credito_id) ? '' : `<button class="btn ghost sm" type="button" data-gest="${c.credito_id}">No pagó / promesa</button>`}` : ''}
+        : `${puede('registrar_pagos') && c.saldo > 0 ? `<button class="btn sm" type="button" data-cobrar="${c.credito_id}">Cobrar</button>${pagHoy.has(c.credito_id) ? '' : `<button class="btn ghost sm" type="button" data-gest="${c.credito_id}">No pagó / promesa</button>`}` : ''}
         ${puedeRenovar(c) && puede('crear_solicitudes') ? `<button class="btn sm renov" type="button" data-renov="${c.credito_id}">Renovar</button>` : ''}
         ${cob ? `<a class="btn ghost sm" href="${cob}" target="_blank" rel="noopener">Ir a cobrar</a>` : ''}${neg ? `<a class="btn ghost sm" href="${neg}" target="_blank" rel="noopener">Negocio</a>` : ''}
         ${puede('registrar_pagos') ? `<button class="btn ghost sm${c.lat == null ? ' falta' : ''}" type="button" data-ubi="${c.credito_id}">${c.lat == null ? '📍 Guardar ubicación' : 'Ubicación'}</button>` : ''}
         <button class="btn ghost sm" type="button" data-ficha="${c.cliente_id}">Ficha</button>`}</div></div>`
   }
-  el.innerHTML = `<div class="ph"><div><h3>${esc(r?.ruta || 'Ruta')}</h3><div class="sub">${esc(r?.asesor || '')} · ${todos.length} créditos por cobrar · ${pagHoy.size ? [...pagHoy].filter((k) => todos.some((c) => c.credito_id === k)).length + ' ya pagaron hoy' : 'nadie ha pagado hoy'}</div></div>
+  el.innerHTML = `<div class="ph"><div><h3>${esc(r?.ruta || 'Ruta')}</h3><div class="sub">${esc(r?.asesor || '')} · ${todos.filter((c) => c.saldo > 0).length} créditos activos</div>${est.ordenar ? '' : resumen()}</div>
       ${puede('ordenar_ruta') ? `<div class="toolbar">${est.ordenar ? '<button class="btn ghost sm" type="button" data-ord="no">Cancelar</button><button class="btn sm" type="button" data-ord="ok">Guardar orden</button>' : '<button class="btn ghost sm" type="button" data-ord="si">Ordenar ruta</button>'}</div>` : ''}</div>
     ${est.ordenar ? '<div class="note-card">Acomoda a los clientes en el orden en que pasas a cobrarles. Así aparecen siempre, también para el gerente si sale a cubrir la ruta.</div>'
       : `<input class="ctl" type="search" id="cbq" placeholder="Buscar cliente por nombre, calle o colonia…" value="${esc(est.q || '')}" autocomplete="off" style="width:100%">
@@ -2843,7 +2890,7 @@ VIEWS.reportes = {
       if (!AG.some(([k]) => k === this.xagr)) this.xagr = AG[0][0]
       const agr = this.xagr, D = exigibleDia(car, dia), esHoy = dia === DB.hoy, MODN = Object.fromEntries(FRECUENCIAS)
       const tt = (k) => sum(D, (x) => x[k]), av = (cub, total) => (total > 0 ? pct(cub, total) + '%' : '—')
-      const tiles = [[esHoy ? 'Toca hoy' : 'Tocaba ese día', peso(tt('hoy'))], ['Atraso de días anteriores', peso(tt('atraso'))], ['Exigible total', peso(tt('total'))], [esHoy ? 'Cobrado hoy' : 'Cobrado ese día', peso(tt('efe'))], ['Falta por cobrar', peso(tt('falta'))], ['Avance', av(tt('cub'), tt('total'))]]
+      const tiles = [[esHoy ? 'Toca hoy' : 'Tocaba ese día', peso(tt('hoy'))], ['Atraso de días anteriores', peso(tt('atraso'))], ['Exigible total', peso(tt('total'))], [esHoy ? 'Cobrado hoy' : 'Cobrado ese día', peso(tt('efe'))], ['Falta por cobrar', peso(tt('falta'))], ['% del exigible cubierto', av(tt('cub'), tt('total'))]]
       const ctl = `<label class="field"><label>Día</label><input class="ctl" type="date" id="xdia" value="${dia}" max="${DB.hoy}"${fmin}></label><div class="field sel"><label>Ver</label><select class="ctl" id="xagr">${AG.map(([k, t]) => `<option value="${k}"${k === agr ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`
       const m$ = (t, k, b) => ({ t, num: 1, b, f: P(k), tot: T(k) })
       let cols, rows, xc
@@ -2858,14 +2905,14 @@ VIEWS.reportes = {
         D.forEach((x) => { const y = M.get(G[0](x.c)); if (!y) return; if (x.total > 0.005) { y.n++; y.cl.add(x.c.cliente_id) } ['hoy', 'atraso', 'total', 'efe', 'cub', 'falta'].forEach((k) => { y[k] += x[k] }) })
         rows = [...M.values()].map((y) => ({ ...y, clientes: y.cl.size })).sort((a, b) => b.total - a.total || String(a.nombre).localeCompare(String(b.nombre)))
         cols = [{ t: G[3], k: 'nombre', b: 1 }, { t: G[4], k: 'resp' }, { t: 'Clientes por cobrar', k: 'clientes', num: 1, tot: (r) => NUM.format(sum(r, (x) => x.clientes)) }, m$(esHoy ? 'Toca hoy' : 'Tocaba ese día', 'hoy'), m$('Atraso anterior', 'atraso'), m$('Exigible total', 'total', 1), m$('Cobrado', 'efe'), m$('Falta por cobrar', 'falta'),
-          { t: 'Avance', num: 1, f: (r) => (r.total > 0 ? `<span class="st ${pct(r.cub, r.total) >= 80 ? 'ok' : pct(r.cub, r.total) >= 40 ? 'wait' : 'bad'}">${pct(r.cub, r.total)}%</span>` : '—'), tot: (rr) => av(sum(rr, (x) => x.cub), sum(rr, (x) => x.total)) }]
-        xc = [[G[3], 'nombre'], [G[4], 'resp'], ['Clientes por cobrar', 'clientes'], ['Pago del día', 'hoy'], ['Atraso anterior', 'atraso'], ['Exigible total', 'total'], ['Cobrado', 'efe'], ['Falta por cobrar', 'falta'], ['Avance %', 'x', (r) => (r.total > 0 ? pct(r.cub, r.total) : '')]]
+          { t: '% cubierto', num: 1, f: (r) => (r.total > 0 ? `<span class="st ${pct(r.cub, r.total) >= 80 ? 'ok' : pct(r.cub, r.total) >= 40 ? 'wait' : 'bad'}">${pct(r.cub, r.total)}%</span>` : '—'), tot: (rr) => av(sum(rr, (x) => x.cub), sum(rr, (x) => x.total)) }]
+        xc = [[G[3], 'nombre'], [G[4], 'resp'], ['Clientes por cobrar', 'clientes'], ['Pago del día', 'hoy'], ['Atraso anterior', 'atraso'], ['Exigible total', 'total'], ['Cobrado', 'efe'], ['Falta por cobrar', 'falta'], ['% del exigible cubierto', 'x', (r) => (r.total > 0 ? pct(r.cub, r.total) : '')]]
       }
       const r2x = xc.map(([t, k, f]) => [t, k, f || ((r) => (typeof r[k] === 'number' ? Math.round(r[k] * 100) / 100 : r[k]))])
       body = `<div class="card panel">${hdr(ctl + PDF_BTN)}<div class="grid-rep">${tiles.map(([l, v]) => `<div class="mini inset"><div class="lab">${l}</div><div class="val">${v}</div></div>`).join('')}</div>
         ${tabla(cols, rows.slice(0, 400), rows.length <= 400)}
         ${rows.length > 400 ? `<div class="note">Se muestran 400 de ${NUM.format(rows.length)} renglones; la descarga en Excel o PDF incluye todos.</div>` : ''}
-        <div class="note"><b>Exigible</b> es todo lo que se debe cobrar el ${fechaCorta(dia)}: el pago que toca ese día más los pagos de días anteriores que el cliente no había cubierto. «Cobrado» es el efectivo recibido ese día (incluye adelantos); «avance» mide cuánto del exigible ya quedó cubierto. En la modalidad diaria no toca pago sábados ni domingos. Filtra por región, zona, gerencia o ruta con el selector de arriba a la derecha.</div></div>`
+        <div class="note"><b>Exigible</b> es todo lo que se debe cobrar el ${fechaCorta(dia)}: el pago que toca ese día más los pagos de días anteriores que el cliente no había cubierto. «Cobrado» es el efectivo recibido ese día (incluye adelantos); «% cubierto» mide cuánto del exigible, en dinero, ya quedó pagado. En la modalidad diaria no toca pago sábados ni domingos. Filtra por región, zona, gerencia o ruta con el selector de arriba a la derecha.</div></div>`
       exp = () => csv(`exigible_${agr}_${dia}`, r2x, rows)
       pdf = () => pdfTabla('Exigible del día', `${fechaLarga(dia)} · ${scopeLabel()} · ${AG.find(([k]) => k === agr)[1].toLowerCase()}`, r2x, rows, true)
     } else if (this.tab === 'zona') {
@@ -3754,13 +3801,13 @@ function pintarTraslado(el) {
   })
 }
 // Tablero → toca un color: quiénes son esos clientes (con el ámbito elegido) y Excel
-function clientesPorEstado(k) {
+function clientesPorEstado(k, dia = DB.hoy) {
   const e = ESTADO[k]; if (!e) return
-  const L = porCliente(sc.cartera()).filter((c) => c.estado === k).sort((a, b) => b.dias - a.dias || b.saldo - a.saldo)
+  const L = porCliente(carteraAl(sc.cartera(), dia)).filter((c) => c.estado === k).sort((a, b) => b.dias - a.dias || b.saldo - a.saldo)
   const reasig = false // el traslado de clientes se hace en Administración → «Traslado de clientes»
   const rutas = sc.rutas()
   modal(`<div class="ph"><div><h3 style="font-size:20px"><span class="dot" style="background:${e.c};display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px"></span>${e.n} · ${NUM.format(L.length)} clientes</h3>
-      <div class="sub">${e.s} · deben ${peso(sum(L, (c) => c.saldo))} · ${esc(scopeLabel())} (cambia el ámbito en el tablero para filtrar por asesor, gerencia o zona)</div></div><button class="x" data-close aria-label="Cerrar">×</button></div>
+      <div class="sub">${dia === DB.hoy ? '' : 'Al ' + fechaCorta(dia) + ' · '}${e.s} · deben ${peso(sum(L, (c) => c.saldo))} · ${esc(scopeLabel())} (cambia el ámbito en el tablero para filtrar por asesor, gerencia o zona)</div></div><button class="x" data-close aria-label="Cerrar">×</button></div>
     <div class="toolbar"><div class="seg" id="ceSeg">${ESTADOS.map((x) => `<button type="button" data-k="${x.k}" class="${x.k === k ? 'on' : ''}">${x.n}</button>`).join('')}</div>
       ${puede('descargar_excel') ? '<button class="btn ghost sm" type="button" id="ceX"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 11l4 4 4-4M4 21h16"/></svg>Exportar cartera (Excel)</button>' : ''}</div>
     <div class="tablewrap"><table class="tbl"><thead><tr>${reasig ? '<th><input type="checkbox" id="ceAll" aria-label="Seleccionar todos"></th>' : ''}<th>Cliente</th><th>Ruta / asesor</th><th>Gerencia</th><th class="num">Debe</th><th class="num">Atraso</th><th>Teléfono</th><th>Dirección</th></tr></thead><tbody>
@@ -3768,9 +3815,9 @@ function clientesPorEstado(k) {
       <td class="num strong">${peso(c.saldo)}</td><td class="num">${c.dias} d</td><td>${esc(c.celular || c.telefono || '')}</td><td>${esc([c.direccion, c.colonia].filter(Boolean).join(', '))}</td></tr>`).join('') || `<tr><td colspan="8"><div class="empty"><b>Nadie en ${e.n.toLowerCase()}</b></div></td></tr>`}
     </tbody></table></div>
     ${reasig && L.length ? `<div class="toolbar reasig"><span class="muted" id="ceN">Selecciona clientes para asignárselos a otro asesor</span><div class="field sel"><label>Pasar a la ruta</label><select class="ctl" id="ceR">${rutas.map((r) => `<option value="${r.ruta_id}">${esc(r.ruta)} · ${esc(r.asesor || '')}</option>`).join('')}</select></div><button class="btn" type="button" id="ceGo" disabled>Reasignar</button></div>` : ''}`)
-  $$('#ceSeg button').forEach((b) => b.addEventListener('click', () => clientesPorEstado(b.dataset.k)))
+  $$('#ceSeg button').forEach((b) => b.addEventListener('click', () => clientesPorEstado(b.dataset.k, dia)))
   $$('[data-cli]').forEach((tr) => tr.addEventListener('click', (ev) => { if (ev.target.closest('input')) return; fichaCliente(+tr.dataset.cli) }))
-  $('#ceX')?.addEventListener('click', () => csv(`cartera_${k}_${DB.hoy}`, [['Cliente', 'cliente'], ['Código', 'codigo'], ['Ruta', 'ruta'], ['Asesor', 'asesor'], ['Oficina', 'oficina'], ['Gerencia', 'gerencia'], ['Zona', 'zona'],
+  $('#ceX')?.addEventListener('click', () => csv(`cartera_${k}_${dia}`, [['Cliente', 'cliente'], ['Código', 'codigo'], ['Ruta', 'ruta'], ['Asesor', 'asesor'], ['Oficina', 'oficina'], ['Gerencia', 'gerencia'], ['Zona', 'zona'],
     ['Debe', 'saldo'], ['Días de atraso', 'dias'], ['Teléfono', 'telefono'], ['Celular', 'celular'], ['Dirección', 'direccion'], ['Colonia', 'colonia'], ['Negocio', 'direccion_negocio']], L))
   const sel = () => $$('[data-sel]:checked').map((x) => +x.dataset.sel)
   const upd = () => { const n = sel().length; if ($('#ceN')) $('#ceN').textContent = n ? `${n} cliente(s) seleccionado(s)` : 'Selecciona clientes para asignárselos a otro asesor'; if ($('#ceGo')) $('#ceGo').disabled = !n }
