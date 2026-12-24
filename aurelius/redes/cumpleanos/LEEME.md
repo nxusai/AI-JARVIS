@@ -1,6 +1,6 @@
 # El cumpleañero no paga
 
-## Versión 2 · 24 dic 2026 (con la estrategia nueva, `docs/estrategia-redes-aurelius.md`)
+## Versión 2 · 24 dic 2026 · ✅ APROBADA por Eduardo (24 dic) (con la estrategia nueva, `docs/estrategia-redes-aurelius.md`)
 Hecha solo con tomas reales de la reapertura (Drive "Contenido General crudo": IMG_0194, 0195, 0196, 0197). Nada de IA, nada de flyer.
 
 - `aurelius-cumpleanero-reel.mp4` (19 s, 1080 × 1920). Formato Aurelius:
