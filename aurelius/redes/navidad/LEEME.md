@@ -1,23 +1,23 @@
-# Navidad: "Hoy no se recalienta nada" · 25 dic 2026
+# Navidad 25 dic 2026: "Feliz Navidad · hoy cerramos porque la plaza cerró"
 
-`aurelius-navidad-recalentado-reel.mp4` (18 s, 1080 × 1920). Formato Aurelius, solo con tomas reales (karaoke IMG_4118 y 4123, reapertura IMG_0194, 0195 y 0197). Nada de IA.
+## Versión 2 (la buena) · `aurelius-navidad-cerrado-reel.mp4`
+El 25 de diciembre Aurelius NO abrió: la plaza cerró y no se pudo hacer nada (Eduardo). Eduardo pidió felicitar la Navidad y explicar que no fue por gusto.
 
-- 0–3.9 s: meseros festejando con los brazos arriba, "25 DE DICIEMBRE 🎄" → "HOY NO SE RECALIENTA NADA".
-- 3.9–9.3 s: tarros escarchados, salón lleno, barra: "COME TODO $269" + "y repites lo que quieras".
-- 9.3–11.1 s: meseros bailando, "SIN LAVAR UN SOLO TRASTE 🙌".
-- 11.1–13.2 s: mesero brindando, "Que el recalentado espere".
-- 13.2–18.2 s: cierre con logo, "¡FELIZ NAVIDAD!", "Hoy: come todo · $269", "El recalentado puede esperar", horario y dirección.
-- Voz AURELIUS VOZ: "¿Veinticinco de diciembre? Hoy no se recalienta nada." · "Hoy toca come todo en Aurelius: doscientos sesenta y nueve pesos… y repites lo que quieras." · "Que el recalentado espere. ¡Feliz Navidad, de parte de todo el imperio!"
-- Música de ElevenLabs + cascabeles; sin audio original (canciones con derechos). −14 LUFS.
+18 s, 1080 × 1920, solo tomas reales (karaoke IMG_4118 y 4123, reapertura IMG_0194, 0195 y 0197). Nada de IA.
+- 0–3.6 s: meseros festejando, "25 DE DICIEMBRE 🎄" + "¡FELIZ NAVIDAD!".
+- 3.6–8.6 s: "HOY ESTAMOS CERRADOS 🔒"; subtítulos "Hoy la plaza cerró / y ni el emperador / pudo abrir la puerta / No fue por gusto".
+- 8.6–10.5 s: "HOY SÍ TE TOCA RECALENTADO 😅".
+- 10.6–13.2 s: mesero brindando, "Disfrútalo con los tuyos / y muy pronto".
+- 13.2–18.2 s: cierre con logo, "¡FELIZ NAVIDAD!", "Hoy cerrado · la plaza no abrió", "Muy pronto nos vemos en el come todo", "La virtud tiene sabor", dirección.
+- Voz AURELIUS VOZ: "¡Feliz Navidad, de parte de todo el imperio Aurelius!" · "Hoy la plaza cerró… y ni el emperador pudo abrir la puerta. No fue por gusto: hoy sí te toca recalentado." · "Disfrútalo con los tuyos… y muy pronto nos vemos en el come todo."
+- Música de ElevenLabs y cascabeles, sin audio original. −14 LUFS.
 
-## Antes de publicar
-- Confirmar que Aurelius abre hoy 25 de diciembre y en qué horario (el cierre dice "Todos los días 8 am – 11 pm").
-- Publicar temprano (antes del mediodía), que es cuando la gente decide dónde comer el 25.
-
-## Texto para publicar
-¿Otra vez recalentado? 😩 Hoy no 🎄
-El pavo ya dio todo lo que tenía… ahora te toca a ti: come todo por $269 y repites lo que quieras 👑
-Y sin lavar un solo traste 🙌
-Manda esto a quien ya no aguanta otro tamal 👇
+### Texto para publicar
+¡Feliz Navidad de parte de todo el imperio Aurelius! 🎄👑
+Hoy la plaza cerró y no pudimos abrir… no fue por gusto 🙏 Así que hoy sí te toca recalentado 😅
+Disfrútalo con los tuyos y muy pronto nos vemos en el come todo.
 📍 Plaza Allende · C. Ignacio Allende 20-A · Coacalco
-#Aurelius #Coacalco #ComeTodo #Navidad #BuffetMexicano
+#Aurelius #Coacalco #ComeTodo #FelizNavidad #Navidad
+
+## Versión 1 (descartada) · `descartado/aurelius-navidad-recalentado-reel.mp4`
+"Hoy no se recalienta nada · come todo $269". A Eduardo le gustó el video, pero ese día no abrieron. Se puede reusar otro día festivo en que sí abran (fuente en `fuente/`).
