@@ -9,6 +9,14 @@ Se basa en tres investigaciones del 24 dic 2026: qué convierte, casos de éxito
 
 ---
 
+
+## 0. Personas que NO deben salir (regla de Eduardo, 25 dic 2026)
+
+- **La cocinera de filipina negra y cabello largo trenzado ya no es parte del equipo.** Eduardo: "descártala de todo video, ya no es parte del equipo y no queremos problemas".
+  - Sale en los clips de Drive **IMG_4118, IMG_4119, IMG_4120 e IMG_4123** (karaoke). No usar ninguno de esos cuatro, ni siquiera en un rincón del cuadro.
+  - Clips revisados sin ella: IMG_4117 (mesero cantando), IMG_4121 (chica cantando y mesero riendo en la barra), IMG_0193 a 0197 (reapertura). Revisar siempre cuadro por cuadro antes de usar un clip nuevo.
+  - Antes de cada pieza, revisar esta lista.
+
 ## 1. Por qué no están funcionando los posts (diagnóstico)
 
 1. **Son flyers, no contenido.** Póster con letras doradas, globos, confeti y mucho texto (por ejemplo "El cumpleañero no paga" del 24 dic). En 2026 se reconoce al instante como plantilla y casi nadie lo comparte.
@@ -186,11 +194,12 @@ Eduardo, textual: "conforme hagas videos, hay que cambiar para que no todos los 
 
 | Fecha | Pieza | Estilo | Cierre |
 |---|---|---|---|
-| 20 dic 2026 | Karaoke 1, 2 y 3 | A (con variantes) | 1 |
+| 20 dic 2026 | Karaoke 1, 2 y 3 (ya no se usan: sale la cocinera) | A (con variantes) | 1 |
 | 24 dic 2026 | Cumpleañero no paga v2 | A | 1 |
 | 25 dic 2026 | Navidad: hoy cerramos, la plaza cerró | A | 1 |
+| 25 dic 2026 | Karaoke con premio (promo) | H + subtítulos de karaoke, Bebas + Permanent Marker | 2 |
 
-**Siguiente video:** usar B, C, D o E y un cierre distinto del 1.
+**Siguiente video:** usar B, C, D o E y un cierre distinto del 2 (y descansar el 1).
 
 ---
 
