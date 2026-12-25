@@ -154,6 +154,46 @@ Se basa en tres investigaciones del 24 dic 2026: qué convierte, casos de éxito
 
 ---
 
+## 5b. Variedad: que cada video se vea distinto (regla de Eduardo, 25 dic 2026)
+
+Eduardo, textual: "conforme hagas videos, hay que cambiar para que no todos los videos se vean igual, hay que hacerlos más pro, diferentes, manteniendo la imagen visual pero para que cada video se vea su diferencia".
+
+**Lo que NO cambia (la marca):** logo oficial sin modificar; oro con negro (o esmeralda); voz AURELIUS VOZ; tono "imperio con humor de barrio"; gente y comida reales; la estructura de 4 tiempos (gancho, promesa, prueba, acción); zonas seguras; −14 LUFS.
+
+**Lo que SÍ cambia en cada video:** estilo de edición, tipografía de los textos (máximo 2 por video, siempre del juego de abajo), forma de los subtítulos, transiciones, ritmo, color de la imagen, tipo de música y, sobre todo, **el cierre**.
+
+### Estilos de edición (rotar; no repetir el mismo en dos videos seguidos)
+
+| # | Estilo | Cómo se ve | Para qué |
+|---|---|---|---|
+| A | **Decreto** | Etiquetas amarillas inclinadas, Anton grande con contorno negro, golpes de zoom y destello en los cortes | Ofertas y avisos rápidos |
+| B | **Cine imperial** | Franjas negras de cine (2.35:1), cámara lenta, grano de película, color cálido; textos finos en Cinzel con mucho espacio, sin etiquetas; fundidos a negro | Ambiente, noches, comida en vapor, fechas especiales |
+| C | **Nativo de celular** | Como lo grabaría un cliente: texto blanco en caja negra estilo Instagram/TikTok, sin gráficos, cortes crudos, sonido real al frente | POV, "así se vive un sábado", tendencias |
+| D | **Al ritmo** | Cortes de 0.3 a 0.6 s exactos al golpe de la música, rampas de velocidad, una palabra gigante por golpe en el centro | Karaoke, fiesta, cerveza sin límite |
+| E | **Pregúntale a la legión** | Una persona a cámara; rótulo abajo con su apodo imperial ("Marco, guardián de la barra"); subtítulos completos palabra por palabra | Series de personas y del equipo |
+| F | **Pantalla dividida / collage** | 2 o 3 cuadros a la vez con marco de greca dorada, "antes / después", "tú en tu casa / tú en Aurelius" | Comparaciones y humor |
+| G | **Crónica del imperio** | Títulos de capítulo en mármol ("Capítulo I: El hambre"), narración épica, transiciones de piedra | Historias de 30 a 45 s, aniversarios, campañas |
+| H | **Comentario del emperador** | Se congela el cuadro y se dibujan a mano flechas, círculos y notas doradas encima, con efecto de sonido | Momentos chistosos del equipo y de los clientes |
+
+### Cierres (rotar también)
+1. **Mármol y oro** con el logo y "NO PAGA / FELIZ NAVIDAD…" en grande (ya se usó 3 veces seguidas: karaoke, cumpleañero y Navidad; descansar).
+2. **Toma real que se congela** y aparece el logo pequeño en una esquina + una sola línea.
+3. **Negro total** con una frase en Cinzel y el logo que aparece despacio (para el Cine imperial).
+4. **El busto del logo "habla"**: aparece el logo y la voz dice la última frase; texto mínimo.
+5. **Loop:** el último cuadro empata con el primero para que el video vuelva a empezar sin que se note; logo solo en la descripción.
+
+### Registro (ver antes de cada video y anotar al terminar)
+
+| Fecha | Pieza | Estilo | Cierre |
+|---|---|---|---|
+| 20 dic 2026 | Karaoke 1, 2 y 3 | A (con variantes) | 1 |
+| 24 dic 2026 | Cumpleañero no paga v2 | A | 1 |
+| 25 dic 2026 | Navidad: hoy cerramos, la plaza cerró | A | 1 |
+
+**Siguiente video:** usar B, C, D o E y un cierre distinto del 1.
+
+---
+
 ## 6. Diseño de piezas fijas (carruseles e imágenes)
 
 - **Foto real primero:** el platillo, la mesa o la gente ocupa ~70 % del cuadro. Texto: un titular de máximo 6 a 8 palabras y un dato (precio, hora o fecha). Probarlo en miniatura: si no se lee en 1 segundo, sobra texto.
@@ -233,6 +273,7 @@ Se basa en tres investigaciones del 24 dic 2026: qué convierte, casos de éxito
 - [ ] ¿Doble sentido ligero que no ofende?
 - [ ] ¿Datos del evento verificados (fecha, hora, equipos, condiciones)?
 - [ ] ¿Exportado limpio, sin marca de agua de otra app?
+- [ ] ¿Se ve distinto al video anterior? (sección 5b: otro estilo y otro cierre que el último del registro, y el registro actualizado)
 
 ---
 
@@ -240,7 +281,7 @@ Se basa en tres investigaciones del 24 dic 2026: qué convierte, casos de éxito
 
 1. **Auditoría de las redes actuales** con la extensión de Chrome. Prompt en `docs/prompt-auditoria-redes-aurelius.md`; anotar el resultado en una sección nueva "Cómo están hoy las redes".
 2. **Primera grabación con la lista de tomas** de la sección 5. La graba Eduardo o el comité del equipo en un día lleno y la sube a Drive, "Contenido General crudo".
-3. **Rehacer "El cumpleañero no paga"** con este formato:
+3. ✅ Hecho y aprobado el 24 dic 2026 (`aurelius/redes/cumpleanos/`), sin palabra clave por decisión de Eduardo. Plan original: **Rehacer "El cumpleañero no paga"** con este formato:
    - Reel de un festejo real: el desfile llega a la mesa, brindis imperial, "Por decreto imperial, el cumpleañero no paga".
    - Carrusel de 3 láminas: foto real, reglas y datos.
    - Palabra clave CUMPLE en ManyChat con código.

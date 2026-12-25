@@ -1,6 +1,6 @@
 # Navidad 25 dic 2026: "Feliz Navidad · hoy cerramos porque la plaza cerró"
 
-## Versión 2 (la buena) · `aurelius-navidad-cerrado-reel.mp4`
+## Versión 2 (la buena, ✅ APROBADA por Eduardo el 25 dic) · `aurelius-navidad-cerrado-reel.mp4`
 El 25 de diciembre Aurelius NO abrió: la plaza cerró y no se pudo hacer nada (Eduardo). Eduardo pidió felicitar la Navidad y explicar que no fue por gusto.
 
 18 s, 1080 × 1920, solo tomas reales (karaoke IMG_4118 y 4123, reapertura IMG_0194, 0195 y 0197). Nada de IA.
