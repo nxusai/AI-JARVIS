@@ -70,7 +70,7 @@ Plantilla: `hq-ios/NXUSHQ/NXUSHQApp.swift` (SwiftUI + WKWebView).
 - **Cuenta de prueba para Apple** sin tocar datos reales: el login reconoce `revision@nxusai.org` / `NxusDemo2027` y abre la muestra (`localStorage hq-demo`). Ponerla en App Review Information → Sign-In Information.
 - **Capturas de la tienda**: los datos de muestra traen nombres reales de clientes (Abuelito, Mi Semago, Aurelius, Grupo Norte). Antes de tomar capturas públicas, cambiarlos por nombres genéricos (script en el chat del 25 dic). Tamaño: 1290×2796 (iPhone 6.7"/6.9"). Si la app es solo para iPhone (`TARGETED_DEVICE_FAMILY: "1"`), no pide capturas de iPad.
 - Privacidad y soporte: `https://nxus-hq.netlify.app/privacidad.html` y `/soporte.html`. Netlify sirve los archivos que existen antes de mandar todo a `index.html`.
-- Las Macs de GitHub a veces se quedan en fila mucho rato (el 25 dic 2026, más de 10 minutos). Esperar, no volver a lanzar.
+- Las Macs de GitHub con chip Apple (`macos-15`) se saturan: el 25 dic 2026 GitHub canceló dos builds con "The job was not acquired by Runner… capacity constraints". La Mac Intel (`macos-15-intel`, también con Xcode 26.3) arrancó de inmediato y ahora es la de siempre. En Run workflow se puede elegir cualquiera de las dos.
 
 ## Detalles del repositorio
 - El clon viene a medias (shallow): antes de mezclar ramas correr `git fetch --unshallow origin`. Si no, sale "refusing to merge unrelated histories".
