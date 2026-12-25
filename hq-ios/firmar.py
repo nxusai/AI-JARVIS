@@ -36,7 +36,7 @@ def token():
     return f'{cab}.{cuerpo}.{b64u(r.to_bytes(32, "big") + s.to_bytes(32, "big"))}'
 
 
-def api(metodo, ruta, datos=None):
+def api(metodo, ruta, datos=None, tolerar=()):
     req = urllib.request.Request(API + ruta, method=metodo,
                                  data=json.dumps(datos).encode() if datos is not None else None,
                                  headers={'Authorization': 'Bearer ' + token(), 'Content-Type': 'application/json'})
@@ -45,6 +45,8 @@ def api(metodo, ruta, datos=None):
             txt = r.read()
             return json.loads(txt) if txt else {}
     except urllib.error.HTTPError as e:
+        if e.code in tolerar:
+            return None
         detalle = e.read().decode(errors='replace')
         sys.exit(f'Apple respondió {e.code} en {metodo} {ruta}: {detalle[:1500]}')
 
@@ -58,6 +60,14 @@ def crear(carpeta):
     bid = next((b['id'] for b in ids if b['attributes']['identifier'] == bundle), None)
     if not bid:
         sys.exit(f'No encontré el Bundle ID {bundle} en la cuenta de Apple.')
+
+    # Notificaciones: la capacidad Push del App ID (si ya está, no pasa nada).
+    caps = api('GET', f'/bundleIds/{bid}/bundleIdCapabilities')['data']
+    if not any(c['attributes']['capabilityType'] == 'PUSH_NOTIFICATIONS' for c in caps):
+        api('POST', '/bundleIdCapabilities', {'data': {'type': 'bundleIdCapabilities',
+            'attributes': {'capabilityType': 'PUSH_NOTIFICATIONS'},
+            'relationships': {'bundleId': {'data': {'type': 'bundleIds', 'id': bid}}}}}, tolerar=(409,))
+        print('Notificaciones activadas en el App ID.')
 
     llave = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     csr = (x509.CertificateSigningRequestBuilder()

@@ -16,6 +16,10 @@ targets:
     platform: iOS
     sources: [NXUSHQ]
     scheme: {}
+    entitlements:
+      path: NXUSHQ/NXUSHQ.entitlements
+      properties:
+        aps-environment: production
     info:
       path: NXUSHQ/Info.plist
       properties:
@@ -32,18 +36,14 @@ targets:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
-        UISupportedInterfaceOrientations~ipad:
-          - UIInterfaceOrientationPortrait
-          - UIInterfaceOrientationPortraitUpsideDown
-          - UIInterfaceOrientationLandscapeLeft
-          - UIInterfaceOrientationLandscapeRight
         NSMicrophoneUsageDescription: NEX usa el micrófono para escucharte cuando le hablas o dictas.
         NSCameraUsageDescription: Para tomar fotos del equipo y de los trabajos del portafolio.
+        NSFaceIDUsageDescription: Para que solo tú puedas abrir NXUS HQ en este iPhone.
         NSPhotoLibraryUsageDescription: Para subir fotos del equipo y de los trabajos del portafolio.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.nxusai.hq
-        TARGETED_DEVICE_FAMILY: "1,2"
+        TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_STYLE: Automatic
         ENABLE_BITCODE: false
