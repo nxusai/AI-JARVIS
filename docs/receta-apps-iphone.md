@@ -56,6 +56,22 @@ Plantilla: `hq-ios/NXUSHQ/NXUSHQApp.swift` (SwiftUI + WKWebView).
 - Ícono de 1024×1024 sin transparencia: se hace con Playwright desde el logo SVG.
 - Los cambios de la página web se ven al instante y no requieren subir otra versión.
 
+## Para la App Store pública o "Unlisted" (lo aprendido con NXUS HQ, 25 dic 2026)
+- Una app que solo abre una web la rechazan por la **regla 4.2**, y una app solo para los empleados de una empresa por la **3.2**. Para NXUS HQ Eduardo eligió **Unlisted**: es una app normal de la App Store, pero no sale en el buscador, solo con el link. Se pide en https://developer.apple.com/contact/request/unlisted-app/ con el Apple ID de la app. Mandar la versión con **"Manually release this version"**, para que no salga pública antes de que aprueben lo de Unlisted.
+- Funciones nativas que se le agregaron (`hq-ios/NXUSHQ/Nativo.swift`):
+  - Notificaciones (APNs).
+  - Face ID con `LocalAuthentication` y `.deviceOwnerAuthentication`; pide el código si no hay Face ID.
+  - Pantalla que tapa la app en el selector de apps.
+  - Atajos al dejar presionado el ícono.
+  - Puente con la página: `window.webkit.messageHandlers.hq` y el evento `hq-nativo` (`hq/public/nativo.js`).
+- **La capacidad de notificaciones (Push) del App ID se activa por la API** en `firmar.py` (`bundleIdCapabilities`), sin la extensión. El perfil se crea después, y la app lleva `aps-environment: production` en `project.yml`.
+- **La llave para MANDAR notificaciones es otra**: Certificates, Identifiers & Profiles → **Keys** → APNs. No se crea por la API: la crea la extensión. Su .p8 va en Netlify como `APNS_KEY`, junto con `APNS_KEY_ID`, `APNS_TEAM_ID` y `APNS_TOPIC`. Código: `hq/netlify/lib/apns.mjs` (HTTP/2 + JWT ES256, sin librerías).
+- Las funciones programadas de Netlify (`config.schedule`) no se pueden llamar desde la página. El botón "Probar" va en otra función (`avisos-prueba.mjs`).
+- **Cuenta de prueba para Apple** sin tocar datos reales: el login reconoce `revision@nxusai.org` / `NxusDemo2027` y abre la muestra (`localStorage hq-demo`). Ponerla en App Review Information → Sign-In Information.
+- **Capturas de la tienda**: los datos de muestra traen nombres reales de clientes (Abuelito, Mi Semago, Aurelius, Grupo Norte). Antes de tomar capturas públicas, cambiarlos por nombres genéricos (script en el chat del 25 dic). Tamaño: 1290×2796 (iPhone 6.7"/6.9"). Si la app es solo para iPhone (`TARGETED_DEVICE_FAMILY: "1"`), no pide capturas de iPad.
+- Privacidad y soporte: `https://nxus-hq.netlify.app/privacidad.html` y `/soporte.html`. Netlify sirve los archivos que existen antes de mandar todo a `index.html`.
+- Las Macs de GitHub a veces se quedan en fila mucho rato (el 25 dic 2026, más de 10 minutos). Esperar, no volver a lanzar.
+
 ## Detalles del repositorio
 - El clon viene a medias (shallow): antes de mezclar ramas correr `git fetch --unshallow origin`. Si no, sale "refusing to merge unrelated histories".
 - Revisar los builds con `gh api repos/<dueño>/<repo>/actions/runs/...` y los registros de cada job. Así no hay que pedirle capturas a Eduardo.
