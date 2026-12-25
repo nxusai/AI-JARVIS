@@ -54,11 +54,11 @@ Estilo **H "Comentario del emperador"** (sección 5b de la estrategia): se conge
 - Voz AURELIUS VOZ: "Él no canta bien… pero él cree que sí. Y en Aurelius, con eso basta. Todos los sábados, desde las siete de la noche… karaoke, con competencia. ¿Y el premio? Quien gane se lleva una botella gratis… para disfrutarla en su mesa, con su banda. Sábado, siete de la noche. Ven a ganar… o a hacer el oso con estilo."
 - Música nueva de ElevenLabs (funk de concurso) que baja en cada pausa; efectos: disco rayado, boing, redoble, corneta, público. Sin audio original. −14 LUFS.
 
-### Texto para publicar
-Aquí nadie canta bien… pero todos creen que sí 🎤😂
-Todos los SÁBADOS desde las 7 PM hay karaoke con competencia en Aurelius 🏆
-¿El premio? Quien gane se lleva una BOTELLA GRATIS para disfrutarla en su mesa con su banda 🍾
-Ven a ganar… o a hacer el oso con estilo 👑
-Etiqueta a quien se cree cantante 👇
+### Texto para publicar (v2, 25 dic: Eduardo pidió que empiece con "todos los sábados a partir de las 7 pm")
+🎤 TODOS LOS SÁBADOS A PARTIR DE LAS 7 PM: ¡KARAOKE CON PREMIO EN AURELIUS! 🏆
+Sube al escenario, compite y demuestra quién manda en el imperio.
+🍾 Quien gane se lleva una BOTELLA GRATIS para disfrutarla en su mesa con sus amigos, su familia o su banda.
+¿No cantas bien? Aquí eso nunca ha detenido a nadie 😂
+👉 Etiqueta a quien se cree cantante y ármense el sábado.
 📍 Plaza Allende · C. Ignacio Allende 20-A · Coacalco
 #Aurelius #Coacalco #Karaoke #SabadoDeKaraoke #ComeTodo
