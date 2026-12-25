@@ -6,11 +6,25 @@ import WebKit
 
 @main
 struct NXUSHQApp: App {
+    @UIApplicationDelegateAdaptor(Delegado.self) var delegado
+    @Environment(\.scenePhase) private var fase
+    @ObservedObject private var puente = Puente.shared
+
     var body: some Scene {
         WindowGroup {
-            VistaHQ()
-                .background(Color("Fondo").ignoresSafeArea())
-                .preferredColorScheme(.dark)
+            ZStack {
+                VistaHQ()
+                    .background(Color("Fondo").ignoresSafeArea())
+                if puente.bloqueado { Candado() } else if puente.cubierta { Cubierta() }
+            }
+            .preferredColorScheme(.dark)
+        }
+        .onChange(of: fase) { nueva in
+            switch nueva {
+            case .active: puente.alActivarse()
+            case .background: puente.alSalir()
+            default: puente.alPausar()
+            }
         }
     }
 }
@@ -27,6 +41,12 @@ struct VistaHQ: UIViewRepresentable {
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
         config.applicationNameForUserAgent = "NXUSHQ-iOS"
+        // El puente: la página sabe que está dentro de la app y le puede hablar.
+        config.userContentController.add(Puente.shared, name: "hq")
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+        config.userContentController.addUserScript(WKUserScript(
+            source: "window.HQNativo = { plataforma: 'ios', version: '\(version)' };",
+            injectionTime: .atDocumentStart, forMainFrameOnly: true))
 
         let web = WKWebView(frame: .zero, configuration: config)
         web.navigationDelegate = context.coordinator
@@ -43,6 +63,7 @@ struct VistaHQ: UIViewRepresentable {
         web.scrollView.refreshControl = refresco
 
         context.coordinator.web = web
+        Puente.shared.web = web
         web.load(URLRequest(url: VistaHQ.inicio))
         return web
     }
@@ -99,6 +120,10 @@ final class Coordinador: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloa
 
     func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse, decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
         decisionHandler(navigationResponse.canShowMIMEType ? .allow : .download)
+    }
+
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        Puente.shared.paginaNueva()
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
