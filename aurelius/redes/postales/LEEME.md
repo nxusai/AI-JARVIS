@@ -18,5 +18,8 @@ v1 en `descartado-v1/`. Eduardo pidió investigar cómo hacen sus volantes los r
 ## Ajuste de letras para imprimir (26 dic 2026, pedido de Eduardo)
 Eduardo temía que las letras chicas se perdieran en media carta. Regla que quedó: **nada por debajo de 10.5 pt** (la más chica es el letrero del QR); textos de información a 12 pt o más; sin degradado dorado en letras chicas (color sólido); los textos largos se recortaron; todo a más de 3 mm del corte. Se revisa con un script que mide cada texto en puntos.
 
+## Logo y nombre más grandes (26 dic 2026, pedido de Eduardo)
+"El Aurelius y el logotipo están muy pequeños." Frente: el logo va dentro de un medallón con doble aro dorado, junto a AURELIUS en dorado grande (46 px), y abajo "Conquistando el come todo". Reverso: el logo en medallón dorado dentro de la franja negra, junto al lema. Se usa `fuente/logo-alfa-recorte.png`, que es el mismo logo oficial solo sin el margen transparente (el original traía mucho aire y por eso se veía chico). El logo no se modificó.
+
 ## Pide en la imprenta
 Media carta, couché de 300 g, a color por los dos lados (4×4), con laminado o barniz mate si se puede. Corte a 14 × 21.6 cm. Pedir una prueba antes del tiraje.

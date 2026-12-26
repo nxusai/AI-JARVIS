@@ -12,11 +12,13 @@
 .ant{font-family:Anton;line-height:1;letter-spacing:1px}
 /* FRENTE */
 #f{background:radial-gradient(ellipse 75% 34% at 50% 50%,rgba(214,128,36,.5) 0,rgba(140,70,14,.22) 50%,rgba(0,0,0,0) 78%),#0d0906}
-#f .logo{position:absolute;top:30px;left:50%;width:50px;margin-left:-25px}
-#f .marca{top:84px;font-family:Cinzel;font-weight:700;font-size:21px;letter-spacing:8px;padding-left:8px;color:#f3e6c6}
-#f .lema{top:111px;font-family:Cinzel;font-weight:700;font-size:14.5px;letter-spacing:2.5px;padding-left:2px;color:#f0c35a}
-#f .h1{top:138px;font-size:66px;color:#fbf3e2}
-#f .h2{top:210px;font-family:Anton;font-size:21px;letter-spacing:1px;color:#f0c35a}
+#f .lock{position:absolute;top:26px;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:16px}
+#f .med{width:84px;height:84px;border-radius:50%;border:2px solid #d9ae52;box-shadow:0 0 0 4px #0d0906,0 0 0 5.5px rgba(217,174,82,.55),0 0 26px rgba(240,180,80,.35);display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,#1d140b 0,#0d0906 75%)}
+#f .med img{height:62px}
+#f .marca{font-family:Cinzel;font-weight:700;font-size:46px;letter-spacing:5px;line-height:1}
+#f .lema{top:118px;font-family:Cinzel;font-weight:700;font-size:14.5px;letter-spacing:2.5px;padding-left:2px;color:#f0c35a}
+#f .h1{top:142px;font-size:64px;color:#fbf3e2}
+#f .h2{top:212px;font-family:Anton;font-size:21px;letter-spacing:1px;color:#f0c35a}
 #f .poz{position:absolute;left:222px;top:244px;width:300px;filter:saturate(1.08) drop-shadow(0 18px 22px rgba(0,0,0,.7))}
 #f .tac{position:absolute;left:0;top:338px;width:440px;filter:saturate(1.08) drop-shadow(0 22px 26px rgba(0,0,0,.75))}
 #f .off{position:absolute;left:30px;top:620px;width:330px;text-align:center}
@@ -42,8 +44,10 @@
 #r .chips span{font-family:Anton;font-size:16px;letter-spacing:.8px;padding:5px 12px 4px;border:1.3px solid #b8862e;border-radius:30px;color:#2a2119}
 #r .chips span.st{background:#17120c;color:#f0c35a;border-color:#17120c}
 #r .band{position:absolute;left:0;right:0;top:598px;height:98px;background:#0d0906}
-#r .band .a{top:17px;font-family:Cinzel;font-weight:700;font-size:23px;letter-spacing:3px}
-#r .band .b{top:55px;font-family:Anton;font-size:23px;letter-spacing:1.5px;color:#fbf3e2}
+#r .band .lg{position:absolute;left:30px;top:13px;width:72px;height:72px;border-radius:50%;border:1.6px solid #d9ae52;display:flex;align-items:center;justify-content:center}
+#r .band .lg img{height:52px}
+#r .band .a{left:116px;right:24px;text-align:left;top:20px;font-family:Cinzel;font-weight:700;font-size:19px;letter-spacing:1.6px}
+#r .band .b{left:116px;right:24px;text-align:left;top:51px;font-family:Anton;font-size:22px;letter-spacing:.8px;color:#fbf3e2;white-space:nowrap}
 #r .band .b em{font-style:normal;color:#f0c35a}
 #r .qr{position:absolute;left:34px;top:705px;width:98px;height:98px;background:#fff;padding:6px;border:1.3px solid #b8862e;border-radius:4px}
 #r .qr img{width:100%;height:100%;display:block}
@@ -55,8 +59,7 @@
 </style></head><body>
 
 <div class="pg" id="f">
- <img class="logo" src="logo-alfa.png">
- <div class="c marca">AURELIUS</div>
+ <div class="lock"><div class="med"><img src="logo-alfa-recorte.png"></div><div class="marca gold">AURELIUS</div></div>
  <div class="c lema">CONQUISTANDO EL COME TODO</div>
  <div class="c ant h1">TACOS Y POZOLE</div>
  <div class="c h2">PANCITA · QUESADILLAS · FLAUTAS ¡Y MUCHO MÁS!</div>
@@ -91,8 +94,9 @@
  <div class="c k" style="top:486px">TAMBIÉN EN EL COME TODO</div>
  <div class="chips"><span class="st">PANCITA</span><span>QUESADILLAS</span><span>FLAUTAS</span><span>HAMBURGUESAS</span><span>ALITAS Y BONELESS</span><span>SNACKS</span><span>DESAYUNOS</span></div>
  <div class="band">
+  <div class="lg"><img src="logo-alfa-recorte.png"></div>
   <div class="c a gold">CONQUISTANDO EL COME TODO</div>
-  <div class="c b">COME TODO <em>$269</em> · TODOS LOS DÍAS 8 AM – 11 PM</div>
+  <div class="c b">COME TODO <em>$269</em> · DIARIO 8 AM – 11 PM</div>
  </div>
  <div class="qr"><img src="qr-instagram.svg"></div>
  <div class="inf">
