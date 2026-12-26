@@ -234,6 +234,7 @@ Eduardo pidió estudiar cómo hacen sus volantes los restaurantes y si las letra
 5. **QR con razón para escanear.** Con letrero que diga qué gana el que escanea, de 2.5 cm o más, con aire alrededor; puede ir por los dos lados. A Eduardo le encantó el QR a redes.
 6. **Medir.** Un código distinto por zona o tanda (en el QR o en la oferta) y contar canjes contra volantes repartidos. Repartir en horas de más paso, cerca del local.
 7. **Errores típicos:** precio que no coincide con caja, sin horario o dirección, demasiado texto.
+8. **Tamaño de letra en media carta (regla de Eduardo):** nada por debajo de 10.5 pt, información a 12 pt o más, letras chicas en color sólido (no degradado ni letra delgada), y nada a menos de 3 mm del corte.
 
 ## 7. Textos (captions) y llamados a la acción
 

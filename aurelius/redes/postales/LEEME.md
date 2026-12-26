@@ -15,5 +15,8 @@ v1 en `descartado-v1/`. Eduardo pidió investigar cómo hacen sus volantes los r
 - QR a Instagram por los dos lados, de 2.7 cm, con letrero. Los dos se probaron y abren @aurelius.mx.
 - Sin oferta extra (tipo "presenta esta postal y…") porque Eduardo no la ha definido.
 
+## Ajuste de letras para imprimir (26 dic 2026, pedido de Eduardo)
+Eduardo temía que las letras chicas se perdieran en media carta. Regla que quedó: **nada por debajo de 10.5 pt** (la más chica es el letrero del QR); textos de información a 12 pt o más; sin degradado dorado en letras chicas (color sólido); los textos largos se recortaron; todo a más de 3 mm del corte. Se revisa con un script que mide cada texto en puntos.
+
 ## Pide en la imprenta
 Media carta, couché de 300 g, a color por los dos lados (4×4), con laminado o barniz mate si se puede. Corte a 14 × 21.6 cm. Pedir una prueba antes del tiraje.
