@@ -1,0 +1,105 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Cinzel;font-weight:700;src:url(../../menu/marca/cinzel-latin-700-normal.woff2)}
+@font-face{font-family:Cinzel;font-weight:500;src:url(../../menu/marca/cinzel-latin-500-normal.woff2)}
+@font-face{font-family:Cor;font-style:italic;font-weight:500;src:url(../../menu/marca/cormorant-garamond-latin-500-italic.woff2)}
+@font-face{font-family:Cor;font-weight:600;src:url(../../menu/marca/cormorant-garamond-latin-600-normal.woff2)}
+@font-face{font-family:Pinyon;src:url(../../menu/marca/pinyon-script-latin-400-normal.woff2)}
+@page{size:5.75in 8.75in;margin:0}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{background:#555}
+/* 552 x 840 px = 5.75 x 8.75 in (media carta 5.5 x 8.5 + 0.125 in de sangrado por lado) */
+.pg{position:relative;width:552px;height:840px;overflow:hidden;page-break-after:always;break-after:page}
+.c{position:absolute;left:0;right:0;text-align:center}
+.gold{background:linear-gradient(180deg,#fff3c9,#e7b956 52%,#a8721f);-webkit-background-clip:text;background-clip:text;color:transparent}
+/* ---------- FRENTE ---------- */
+#f{background:radial-gradient(ellipse 70% 42% at 50% 54%,rgba(196,122,38,.42) 0,rgba(120,64,16,.18) 45%,rgba(0,0,0,0) 75%),#0c0906}
+#f .fr{position:absolute;inset:30px;border:1px solid rgba(217,174,82,.65)}
+#f .fr2{position:absolute;inset:35px;border:.6px solid rgba(217,174,82,.35)}
+#f .logo{position:absolute;top:50px;left:50%;width:64px;margin-left:-32px}
+#f .marca{top:118px;font-family:Cinzel;font-weight:700;font-size:21px;letter-spacing:9px;color:#f1e3c2;padding-left:9px}
+#f .tipo{top:145px;font-family:Cinzel;font-weight:500;font-size:11px;letter-spacing:4.5px;color:#d9ae52;padding-left:4px}
+#f .ven{top:168px;font-family:Pinyon;font-size:56px;line-height:1}
+#f .poz{position:absolute;left:236px;top:236px;width:282px;filter:drop-shadow(0 18px 22px rgba(0,0,0,.7))}
+#f .tac{position:absolute;left:4px;top:340px;width:430px;filter:drop-shadow(0 22px 26px rgba(0,0,0,.75))}
+#f .ct{top:630px;font-family:Cinzel;font-weight:700;font-size:34px;letter-spacing:8px;color:#fff;padding-left:8px}
+#f .pr{top:664px;font-family:Cinzel;font-weight:700;font-size:88px;line-height:1;letter-spacing:2px}
+#f .tag{top:754px;font-family:Cor;font-style:italic;font-size:19px;color:#efe4cb}
+#f .hr{top:781px;font-family:Cinzel;font-weight:500;font-size:10px;letter-spacing:3.5px;color:#d9ae52}
+/* ---------- REVERSO ---------- */
+#r{background:linear-gradient(rgba(246,239,226,.93),rgba(246,239,226,.93)),url(../../menu/marca/marmol.jpg) center/cover,#f4ecdc}
+#r .fr{position:absolute;inset:30px;border:1px solid rgba(168,114,31,.55)}
+#r .k{font-family:Cinzel;font-weight:500;font-size:10px;letter-spacing:5px;color:#8a5d17}
+#r .ln{position:absolute;left:50%;height:1px;background:linear-gradient(90deg,transparent,#b8862e,transparent)}
+#r .h{font-family:Cinzel;font-weight:700;color:#17120c}
+#r .p{font-family:Cor;font-style:italic;color:#3a2f22;line-height:1.25}
+#r .star{position:absolute;left:44px;right:44px;height:190px}
+#r .star img{position:absolute;filter:drop-shadow(0 12px 14px rgba(60,35,10,.35))}
+#r .star .tx{position:absolute;top:44px;width:228px}
+#r .var{font-family:Cor;font-weight:600;font-size:15px;color:#2a2119;letter-spacing:.3px;line-height:1.5}
+#r .band{position:absolute;left:0;right:0;top:582px;height:132px;background:#0c0906}
+#r .band .logo{position:absolute;left:50px;top:52px;width:64px}
+#r .band .ct{position:absolute;left:132px;top:56px;font-family:Cinzel;font-weight:700;font-size:26px;letter-spacing:4px;color:#fff}
+#r .band .pr{position:absolute;left:372px;top:46px;font-family:Cinzel;font-weight:700;font-size:50px;line-height:1}
+#r .band .hr{position:absolute;left:133px;top:94px;font-family:Cinzel;font-weight:500;font-size:9.5px;letter-spacing:3px;color:#d9ae52}
+#r .qr{position:absolute;left:52px;top:722px;width:68px;height:68px;background:#fff;padding:5px;border:1px solid rgba(168,114,31,.6)}
+#r .qr img{width:100%;height:100%;display:block}
+#r .qrt{position:absolute;left:30px;top:794px;width:112px;text-align:center;font-family:Cinzel;font-weight:500;font-size:6px;letter-spacing:1px;color:#5a4528}
+#r .inf{position:absolute;left:146px;right:40px;top:738px}
+#r .inf div{display:flex;align-items:center;gap:7px;font-family:Cinzel;font-weight:500;font-size:8.6px;letter-spacing:1.4px;color:#2a2119;margin-bottom:9px;white-space:nowrap}
+#r .inf svg{flex:none}
+#r .lema{position:absolute;right:44px;top:780px;font-family:Pinyon;font-size:22px;color:#8a5d17}
+</style></head><body>
+
+<div class="pg" id="f">
+ <div class="fr"></div><div class="fr2"></div>
+ <img class="logo" src="logo-alfa.png">
+ <div class="c marca">AURELIUS</div>
+ <div class="c tipo">CONQUISTANDO EL COME TODO</div>
+ <div class="c ven gold">Ven con hambre</div>
+ <img class="poz" src="../../menu/fotos/pozole.png">
+ <img class="tac" src="../../menu/fotos/tacos.png">
+ <div class="c ct">COME TODO</div>
+ <div class="c pr gold">$269</div>
+ <div class="c tag">Tacos, pozole, pancita… y mucho más</div>
+ <div class="c hr">TODOS LOS DÍAS · 8 AM – 11 PM</div>
+</div>
+
+<div class="pg" id="r">
+ <div class="fr"></div>
+ <div class="c k" style="top:50px">NUESTRAS ESTRELLAS</div>
+ <div class="ln" style="top:70px;width:220px;margin-left:-110px"></div>
+ <div class="star" style="top:82px">
+  <img src="../../menu/fotos/tacos.png" style="left:-14px;top:30px;width:250px">
+  <div class="tx" style="right:0">
+   <div class="h" style="font-size:30px;letter-spacing:3px">Tacos</div>
+   <div class="k" style="font-size:8px;letter-spacing:3px;margin:4px 0 8px">LA LEGIÓN TAQUERA</div>
+   <div class="p" style="font-size:16px">Suadero, bistec, pastor, longaniza, enchilada y campechanos. Llegan en formación… y caen de uno en uno.</div>
+  </div>
+ </div>
+ <div class="star" style="top:282px">
+  <div class="tx" style="left:0">
+   <div class="h" style="font-size:30px;letter-spacing:3px">Pozole</div>
+   <div class="k" style="font-size:8px;letter-spacing:3px;margin:4px 0 8px">EL CALDO DEL CÉSAR</div>
+   <div class="p" style="font-size:16px">Maciza, pollo o surtido. Y pancita bien calientita: el caldo que levanta legiones… y a más de un crudo.</div>
+  </div>
+  <img src="../../menu/fotos/pozole.png" style="right:-4px;top:14px;width:214px">
+ </div>
+ <div class="c k" style="top:500px">Y MUCHA VARIEDAD</div>
+ <div class="ln" style="top:520px;width:180px;margin-left:-90px"></div>
+ <div class="c var" style="top:526px">Quesadillas · Flautas · Hamburguesas<br>Alitas y boneless · Snacks · Desayunos</div>
+ <div class="band">
+  <div class="c gold" style="top:8px;font-family:Pinyon;font-size:38px;line-height:1.1">Conquistando el come todo</div>
+  <img class="logo" src="logo-alfa.png">
+  <div class="ct">COME TODO</div>
+  <div class="pr gold">$269</div>
+  <div class="hr">TODOS LOS DÍAS · 8 AM – 11 PM</div>
+ </div>
+ <div class="qr"><img src="qr-instagram.svg"></div>
+ <div class="qrt">ESCANEA Y SÍGUENOS</div>
+ <div class="inf">
+  <div><svg width="10" height="13" viewBox="0 0 24 32"><path fill="#8a5d17" d="M12 0C5.4 0 0 5.4 0 12c0 9 12 20 12 20s12-11 12-20C24 5.4 18.6 0 12 0zm0 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/></svg>PLAZA ALLENDE · C. IGNACIO ALLENDE 20-A · COACALCO</div>
+  <div><svg width="12" height="12" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="6" fill="none" stroke="#8a5d17" stroke-width="2.2"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="#8a5d17" stroke-width="2.2"/><circle cx="17.6" cy="6.4" r="1.4" fill="#8a5d17"/></svg>@AURELIUS.MX &nbsp;·&nbsp; TIKTOK @AURELIUSMX &nbsp;·&nbsp; FB AURELIUS</div>
+  <div style="color:#8a5d17">🎤&nbsp; SÁBADOS DE KARAOKE · 7 PM &nbsp;·&nbsp; CERVEZA SIN LÍMITE $349</div>
+ </div>
+ </div>
+</body></html>
