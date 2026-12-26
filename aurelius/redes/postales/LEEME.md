@@ -21,5 +21,8 @@ Eduardo temía que las letras chicas se perdieran en media carta. Regla que qued
 ## Logo y nombre más grandes (26 dic 2026, pedido de Eduardo)
 "El Aurelius y el logotipo están muy pequeños." Frente: el logo va dentro de un medallón con doble aro dorado, junto a AURELIUS en dorado grande (46 px), y abajo "Conquistando el come todo". Reverso: el logo en medallón dorado dentro de la franja negra, junto al lema. Se usa `fuente/logo-alfa-recorte.png`, que es el mismo logo oficial solo sin el margen transparente (el original traía mucho aire y por eso se veía chico). El logo no se modificó.
 
+## PDF como imagen (26 dic 2026)
+En el iPhone el PDF con texto vectorial mostraba "$269", AURELIUS y el lema como bloques dorados: el visor no dibuja las letras con degradado (background-clip:text) y además salía una tercera página en blanco. Ahora el PDF se arma con las dos caras como imagen a 300 dpi (1725 × 2625 px, tamaño exacto con sangrado), que se ve igual en cualquier visor y en la imprenta. Regla: los PDF para imprimir con degradados en letras se exportan como imagen.
+
 ## Pide en la imprenta
 Media carta, couché de 300 g, a color por los dos lados (4×4), con laminado o barniz mate si se puede. Corte a 14 × 21.6 cm. Pedir una prueba antes del tiraje.

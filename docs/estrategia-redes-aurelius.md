@@ -235,6 +235,7 @@ Eduardo pidió estudiar cómo hacen sus volantes los restaurantes y si las letra
 6. **Medir.** Un código distinto por zona o tanda (en el QR o en la oferta) y contar canjes contra volantes repartidos. Repartir en horas de más paso, cerca del local.
 7. **Errores típicos:** precio que no coincide con caja, sin horario o dirección, demasiado texto.
 8. **Tamaño de letra en media carta (regla de Eduardo):** nada por debajo de 10.5 pt, información a 12 pt o más, letras chicas en color sólido (no degradado ni letra delgada), y nada a menos de 3 mm del corte.
+9. **PDF para imprenta:** si lleva letras con degradado, exportarlo como imagen a 300 dpi (el visor del iPhone y algunas imprentas las muestran como bloques), y revisar el número de páginas.
 
 ## 7. Textos (captions) y llamados a la acción
 
