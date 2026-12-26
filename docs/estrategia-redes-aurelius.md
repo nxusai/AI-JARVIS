@@ -223,6 +223,18 @@ Eduardo, textual: "conforme hagas videos, hay que cambiar para que no todos los 
 
 ---
 
+## 6b. Impresos: volantes y postales (investigación 26 dic 2026)
+
+Eduardo pidió estudiar cómo hacen sus volantes los restaurantes y si las letras cursivas venden. Lo que encontramos (son guías de marketing e imprentas, no estudios firmes; no hay una cifra confiable de cuánta gente responde a un volante en México):
+
+1. **Se lee en segundos.** Un volante se decide en unos 3 a 8 segundos y la gente deja de leer después de 1 o 2 frases (pruebas de mirada de RR Donnelley y DataONE). Orden de lectura: título → foto → precio/oferta → qué hacer (QR, dirección).
+2. **Las cursivas NO venden por sí solas.** Se leen más lento y cuestan más a primera vista (estudio de PMC con letras de molde, con remate y cursivas). Uso correcto: nunca para el mensaje principal ni para el precio; como mucho un adorno corto. En impresos de Aurelius: títulos y precio en letra gruesa (Anton), marca en Cinzel, textos en Cormorant normal (no cursiva) a 11 pt o más.
+3. **La comida grande y cálida es la que da hambre.** Fotos de color vivo y tono cálido suben las ganas de comprar; el rojo/amarillo como "abre-apetito" es más folclor que ciencia, así que el color lo pone la comida, no el fondo.
+4. **Una sola oferta clara, con fecha.** Lo que más recomiendan es un beneficio concreto por llevar el volante ("presenta esta postal y…") con vigencia. Sin oferta inventada: solo si Eduardo la define.
+5. **QR con razón para escanear.** Con letrero que diga qué gana el que escanea, de 2.5 cm o más, con aire alrededor; puede ir por los dos lados. A Eduardo le encantó el QR a redes.
+6. **Medir.** Un código distinto por zona o tanda (en el QR o en la oferta) y contar canjes contra volantes repartidos. Repartir en horas de más paso, cerca del local.
+7. **Errores típicos:** precio que no coincide con caja, sin horario o dirección, demasiado texto.
+
 ## 7. Textos (captions) y llamados a la acción
 
 - **Línea 1:** el gancho y la palabra clave local, por ejemplo "Buffet mexicano en Coacalco: todo esto por $269". Google indexa captions de cuentas profesionales desde jul 2025, según blogs (falta el anuncio oficial).
