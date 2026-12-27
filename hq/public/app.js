@@ -9,6 +9,7 @@ import { fraseDelDia, saludo } from './frases.js'
 import { vistaAnuncios } from './anuncios.js'
 import { vistaFinanzas, vistaAhorro, paydaysPendientes, resumenParaNex, editarPlanCliente, describirPlan, planCliente } from './finanzas.js'
 import { iniciarNex } from './nex.js'
+import { iniciarNativo } from './nativo.js'
 import { vistaCalendario } from './calendario.js'
 import { vistaStoic } from './stoic.js'
 import { vistaPortafolio } from './portafolio.js'
@@ -19,6 +20,8 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)]
 const h = (v) =>
   String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 
+// La cuenta que se le da a Apple para revisar la app: entra a la muestra (datos de ejemplo), no a la base de datos.
+const DEMO = { usuario: 'revision@nxusai.org', clave: 'NxusDemo2027' }
 const LOGO = `<svg viewBox="160 310 950 620" aria-hidden="true"><defs><linearGradient id="lg" gradientUnits="userSpaceOnUse" x1="177" y1="0" x2="1090" y2="0"><stop offset="0" stop-color="#00e5ff"/><stop offset=".5" stop-color="#0a6cff"/><stop offset="1" stop-color="#a01cff"/></linearGradient></defs><g fill="url(#lg)"><polygon points="177,326 305,326 645,717 558,816 294,497 294,916 177,916"/><polygon points="496,394 663,394 1080,916 928,916"/><polygon points="943,394 1090,394 642,916 484,916"/></g></svg>`
 
 const ESTADOS = { prospecto: 'Prospecto', activo: 'Activo', pausado: 'Pausado', terminado: 'Terminado' }
@@ -150,7 +153,7 @@ function calcularPago(n, { jornadas, ajustes, comisiones, desde, hasta }) {
   return { trabajado, completos, base, extra, comision, ajuste, total: base + extra + comision + ajuste, misAjustes, mias }
 }
 
-export function iniciar(D, { muestra = false } = {}) {
+export function iniciar(D, { muestra = false, demo = false } = {}) {
   const app = $('#app')
   const modal = $('#modal')
   let yo = null
@@ -158,6 +161,7 @@ export function iniciar(D, { muestra = false } = {}) {
   let clientes = []
   let abierta = null
   let reloj = null
+  let nativo = null // dentro de la app de iPhone
 
   const aviso = (texto, tipo = 'ok') => {
     const el = document.createElement('div')
@@ -235,8 +239,9 @@ export function iniciar(D, { muestra = false } = {}) {
           <div class="marca">${LOGO}<div><b>NXUS HQ</b><span>La empresa en un solo lugar</span></div></div>
           ${
             muestra
-              ? `<p class="nota">Muestra: entra como cualquier persona para ver lo que cada quien ve.</p>
-                 <div class="como">${D.usuariosMuestra().map((u) => `<button class="btn" data-como="${h(u.id)}"><b>${h(u.nombre)}</b><span>${h(u.cargo)}</span></button>`).join('')}</div>`
+              ? `<p class="nota">${demo ? 'Demostración con datos de ejemplo (no son datos reales)' : 'Muestra'}: entra como cualquier persona para ver lo que cada quien ve.</p>
+                 <div class="como">${D.usuariosMuestra().map((u) => `<button class="btn" data-como="${h(u.id)}"><b>${h(u.nombre)}</b><span>${h(u.cargo)}</span></button>`).join('')}</div>
+                 ${demo ? '<button type="button" class="enlace" id="salir-demo">Salir de la demostración</button>' : ''}`
               : `<form id="f-entrar">
                   <label>Usuario<input name="correo" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="tu usuario (o tu correo)"></label>
                   <label>Contraseña<input name="clave" type="password" autocomplete="current-password" required></label>
@@ -248,11 +253,20 @@ export function iniciar(D, { muestra = false } = {}) {
         </div>
       </div>`
     $$('[data-como]').forEach((b) => (b.onclick = async () => arrancar(await D.entrarComo(b.dataset.como))))
+    $('#salir-demo')?.addEventListener('click', () => {
+      localStorage.setItem('hq-demo', '0')
+      location.reload()
+    })
     const f = $('#f-entrar')
     if (f) {
       f.onsubmit = async (e) => {
         e.preventDefault()
         const d = Object.fromEntries(new FormData(f))
+        // Cuenta de demostración (para la revisión de Apple): solo datos de muestra, nunca los de verdad.
+        if (d.correo.trim().toLowerCase() === DEMO.usuario && d.clave === DEMO.clave) {
+          localStorage.setItem('hq-demo', '1')
+          return location.reload()
+        }
         try {
           arrancar(await D.entrar(d.correo, d.clave))
         } catch (err) {
@@ -332,6 +346,8 @@ export function iniciar(D, { muestra = false } = {}) {
     // La primera vez (o después de que Eduardo le puso una nueva): que cambie la contraseña por una suya.
     if (yo.cambiar_clave && !muestra) setTimeout(() => miCuenta({ primeraVez: true }), 600)
     $('#salir').onclick = async () => {
+      await nativo?.salir()
+      nativo = null
       await D.salir()
       yo = null
       document.getElementById('nex-orbe')?.remove()
@@ -347,6 +363,7 @@ export function iniciar(D, { muestra = false } = {}) {
     mostrar()
     // NEX dentro de HQ: solo para Eduardo.
     if (esAdmin()) iniciarNex({ D, h, mostrar, aviso, yo, marcarEntrada, marcarSalida, paydays: () => paydaysPendientes(D, ctxFinanzas()), finanzas: () => resumenParaNex(D, ctxFinanzas()) })
+    nativo = iniciarNativo({ D, h, esAdmin, marcarEntrada, aviso, muestra })
   }
 
   function pintarReloj() {
@@ -2441,12 +2458,14 @@ export function iniciar(D, { muestra = false } = {}) {
     abrirModal(
       `<form id="f-cuenta"><h2>${primeraVez ? `Bienvenido, ${h(String(yo.nombre).split(' ')[0])} 👋` : '⚙ Mi cuenta'}</h2>
         ${primeraVez ? '<p>Eduardo te creó una contraseña. Cámbiala por una tuya, que solo tú sepas. Si prefieres hacerlo después, está en <b>⚙ Mi cuenta</b> (abajo a la izquierda).</p>' : `<p><small>${yo.usuario ? `Tu usuario: <b>${h(yo.usuario)}</b>` : `Entras con: <b>${h(yo.correo)}</b>`}</small></p>`}
+        ${nativo && !primeraVez ? nativo.cuenta() : ''}
         <div class="campos">
           <label class="ancho">Contraseña nueva<input name="clave" type="password" autocomplete="new-password" required></label>
           <label class="ancho">Escríbela otra vez<input name="otra" type="password" autocomplete="new-password" required></label>
         </div>
         <div class="acciones"><button class="btn primario">Cambiar contraseña</button><button type="button" class="btn" data-cerrar>${primeraVez ? 'Ahora no' : 'Cancelar'}</button></div></form>`,
       (caja) => {
+        nativo?.montarCuenta()
         $('#f-cuenta', caja).onsubmit = async (e) => {
           e.preventDefault()
           const d = Object.fromEntries(new FormData(e.target))

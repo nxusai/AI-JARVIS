@@ -267,6 +267,10 @@ export function crearSupabase({ url, anon }) {
       fotos.set(`p:${ruta}`, data.signedUrl)
       return data.signedUrl
     },
+    // App de iPhone: el iPhone de quien entró (para sus notificaciones).
+    registrarDispositivo: async (token) => ok(await sb.rpc('registrar_dispositivo', { t: token })),
+    quitarDispositivo: async (token) => ok(await tabla('dispositivos').delete().eq('token', token)),
+    probarAviso: () => funcion('avisos-prueba', {}),
     portCaptura: (link) => funcion('portafolio', { accion: 'captura', link }),
     portAnalizar: async (d) => (await funcion('portafolio', { accion: 'analizar', ...d })).ficha,
     portPedir: async (d) => (await funcion('portafolio', { accion: 'pedir', ...d })).portafolio,

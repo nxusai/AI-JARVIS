@@ -1986,3 +1986,40 @@ alter table public.anuncios_aprendizajes enable row level security;
 drop policy if exists an_apr_ver on public.anuncios_aprendizajes;
 create policy an_apr_ver on public.anuncios_aprendizajes for select to authenticated
   using (es_admin() or exists (select 1 from public.perfiles p where p.id = auth.uid() and p.activo and p.pros_ver <> 'nada'));
+
+-- ============================================================================
+-- App de iPhone (25 dic 2026): los iPhones donde cada quien tiene la app,
+-- para mandarle notificaciones. Cada quien solo ve y registra los suyos; la
+-- función programada "avisos" (llave de servicio) los lee y manda los avisos.
+-- avisos_enviados evita mandar el mismo aviso dos veces (solo el sistema).
+-- ============================================================================
+create table if not exists public.dispositivos (
+  token text primary key check (char_length(token) between 32 and 200),
+  persona uuid not null references public.perfiles (id) on delete cascade,
+  plataforma text not null default 'ios' check (plataforma in ('ios')),
+  creado timestamptz not null default now(),
+  actualizado timestamptz not null default now()
+);
+create index if not exists dispositivos_persona on public.dispositivos (persona);
+alter table public.dispositivos enable row level security;
+drop policy if exists disp_ver on public.dispositivos;
+create policy disp_ver on public.dispositivos for select to authenticated using (persona = auth.uid());
+drop policy if exists disp_borrar on public.dispositivos;
+create policy disp_borrar on public.dispositivos for delete to authenticated using (persona = auth.uid());
+
+-- Registrar el iPhone de quien entró (si antes era de otra persona, pasa a ser suyo).
+create or replace function public.registrar_dispositivo(t text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null or not es_alguien() then raise exception 'Sin sesión'; end if;
+  insert into dispositivos (token, persona) values (t, auth.uid())
+  on conflict (token) do update set persona = auth.uid(), actualizado = now();
+end $$;
+revoke all on function public.registrar_dispositivo(text) from public, anon;
+grant execute on function public.registrar_dispositivo(text) to authenticated;
+
+create table if not exists public.avisos_enviados (
+  clave text primary key,
+  enviado timestamptz not null default now()
+);
+alter table public.avisos_enviados enable row level security;

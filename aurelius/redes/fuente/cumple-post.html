@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="cumple.css"><script src="cumple.js"></script>
+<div id="shot" style="height:1350px">
+ <div class="ab rayos" style="top:-830px"></div><div class="ab spot" style="top:120px"></div>
+ <div id="dec"></div><div class="marco"></div>
+ <img class="ab logo" src="logo-alfa.png" style="top:62px;width:170px;margin-left:-85px">
+ <div class="a marca" style="top:232px;font-size:28px">AURELIUS</div>
+ <div class="a" id="lau" style="top:52px;display:flex;justify-content:center;gap:70px;z-index:5"></div>
+ <div class="a l1" style="top:300px;font-size:104px">¡EL CUMPLEAÑERO</div>
+ <div class="a np" style="top:405px;height:240px;font-size:228px;letter-spacing:2px" id="np"></div>
+ <div class="a script" style="top:668px;font-size:76px;line-height:1.05">Ven y festeja tu cumple con nosotros</div>
+ <div class="a cor" style="top:775px;font-size:42px">Tú cumples años… nosotros cumplimos tus antojos.</div>
+ <div class="a" style="top:850px;z-index:6"><span class="chip"><b>COME TODO</b> · TODOS LOS DÍAS · 8 AM – 11 PM</span></div>
+ <div class="a" style="top:945px;z-index:6"><span class="cta" style="font-size:56px">¡TRAE A TU BANDA!</span></div>
+ <div class="a cond" style="top:1072px">Aplican condiciones · Pregúntanos por mensaje</div>
+ <div class="a pie" style="top:1140px" id="pie"></div>
+</div>
+<script>
+document.getElementById('np').innerHTML=nopaga();document.getElementById('pie').innerHTML=pie();
+
+document.getElementById('dec').innerHTML=esquinas(1080,1350)+globo(-60,40,180,-14,'oro',1)+globo(60,190,100,-6,'verde',2)+globo(900,20,190,12,'oro',3)+globo(900,190,100,8,'verde',4)+confeti(120,1080,1350,5,[[110,40,970,1260]]);
+</script>
