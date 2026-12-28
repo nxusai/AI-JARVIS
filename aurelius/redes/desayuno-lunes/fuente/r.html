@@ -27,7 +27,7 @@
 <script>
 let D;const ready=Promise.all([fetch('tl.json').then(r=>r.json()),document.fonts.ready]).then(([a])=>{D=a});
 const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),eo=x=>1-Math.pow(1-cl(x),3);
-const TIT={'salon-vacio':'¿LUNES FLOJO?','fachada':'AURELIUS · COACALCO','mesa1':'DESAYUNO COME TODO','mesa2':'DESAYUNO COME TODO','mesa3':'DESAYUNO COME TODO','mesa4':'DESAYUNO COME TODO','malteadas':'Y PARA TOMAR…','mollete':'LA PRUEBA DE FUEGO','mordida':'LA PRUEBA DE FUEGO','encargada':'DESAYUNO COME TODO'};
+const TIT={'plaza':'EMPIEZA LA SEMANA','fachada':'AURELIUS · COACALCO','mesa1':'DESAYUNO COME TODO','mesa2':'DESAYUNO COME TODO','mesa3':'DESAYUNO COME TODO','mesa4':'DESAYUNO COME TODO','malteadas':'Y PARA TOMAR…','mollete':'LA PRUEBA DE FUEGO','mordida':'LA PRUEBA DE FUEGO','encargada':'DESAYUNO COME TODO'};
 const GOLD=['come todo','269','pie derecho','lo que quieras'];
 window.seek=async function(t){await ready;const tl=D.tl,last=tl[tl.length-1],T0=last.t0,close=t>=T0;
  const fi=Math.min(Math.round(t*30),Math.round(last.t1*30)-1);const bg=document.getElementById('bg');const src='fr/f'+String(fi).padStart(5,'0')+'.jpg';
@@ -43,7 +43,7 @@ window.seek=async function(t){await ready;const tl=D.tl,last=tl[tl.length-1],T0=
  const cu=t-T0;document.getElementById('end').style.opacity=close?cl(cu/0.3):0;
  const vt=t-D.vo[4][1];const vi=Math.floor(vt*30);const amp=(vi>=0&&vi<D.env.length)?D.env[vi]:0;
  const lg=document.getElementById('logo');lg.style.transform=`translateX(-50%) scale(${(0.9+0.1*eo(cu/0.6))*(1+0.05*amp)})`;lg.style.filter=`drop-shadow(0 0 ${20+40*amp}px rgba(240,180,80,${0.35+0.4*amp}))`;
- [['e1',2.75],['e2',4.0],['e3',5.4]].forEach(([id,a])=>{const e=document.getElementById(id);const k=close?eo((vt-a)/0.3):0;e.style.opacity=k;e.style.transform=`translateY(${20*(1-k)}px)`});
+ [['e1',0.55],['e2',2.0],['e3',3.7]].forEach(([id,a])=>{const e=document.getElementById(id);const k=close?eo((vt-a)/0.3):0;e.style.opacity=k;e.style.transform=`translateY(${20*(1-k)}px)`});
  document.getElementById('tag').style.opacity=close?0:1;
  document.querySelectorAll('.ln').forEach(e=>e.style.opacity=close?0:1);
 };
