@@ -56,6 +56,7 @@ const ICONOS = {
 }
 ICONOS.leads = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>'
 ICONOS.fiesta = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l5-14 9 9-14 5z"/><path d="M13 6c1-2 3-2 4-3M17 11c2-1 3 0 4-1M15 3l1 1M20 7l1 1M19 3l.5.5"/></svg>'
+ICONOS.candidatos = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="10" r="2.5"/><path d="M8 17a4 4 0 0 1 8 0"/></svg>'
 ICONOS.anuncios = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>'
 ICONOS.web = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg>'
 ICONOS.accesos = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>'
@@ -67,6 +68,7 @@ const CARPETAS_SUGERIDAS = ['Labels', 'Logotipos', 'Diseños', 'Estructuras de l
 import { CLAVE_MINIMA, normalizarUsuario } from './acceso.js'
 import { fraseDelDia } from './frases.js'
 import { guardarObjetivo, vistaAnuncios } from './anuncios.js'
+import { ESTATUS as ESTATUS_CAND, fichaCandidato, vistaCandidatos } from './candidatos.js'
 import { desmontarUltron, montarUltron } from './ultron.js'
 import { descargar, excel } from './excel.js'
 import * as Vender from './vender.js'
@@ -104,6 +106,10 @@ const S = {
   leadsBusca: '',
   // Anuncios de Mi Semago (solo el creador del sistema): lo que contesta la función "anuncios".
   anuncios: null,
+  // Candidatos a vacantes de Mi Semago (creador y quien tenga "Ve Candidatos").
+  candidatos: null,
+  candidatosError: '',
+  cand: { estatus: '', busca: '' },
   anunciosError: '',
   an: { camp: 'todo', periodo: 'todo', vista: 'activos' },
   leadAbierto: null,
@@ -524,6 +530,7 @@ function vistasPermitidas() {
   if (veoLeads() && semago) v.push('web')
   // Anuncios de Mi Semago (Meta + leads + lo aprendido): SOLO el creador del sistema.
   if (veoAnuncios() && semago) v.push('anuncios')
+  if (veoCandidatos() && semago) v.push('candidatos')
   // El mapa de cada empresa y el contenido para vender (según sus accesos).
   if (tengo('mapa')) v.push('mapa')
   if (tengo('etiquetas') || tengo('etiquetas_editar')) v.push('etiquetas')
@@ -536,7 +543,7 @@ function vistasPermitidas() {
 
 // -- marco -------------------------------------------------------------------
 
-const NOMBRES_VISTA = { accesos: 'Accesos', etiquetas: 'Etiquetas', mapa: 'Mapa', contenido: 'Contenido', tareas: 'Tareas', parrilla: 'Parrilla', biblioteca: 'Biblioteca', catalogos: 'Catálogos', leads: 'Leads', web: 'WEBSITE LEADS', anuncios: 'Anuncios', fiesta: 'Fiesta', usuarios: 'Usuarios', bitacora: 'Bitácora' }
+const NOMBRES_VISTA = { candidatos: 'Candidatos', accesos: 'Accesos', etiquetas: 'Etiquetas', mapa: 'Mapa', contenido: 'Contenido', tareas: 'Tareas', parrilla: 'Parrilla', biblioteca: 'Biblioteca', catalogos: 'Catálogos', leads: 'Leads', web: 'WEBSITE LEADS', anuncios: 'Anuncios', fiesta: 'Fiesta', usuarios: 'Usuarios', bitacora: 'Bitácora' }
 const ROLES = { admin: 'Administrador', equipo: 'Equipo', cliente: 'Cliente', vendedora: 'Vendedora', etiquetero: 'Etiquetas' }
 
 function pintar() {
@@ -604,7 +611,7 @@ const tieneUltron = () => Boolean(D.ultron && (S.yo.ultron || esAdmin()))
 /** Las 3 secciones que van en la barra de abajo; las demás, en "Más". */
 function pestanasMovil() {
   const v = vistasPermitidas()
-  return ['accesos', 'tareas', 'parrilla', 'leads', 'biblioteca', 'catalogos', 'web', 'anuncios', 'fiesta', 'usuarios', 'contenido', 'mapa'].filter((x) => v.includes(x)).slice(0, 3)
+  return ['accesos', 'tareas', 'parrilla', 'leads', 'biblioteca', 'catalogos', 'web', 'anuncios', 'candidatos', 'fiesta', 'usuarios', 'contenido', 'mapa'].filter((x) => v.includes(x)).slice(0, 3)
 }
 
 function cabezaMovil() {
@@ -636,7 +643,7 @@ function barraMovil() {
 /** "Más": lo que se usa poco, ordenado como Ajustes del iPhone. */
 function vistaMas() {
   const enMas = vistasPermitidas().filter((v) => !pestanasMovil().includes(v))
-  const ICO = { etiquetas: ['🏷️', '#fbf1e0'], accesos: ['🔓', '#e8eefc'], mapa: ['🗺️', '#e7f4ec'], contenido: ['📣', '#fbf1e0'], biblioteca: ['📁', '#e8eefc'], catalogos: ['📘', '#fbf1e0'], web: ['🌐', '#e7f4ec'], fiesta: ['🎉', '#fbe9e1'], leads: ['📞', '#e8eefc'], anuncios: ['📈', '#efe9fb'], parrilla: ['📅', '#efe9fb'], tareas: ['✅', '#e7f4ec'], usuarios: ['👥', '#efefec'], bitacora: ['📜', '#efefec'] }
+  const ICO = { candidatos: ['🧑‍🔧', '#e8eefc'], etiquetas: ['🏷️', '#fbf1e0'], accesos: ['🔓', '#e8eefc'], mapa: ['🗺️', '#e7f4ec'], contenido: ['📣', '#fbf1e0'], biblioteca: ['📁', '#e8eefc'], catalogos: ['📘', '#fbf1e0'], web: ['🌐', '#e7f4ec'], fiesta: ['🎉', '#fbe9e1'], leads: ['📞', '#e8eefc'], anuncios: ['📈', '#efe9fb'], parrilla: ['📅', '#efe9fb'], tareas: ['✅', '#e7f4ec'], usuarios: ['👥', '#efefec'], bitacora: ['📜', '#efefec'] }
   const fila = (attrs, ico, fondo, texto, extra = '') => `<button class="m-fila-l" ${attrs}><span class="m-ic" style="background:${fondo}">${ico}</span><span class="m-txt">${texto}</span>${extra}<span class="m-flecha">›</span></button>`
   return `
     <div class="m-perfil"><span class="m-av grande">${h(primerNombre(S.yo.nombre).slice(0, 1).toUpperCase())}</span><div><b>${h(S.yo.nombre)}</b><span>${ROLES[S.yo.rol]} · ${esVendedora() ? 'El Abuelito INC' : esEtiquetero() ? 'Mi Semago' : 'Mi Semago · Abuelito'}</span></div></div>
@@ -690,6 +697,7 @@ function pintarVista() {
     fiesta: vistaFiesta,
     leads: vistaLeads,
     anuncios: pantallaAnuncios,
+    candidatos: pantallaCandidatos,
     usuarios: vistaUsuarios,
     bitacora: vistaBitacora,
     mas: vistaMas,
@@ -702,6 +710,11 @@ function pintarVista() {
     Vender.engancharPedir()
   }
   if (S.vista === 'bitacora') cargarBitacora()
+  if (S.vista === 'candidatos') {
+    if (!S.candidatos && !S.candidatosError) cargarCandidatos()
+    const b = $('#cand-busca')
+    if (b) b.oninput = () => { S.cand.busca = b.value; const pos = b.selectionStart; pintarVista(); const n = $('#cand-busca'); n?.focus(); n?.setSelectionRange(pos, pos) }
+  }
   if (S.vista === 'anuncios') {
     if (!S.anuncios && !S.anunciosError) cargarAnuncios()
     const obj = $('#an-obj')
@@ -841,6 +854,63 @@ function formEnlaces() {
       }
     })
   })
+}
+
+// -- candidatos a vacantes de Mi Semago -----------------------------------------
+// Llegan del formulario público /vacantes. Ver public/candidatos.js.
+const veoCandidatos = () => Boolean((S.yo?.dueno || S.yo?.ve_candidatos) && D.candidatos)
+let cargandoCandidatos = false
+async function cargarCandidatos() {
+  if (cargandoCandidatos || !veoCandidatos()) return
+  cargandoCandidatos = true
+  try {
+    S.candidatos = await D.candidatos()
+    S.candidatosError = ''
+  } catch (err) {
+    S.candidatosError = err.message || 'No se pudo'
+  }
+  cargandoCandidatos = false
+  if (S.vista === 'candidatos') pintarVista()
+}
+function pantallaCandidatos() {
+  if (!veoCandidatos()) return ''
+  return vistaCandidatos({ lista: S.candidatos, estado: S.cand, h, error: S.candidatosError, enlace: `${location.origin}/vacantes` })
+}
+function abrirCandidato(id) {
+  const c = (S.candidatos || []).find((x) => x.id === id)
+  if (!c) return
+  abrirVentana(h(c.nombre), fichaCandidato(c, { h, dueno: Boolean(S.yo.dueno) }))
+  const cambiar = async (cambios, aviso) => {
+    try {
+      await D.cambiarCandidato(c.id, cambios)
+      Object.assign(c, cambios)
+      avisar(aviso)
+      pintarVista()
+    } catch (err) {
+      falla(err)
+    }
+  }
+  // Al abrir a alguien nuevo queda como revisado.
+  if (c.estatus === 'nuevo') D.cambiarCandidato(c.id, { estatus: 'revisado' }).then(() => { c.estatus = 'revisado'; const sel = $('#cand-estatus'); if (sel) sel.value = 'revisado'; pintarVista() }).catch(() => {})
+  $('#cand-estatus')?.addEventListener('change', (e) => cambiar({ estatus: e.target.value }, `Ahora está en: ${ESTATUS_CAND[e.target.value][0]}`))
+  $('#cand-guardar')?.addEventListener('click', () => cambiar({ notas: $('#cand-notas').value.slice(0, 4000) }, 'Notas guardadas'))
+  $('#cand-borrar')?.addEventListener('click', async () => {
+    if (!confirm(`¿Borrar a ${c.nombre} y su currículum? No se puede deshacer.`)) return
+    try {
+      await D.borrarCandidato(c)
+      S.candidatos = S.candidatos.filter((x) => x.id !== c.id)
+      cerrarVentana()
+      pintarVista()
+    } catch (err) {
+      falla(err)
+    }
+  })
+}
+async function verCurriculum(id, bajar) {
+  const c = (S.candidatos || []).find((x) => x.id === id)
+  if (!c?.cv_ruta) return
+  const url = await D.urlCurriculum(c, bajar)
+  window.open(url, '_blank', 'noopener')
 }
 
 // -- anuncios de Mi Semago ------------------------------------------------------
@@ -2761,6 +2831,7 @@ function formUsuario(id) {
         <label class="casilla"><input type="checkbox" id="u-parrilla" ${u?.ve_parrilla !== false ? 'checked' : ''}> Parrilla de contenidos</label>
         <label class="casilla" style="padding-left:22px"><input type="checkbox" id="u-extras" ${u?.pide_extras ? 'checked' : ''}> Puede pedir extras en la Parrilla (este mes y el siguiente)</label>
         <label class="casilla"><input type="checkbox" id="u-leads" ${u?.ve_leads ? 'checked' : ''}> Leads de Mi Semago (ve todo, el link del Meet y agrega notas)</label>
+        <label class="casilla"><input type="checkbox" id="u-candidatos" ${u?.ve_candidatos ? 'checked' : ''}> Candidatos a empleo de Mi Semago (ve solicitudes y currículums, cambia estatus y escribe notas)</label>
         <div id="u-direccion">
           <div class="etiqueta" style="margin-top:8px">Dirección</div>
           <label class="casilla"><input type="checkbox" id="u-ultron" ${u?.ultron ? 'checked' : ''}> Habla con Ultron (dueños y gerentes)</label>
@@ -2812,6 +2883,7 @@ function formUsuario(id) {
       ve_parrilla: $('#u-parrilla').checked,
       pide_extras: $('#u-parrilla').checked && $('#u-extras').checked,
       ve_leads: $('#u-leads').checked,
+      ve_candidatos: $('#u-candidatos').checked,
       ultron: $('#u-rol').value === 'cliente' && $('#u-ultron').checked,
     }
     const usuario = normalizarUsuario($('#u-usuario').value)
@@ -3231,6 +3303,13 @@ async function alClic(e) {
       await D.cambiarUsuario(u.id, { activo: !u.activo })
       await recargar()
       avisar(u.activo ? `${u.nombre} ya no puede entrar` : `${u.nombre} ya puede entrar`)
+      return
+    }
+    if (d.candidato) return abrirCandidato(d.candidato)
+    if (d.candCv) return verCurriculum(d.candCv, Boolean(d.bajar))
+    if (d.candEstatus) {
+      S.cand.estatus = d.candEstatus === 'todos' ? '' : d.candEstatus
+      pintarVista()
       return
     }
     if (d.anCamp || d.anVista || d.anPer) {

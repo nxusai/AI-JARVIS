@@ -111,7 +111,15 @@ export function crearMuestra() {
     { id: 'w2', folio: 2, creada: haceWeb(2), nombre: 'Rosa Alvarado', empresa: 'Alvarado Foods', correo: 'rosa@alvaradofoods.example', telefono: '(713) 555-0199', tipo: 'Distribuidor', intereses: ['Panela', 'Canastón'], mensaje: 'We distribute in Houston and need panela and canastón for food service.', propuesta: '', idioma: 'en', origen: 'misemago.com', estatus: 'contactado', notas: 'Le llamé el martes. Manda muestras a Houston.', actualizada: haceWeb(1) },
     { id: 'w1', folio: 1, creada: haceWeb(6), nombre: 'Luis Ortega', empresa: 'Sabor Catracho', correo: 'luis@saborcatracho.example', telefono: '', tipo: 'Marca propia nueva', intereses: ['Fresco'], mensaje: 'Quiero lanzar mi marca de queso hondureño.', propuesta: '', idioma: 'es', origen: 'misemago.com', estatus: 'cotizado', notas: 'Cotización enviada el lunes.', actualizada: haceWeb(3) },
   ]
-  const db = { web, empresas: copia(EMPRESAS), perfiles: [], piezas: [], piezas_archivos: [], usos: [], pedidos: [], puntos: [], entradas: [], enlaces: { abuelito_go: 'https://abuelito-go.netlify.app', inv_semago: 'https://inventario-mi-semago.netlify.app', etiquetas: '', web_semago: 'https://misemago.com', web_abuelito: 'https://abuelitocheese.com' }, tareas: [], correcciones: [], notas: [], carpetas: [], archivos: [], bitacora: [], contenidos: [], plan: [], leads: [], leads_notas: [], fiesta: [
+  const haceC = (h) => new Date(Date.now() - h * 3600e3).toISOString()
+  const cand = (o) => ({ id: uid(), vacante: 'mecanico-industrial', idioma: 'es', correo: '', areas: [], detalle: '', lunes_a_sabado: true, inicio: '', contacto_pref: 'llamada', contacto_idioma: 'es', permiso_contacto: true, fuente: 'Anuncio empleo · Mecánico ES', cv_ruta: 'mecanico-industrial/x/resume.pdf', cv_nombre: 'resume.pdf', estatus: 'nuevo', notas: '', actualizado: ahora(), ...o })
+  const candidatos = [
+    cand({ nombre: 'Carlos Ejemplo', telefono: '9735550101', correo: 'carlos@correo.example', ciudad: 'Paterson, NJ', experiencia: '6-10', areas: ['mecanica', 'neumatica', 'soldadura', 'alimentos'], detalle: '8 años en mantenimiento de líneas de empaque y pasteurizadores.', inicio: 'En dos semanas', creado: haceC(3) }),
+    cand({ nombre: 'Maria Sample', telefono: '2015550144', correo: 'maria@mail.example', ciudad: 'Clifton, NJ', idioma: 'en', contacto_idioma: 'en', contacto_pref: 'correo', experiencia: '3-5', areas: ['electrica', 'plc', 'mecanica'], detalle: 'Maintenance tech at a bottling plant. Allen-Bradley PLCs.', inicio: 'Immediately', fuente: 'Anuncio empleo · Mecánico EN', estatus: 'contactado', notas: 'Le llamé el lunes. Puede venir el jueves.', creado: haceC(30) }),
+    cand({ nombre: 'José Prueba', telefono: '8625550170', ciudad: 'Passaic, NJ', experiencia: '1-2', areas: ['mecanica'], lunes_a_sabado: false, contacto_pref: 'whatsapp', estatus: 'revisado', creado: haceC(52) }),
+    cand({ nombre: 'Ana Muestra', telefono: '9735550188', ciudad: 'Newark, NJ', experiencia: 'mas-10', areas: ['mecanica', 'hidraulica', 'refrigeracion', 'electrica'], detalle: 'Supervisora de mantenimiento, 12 años.', estatus: 'entrevista', notas: 'Entrevista el viernes 10 am.', creado: haceC(75) }),
+  ]
+  const db = { candidatos, web, empresas: copia(EMPRESAS), perfiles: [], piezas: [], piezas_archivos: [], usos: [], pedidos: [], puntos: [], entradas: [], enlaces: { abuelito_go: 'https://abuelito-go.netlify.app', inv_semago: 'https://inventario-mi-semago.netlify.app', etiquetas: '', web_semago: 'https://misemago.com', web_abuelito: 'https://abuelitocheese.com' }, tareas: [], correcciones: [], notas: [], carpetas: [], archivos: [], bitacora: [], contenidos: [], plan: [], leads: [], leads_notas: [], fiesta: [
     { id: 'f1', nombre: 'María López', telefono: '9735550123', empresa: 'MI SEMAGO', creada: ahora(), actualizada: ahora() },
     { id: 'f2', nombre: 'José Hernández', telefono: '2015550188', empresa: 'ABUELITO MEAT', creada: ahora(), actualizada: ahora() },
     { id: 'f3', nombre: 'Ana Martínez', telefono: '9735550144', empresa: 'ABUELITO CHEESE', creada: ahora(), actualizada: ahora() },
@@ -731,6 +739,24 @@ export function crearMuestra() {
       if (!admin()) no('Solo el admin borra')
       db.fiesta = db.fiesta.filter((x) => x.id !== id)
       anota('borró', 'fiesta_asistentes', id)
+    },
+    // Candidatos a vacantes (personas de EJEMPLO).
+    async candidatos() {
+      const p = perfil()
+      if (!p || !(dueno() || p.ve_candidatos)) no('No tienes permiso para ver candidatos')
+      return copia(db.candidatos)
+    },
+    async cambiarCandidato(id, cambios) {
+      const p = perfil()
+      if (!p || !(dueno() || p.ve_candidatos)) no('No tienes permiso para cambiar candidatos')
+      Object.assign(db.candidatos.find((c) => c.id === id), cambios)
+    },
+    async urlCurriculum() {
+      return 'data:text/plain;charset=utf-8,En%20la%20muestra%20no%20hay%20curr%C3%ADculum%20de%20verdad.'
+    },
+    async borrarCandidato(c) {
+      if (!dueno()) no('Solo el administrador principal borra candidatos')
+      db.candidatos = db.candidatos.filter((x) => x.id !== c.id)
     },
     // Anuncios de Mi Semago (solo el creador del sistema). Números de EJEMPLO: no son de Meta.
     async anuncios() {

@@ -141,3 +141,21 @@ Copia del sistema de aprendizaje de anuncios de NXUS HQ (`docs/sistema-aprendiza
 - Ultron no lee nada de anuncios (el cliente habla con Ultron).
 - Estado al 18 nov 2026: Meta conectada (usuario de sistema "Mi Semago lectura", solo `ads_read`, cuenta `act_1159974735432976`, app Nexy Vigilancia) y `REPORTE_CLAVE` puesta. Las campañas sin "R#" que no son la de Distribuidores Oeste salen como "Anteriores" (ronda 0). Meta sigue diciendo ACTIVE cuando la campaña llegó a su fecha de fin: el panel lo muestra como TERMINADO.
 - El acceso del reporte: `https://centro-misemago-abuelito.netlify.app/.netlify/functions/anuncios-reporte` con el encabezado `X-Reporte-Key` (en las sesiones en la nube lo pone solo el ambiente; nunca en el chat).
+
+## 11. Vacantes y candidatos (28 dic 2026)
+Para los anuncios de empleo de Mi Semago (primero: mecánico o mecánica industrial). Nuestro trabajo termina cuando la solicitud llega: el entrevistador del cliente revisa cada una y contacta él a la persona. Ana Sofi NO llama a candidatos (decisión del cliente, 28 dic 2026).
+
+Anuncio de Meta (categoría Employment) → WhatsApp → ManyChat manda el enlace → formulario público bilingüe `https://centro-misemago-abuelito.netlify.app/vacantes` (`?lang=en` en inglés, `?f=<nombre del anuncio>` para saber de cuál llegó) → tabla `candidatos` + currículum (résumé) en el almacén privado `curriculums` → Centro de trabajo → **Candidatos**.
+
+| Pieza | Archivo |
+|---|---|
+| Formulario público (español / inglés, sube el résumé) | `crm/public/vacantes/index.html` |
+| Puerta: permiso de subida de un solo uso + guardar la solicitud | `crm/netlify/functions/vacantes.mjs` |
+| Sección Candidatos (lista, ficha, estatus, notas, ver résumé) | `crm/public/candidatos.js` + ganchos en `app.js`, `datos-supabase.js`, `datos-muestra.js`, estilos `.cand-*` |
+| Tabla `candidatos`, permiso `perfiles.ve_candidatos`, almacén `curriculums` | `crm/supabase/esquema.sql` (último bloque) |
+| Reglas de Meta y de ley para anuncios de empleo | `docs/ads/mi-semago-vacantes/REGLAS-anuncios-de-empleo.md` |
+
+- Quién ve Candidatos: el creador del sistema y quien tenga la casilla "Candidatos a empleo de Mi Semago" en Usuarios. Pueden cambiar el estatus (nuevo, revisado, contactado, entrevista, contratado, descartado) y escribir notas; lo que escribió la persona no se puede cambiar. Solo el creador borra.
+- El formulario NO pide edad, fecha de nacimiento, sexo, foto, estado civil, nacionalidad, estatus migratorio ni Seguro Social. No agregar esos campos.
+- Si la misma persona (mismo teléfono) vuelve a mandar la solicitud, se actualiza y conserva su estatus y sus notas.
+- Para otra vacante: agregarla en `VACANTES` de `vacantes.mjs` y de `candidatos.js`, y sus textos en el formulario.
