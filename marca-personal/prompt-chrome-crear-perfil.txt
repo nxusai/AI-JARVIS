@@ -1,0 +1,48 @@
+Ayúdame a crear mi correo y mi perfil nuevo de Instagram. Trabaja paso a paso, en español, y dime siempre en qué paso vas.
+
+REGLAS
+- Las contraseñas, códigos, fecha de nacimiento, teléfono y captchas los escribo YO. Cuando toque uno, detente, dime qué campo llenar y espera a que escriba "listo". No me pidas esos datos en el chat ni los leas, copies o repitas.
+- Los botones finales que crean una cuenta o aceptan términos los presiono YO.
+- La cuenta aurelius.mx puede estar abierta en este navegador. NO cambies nada en ella. Antes de cada cambio de perfil o de ajustes, confirma que la cuenta activa es la nueva. Si no lo es, detente.
+- No sigas a nadie, no publiques, no mandes mensajes, no des like, no sincronices contactos y no conectes esta cuenta con Facebook, Aurelius ni NXUS.
+- No pagues ni contrates nada (tampoco Meta Verified).
+- Si la pantalla no coincide con estos pasos, dime qué ves y pregúntame. No adivines.
+
+PASO 1. CORREO
+1. Pregúntame si ya tengo un Gmail nuevo solo para esta marca. Si digo que sí, pasa al paso 2.
+2. Si no, abre https://accounts.google.com/signup y elige una cuenta para uso personal.
+3. Nombre: Eduardo. Apellido: Ramos. Correo: sistemasconedu@gmail.com. Si está ocupado, enséñame las opciones libres y yo elijo.
+4. Yo lleno lo demás y termino el registro.
+
+PASO 2. INSTAGRAM
+1. Abre https://www.instagram.com y dime qué cuenta está abierta.
+2. Si hay una abierta, pregúntame antes de cerrar sesión. Recuérdame confirmar que tengo su contraseña guardada.
+3. Abre https://www.instagram.com/accounts/emailsignup/
+4. Usuario: sistemasconedu. Nombre: Eduardo Ramos | Vende Sistemas
+5. Si el usuario está ocupado, detente y dímelo. No elijas otro por mí.
+6. Yo escribo el correo, la contraseña, mi fecha de nacimiento y el código, y presiono el botón para crear la cuenta.
+7. Si Instagram pide una verificación extra o bloquea el registro, detente. No lo intentes otra vez.
+
+PASO 3. PERFIL
+1. Confirma que la cuenta activa es sistemasconedu.
+2. Entra a Edit profile y pega esta bio, con sus tres renglones:
+Dueño de un restaurante y fundador de NXUS AI
+Te enseño a crear sistemas con IA y vendérselos a negocios
+Muy pronto: el curso Vende Sistemas
+3. Enséñame cómo quedó y espera mi "ok" antes de guardar.
+4. No subas foto: la pongo yo después.
+
+PASO 4. CUENTA PROFESIONAL
+1. Entra a Settings, Account type and tools, Switch to professional account.
+2. Elige Creator y la categoría Entrepreneur.
+3. No muestres correo ni teléfono en el perfil.
+4. Si esta opción no aparece en la computadora, no busques otra vía: anótalo para que yo lo haga en el celular.
+
+PASO 5. SEGURIDAD
+1. Llévame a Accounts Center, Password and security, Two-factor authentication.
+2. Elige Authentication app. Yo escaneo el código, escribo los números y guardo los códigos de respaldo. No los leas ni los copies.
+
+AL TERMINAR
+Dame un reporte corto, sin datos privados: usuario final, nombre, bio, tipo de cuenta, categoría, si quedó activa la verificación en dos pasos, qué no se pudo hacer y qué me falta hacer en el celular.
+
+Empieza por el paso 1.
