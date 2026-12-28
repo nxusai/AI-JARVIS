@@ -13,6 +13,9 @@
 - **28 dic 2026: nos quedamos con los cursos** y una sola cosa. Dropshipping descartado por ahora.
 
 ## Propuesta vigente (28 dic 2026, falta que Eduardo la confirme)
+- **Cambio del mismo día:** Eduardo aclaró que lo que vende últimamente es software tipo CRM a la medida y portales donde los clientes de su cliente hacen pedidos. La única cosa pasa a ser el **portal de pedidos** (versión sencilla: catálogo, pedido y panel del dueño), en lugar del asistente de IA. El CRM completo lo sigue vendiendo NXUS; no se enseña a principiantes.
+- La seguridad de los datos (cada cliente ve solo lo suyo) es módulo obligatorio y diferenciador.
+- Lo que sigue se escribió pensando en el asistente:
 - Enfocar por **servicio**, no por giro: aprender a instalar y vender **un** asistente de IA que contesta y agenda para negocios locales. Restaurantes es el primer ejemplo, no el límite.
 - Si la confirma, reemplaza lo de abajo sobre "Tu primer restaurante" y los 2 restaurantes: la prueba serían casos reales de NXUS con permiso por escrito, y que alguien sin experiencia logre armar el asistente siguiendo el método.
 - Se mantiene: $197, preventa, y grabar completo con 10 pagados.
