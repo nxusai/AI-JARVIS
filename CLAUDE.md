@@ -9,6 +9,7 @@
 - Preguntar antes de instalar algo en todo el sistema. No abrir PR si no lo pide.
 - Enseñar foto o vista previa antes de que él suba o publique algo.
 - Los videos siempre llevan explicación con voz (narración en español; voz de ElevenLabs/Higgsfield, por ejemplo "Regina - Voz Oficial").
+- En los videos solo va la voz de siempre de la marca, con subtítulos. Nunca usar la voz de influencers, clientes o empleados que salgan en material ajeno, salvo que Eduardo lo pida: de esos videos solo se toman las escenas (las personas sí pueden salir en imagen).
 - Los videos siempre terminan con la firma de la empresa: NXUS AI (logo y "Hecho por NXUS AI").
 - No inventar estadísticas.
 - Confirmar por cuenta propia los datos de eventos (qué equipos juegan, fecha, hora, canal) antes de hacer una pieza, aunque Eduardo los dé: buscarlo y avisarle si no coincide.

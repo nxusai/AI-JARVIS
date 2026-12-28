@@ -162,6 +162,9 @@ Se basa en tres investigaciones del 24 dic 2026: qué convierte, casos de éxito
 
 ---
 
+## 0b. Voces en los videos (regla de Eduardo, 27 dic 2026)
+**Solo la voz de siempre (AURELIUS VOZ) con subtítulos.** No usar la voz de influencers, clientes, empleados ni de nadie que salga en material ajeno, a menos que Eduardo lo pida. De videos de terceros (por ejemplo el del influencer de la reapertura) solo se toman las escenas. Las personas sí pueden salir en imagen, como una parte más del video, con la voz de siempre encima.
+
 ## 5b. Variedad: que cada video se vea distinto (regla de Eduardo, 25 dic 2026)
 
 Eduardo, textual: "conforme hagas videos, hay que cambiar para que no todos los videos se vean igual, hay que hacerlos más pro, diferentes, manteniendo la imagen visual pero para que cada video se vea su diferencia".
@@ -199,9 +202,9 @@ Eduardo, textual: "conforme hagas videos, hay que cambiar para que no todos los 
 | 25 dic 2026 | Navidad: hoy cerramos, la plaza cerró | A | 1 |
 | 25 dic 2026 | Karaoke con premio (promo) | H + subtítulos de karaoke, Bebas + Permanent Marker | 2 |
 | 26 dic 2026 | Volvimos: regreso a horario normal | D (al ritmo, Cinzel + Cormorant) | 3 |
-| 27 dic 2026 | ¿Lunes flojo? Desayuno come todo (tomas del influencer) | C (nativo, Montserrat + Cinzel) | 4 |
+| 27 dic 2026 | ¿Lunes flojo? Desayuno come todo (tomas del influencer, voz de siempre) | B (cine, Cinzel + Montserrat) | 4 |
 
-**Siguiente video:** usar B, E, F o G y un cierre distinto del 4 (el 5 no se ha usado).
+**Siguiente video:** usar C, E, F o G y un cierre distinto del 4 (el 5 no se ha usado).
 
 ---
 

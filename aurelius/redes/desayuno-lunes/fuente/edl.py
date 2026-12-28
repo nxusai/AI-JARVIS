@@ -1,33 +1,20 @@
 import subprocess,json,os,shutil
-F="/root/.claude/uploads/7daf6789-d907-565b-9dab-c8a7fbb734b7/a0c68ece-Promo_Aurelius_Reapertura.mp4"
-SEG=[('v',190.0,191.3,0),('v',194.5,196.15,1),('v',166.0,170.19,1),('v',142.19,149.88,1),('v',149.88,153.38,1),('v',196.35,200.55,1),('v',208.3,211.58,1),('k',0,7.0,0)]
-shutil.rmtree('fr',ignore_errors=True);os.makedirs('fr');os.makedirs('tmp',exist_ok=True)
-t=0;n=0;tl=[];alist=[]
-for i,(k,a,b,au) in enumerate(SEG):
-  d=b-a;nf=round(d*30)
-  if k=='v':
-    subprocess.run(['ffmpeg','-v','error','-y','-ss',str(a),'-i',F,'-t',str(d),'-vf','fps=30,scale=1080:1920:flags=lanczos,unsharp=5:5:0.6,eq=saturation=1.08:contrast=1.03','-frames:v',str(nf),'-start_number',str(n),'-q:v','2','fr/f%05d.jpg'],check=True)
-    subprocess.run(['ffmpeg','-v','error','-y','-ss',str(a),'-i',F,'-t',str(nf/30),'-vn','-ac','2','-ar','48000','-af','volume=%s'%(1 if au else 0),f'tmp/a{i}.wav'],check=True)
+I="/root/.claude/uploads/7daf6789-d907-565b-9dab-c8a7fbb734b7/a0c68ece-Promo_Aurelius_Reapertura.mp4";DR="/tmp/claude-0/s/658492208400/scratchpad/dron/d85.mp4"
+G="eq=saturation=1.12:contrast=1.05:gamma=0.98,colorbalance=rs=.05:gs=.01:bs=-.05,unsharp=5:5:0.5,noise=alls=7:allf=t"
+# (archivo, desde, hasta, velocidad, recorte, nombre)
+SEG=[(DR,72.0,74.0,1.0,'crop=1728:2160:1056:0','salon-vacio'),(DR,52.0,54.0,1.0,'crop=1728:2160:1056:0','fachada'),(I,146.0,147.9,1.0,'crop=540:675:0:60','encargada'),
+ (I,142.6,143.25,0.51,'crop=540:675:0:150','mesa1'),(I,143.3,144.15,0.51,'crop=540:675:0:150','mesa2'),(I,144.2,144.8,0.51,'crop=540:675:0:150','mesa3'),(I,144.85,145.74,0.51,'crop=540:675:0:120','mesa4'),
+ (I,151.08,153.55,0.6,'crop=540:675:0:140','malteadas'),(I,195.3,195.85,0.4,'crop=540:675:0:120','mollete'),(I,197.4,199.0,1.0,'crop=540:675:0:90','mordida'),(None,0,8.3,1,'','cierre')]
+shutil.rmtree('fr',ignore_errors=True);os.makedirs('fr')
+n=0;tl=[]
+for f,a,b,sp,cr,nm in SEG:
+  d=(b-a)/sp;nf=round(d*30)
+  if f:
+    vf=f"{cr},scale=1080:1350:flags=lanczos,setpts=PTS/{sp},fps=30,{G}"
+    subprocess.run(['ffmpeg','-v','error','-y','-ss',str(a),'-t',str(b-a),'-i',f,'-vf',vf,'-frames:v',str(nf),'-start_number',str(n),'-q:v','2','fr/f%05d.jpg'],check=True)
+    got=len(os.listdir('fr'))
+    for j in range(got,n+nf):shutil.copy(f'fr/f{got-1:05d}.jpg',f'fr/f{j:05d}.jpg')
   else:
-    subprocess.run(['ffmpeg','-v','error','-y','-f','lavfi','-i','anullsrc=r=48000:cl=stereo','-t',str(nf/30),f'tmp/a{i}.wav'],check=True)
-  tl.append(dict(k=k,src=a,t0=round(n/30,4),t1=round((n+nf)/30,4)));alist.append(f"file 'a{i}.wav'");n+=nf
-# rellenar cuadros del cierre (negro) con el último cuadro, el HTML los tapa
-last=sorted(os.listdir('fr'))[-1]
-for j in range(len(os.listdir('fr')),n):shutil.copy('fr/'+last,f'fr/f{j:05d}.jpg')
-open('tmp/al.txt','w').write('\n'.join(alist))
-subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i','tmp/al.txt','-c','copy','orig.wav'],check=True)
-# subtítulos a partir del STT original
-d=json.load(open('../../infl/stt.json'));W=[w for w in d['words'] if w['type']=='word']
-subs=[]
-for s in tl:
-  if s['k']!='v' or s['src'] in (190.0,):continue
-  a=s['src'];b=a+(s['t1']-s['t0']);ws=[w for w in W if w['start']>=a-0.02 and w['end']<=b+0.05]
-  cur=[]
-  for w in ws:
-    cur.append(w)
-    txt=' '.join(x['text'] for x in cur)
-    if len(txt)>26 or w['text'][-1:] in '.?!,':
-      subs.append([round(cur[0]['start']-a+s['t0'],2),round(w['end']-a+s['t0']+0.12,2),txt]);cur=[]
-  if cur:subs.append([round(cur[0]['start']-a+s['t0'],2),round(cur[-1]['end']-a+s['t0']+0.12,2),' '.join(x['text'] for x in cur)])
-json.dump(dict(tl=tl,subs=subs),open('tl.json','w'),ensure_ascii=False,indent=0)
-print(n/30);[print(x) for x in subs]
+    for j in range(n,n+nf):shutil.copy(f'fr/f{n-1:05d}.jpg',f'fr/f{j:05d}.jpg')
+  tl.append(dict(k='v' if f else 'k',n=nm,t0=round(n/30,4),t1=round((n+nf)/30,4)));n+=nf
+json.dump(dict(tl=tl),open('tl.json','w'));print(n/30);[print(x) for x in tl]
