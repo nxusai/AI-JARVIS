@@ -23,3 +23,12 @@ label{display:block;font-size:13px;margin:10px 0 5px;opacity:.9}
 .num{font-size:26px;font-weight:800;color:#E0B05C;text-align:center;letter-spacing:1px;margin:6px 0}
 .lin{display:flex;justify-content:space-between;font-size:14px;padding:7px 0;border-bottom:1px solid #22392c}.lin:last-child{border:0}.lin span{opacity:.75}
 ol{padding-left:20px;font-size:14px;line-height:1.55}
+.tot{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;padding:6px 0}.tot b{font-size:17px}
+.tot.g b{color:#E0B05C;font-size:24px}
+.sep{height:1px;background:#2b4636;margin:8px 0}
+.chk{display:flex;gap:8px;font-size:13.5px;line-height:1.45;padding:4px 0}.chk i{color:#E0B05C;font-style:normal}
+.caja{border:2px dashed #5d7a69;border-radius:14px;padding:22px 14px;text-align:center;font-size:14px;line-height:1.5;margin-bottom:12px}
+.caja b{display:block;font-size:16px;margin-bottom:6px;color:#E0B05C}
+.sello{width:74px;height:74px;border-radius:50%;background:#E0B05C;color:#17110a;font-size:40px;font-weight:800;display:grid;place-items:center;margin:4px auto 10px}
+.btn2{border:1px solid #E0B05C;color:#E0B05C;text-align:center;padding:13px;border-radius:12px;font-size:15px;margin-top:8px}
+.ejp{font-size:11px;color:#ff9c94;text-align:center;margin-top:4px}
