@@ -206,8 +206,9 @@ Eduardo, textual: "conforme hagas videos, hay que cambiar para que no todos los 
 | 25 dic 2026 | Karaoke con premio (promo) | H + subtítulos de karaoke, Bebas + Permanent Marker | 2 |
 | 26 dic 2026 | Volvimos: regreso a horario normal | D (al ritmo, Cinzel + Cormorant) | 3 |
 | 27 dic 2026 | Desayuno come todo "Empieza la semana" (tomas del influencer, voz de siempre) | B (cine, Cinzel + Montserrat) | 4 |
+| 28 dic 2026 | Eventos privados "Tu próximo evento merece un imperio" (tomas nuevas del lugar) | G (capítulos, puertas de mármol, Cinzel + Cormorant) | 2 |
 
-**Siguiente video:** usar C, E, F o G y un cierre distinto del 4 (el 5 no se ha usado).
+**Siguiente video:** usar C, E o F y un cierre distinto del 2 (el 5 no se ha usado).
 
 ---
 
