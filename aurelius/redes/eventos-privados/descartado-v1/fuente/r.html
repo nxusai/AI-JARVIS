@@ -1,0 +1,91 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Ci;font-weight:700;src:url(assets/cinzel-latin-700-normal.woff2)}
+@font-face{font-family:Ci;font-weight:500;src:url(assets/cinzel-latin-500-normal.woff2)}
+@font-face{font-family:Co;font-weight:700;src:url(assets/cormorant-garamond-latin-700-normal.woff2)}
+@font-face{font-family:Co;font-weight:700;font-style:italic;src:url(assets/cormorant-garamond-latin-700-italic.woff2)}
+*{margin:0;padding:0;box-sizing:border-box}body{width:1080px;height:1920px;overflow:hidden;background:#000;position:relative}
+#bg{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:50% 45%}
+#vig{position:absolute;inset:0;background:radial-gradient(ellipse 85% 70% at 50% 45%,rgba(0,0,0,0) 50%,rgba(0,0,0,.6) 100%),linear-gradient(180deg,rgba(0,0,0,.45) 0,rgba(0,0,0,0) 16%,rgba(0,0,0,0) 58%,rgba(0,0,0,.7) 100%)}
+#flare{position:absolute;inset:-200px;opacity:0;mix-blend-mode:screen;background:radial-gradient(ellipse 30% 45% at 50% 50%,rgba(255,214,140,.95),rgba(255,170,60,.35) 45%,rgba(0,0,0,0) 75%)}
+canvas{position:absolute;inset:0}
+#chap{position:absolute;left:0;right:0;top:170px;text-align:center;font-family:Ci;font-weight:500;font-size:30px;letter-spacing:8px;color:#f2cf7a;text-shadow:0 2px 10px rgba(0,0,0,.9)}
+#chap:before,#chap:after{content:'';display:inline-block;width:60px;height:2px;background:linear-gradient(90deg,transparent,#d9ae52);vertical-align:middle;margin:0 18px}
+#chap:after{background:linear-gradient(90deg,#d9ae52,transparent)}
+#hook{position:absolute;left:40px;right:40px;top:1390px;text-align:center;font-family:Ci;font-weight:700;font-size:104px;line-height:1.08;color:#fff}
+#hook span{display:inline-block;opacity:0;margin:0 12px}
+#hook span.g{background:linear-gradient(180deg,#fff3c8,#f2c45c 50%,#b07a22);-webkit-background-clip:text;color:transparent;font-size:150px;filter:drop-shadow(0 4px 14px rgba(0,0,0,.8))}
+#hook span.w{text-shadow:0 4px 18px rgba(0,0,0,.95)}
+#cap{position:absolute;left:70px;right:70px;top:1330px;text-align:center;font-family:Co;font-weight:700;font-size:72px;line-height:1.05;color:#fff;text-shadow:0 3px 0 #000,0 0 22px rgba(0,0,0,.95),0 0 5px #000}
+#cap b{font-style:italic;color:#f4cd6d}
+.door{position:absolute;top:0;width:542px;height:1920px;background:url(assets/marmol.jpg);background-size:auto 1920px;overflow:hidden;box-shadow:0 0 60px rgba(0,0,0,.8)}
+#dl{left:0;background-position:0 0}#dr{left:540px;background-position:-900px 0}
+.door:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.25),rgba(0,0,0,0) 40%,rgba(0,0,0,.18))}
+.edge{position:absolute;top:0;width:10px;height:1920px;background:linear-gradient(180deg,#7a5214,#f6d488 30%,#b8842c 60%,#f6d488 85%,#7a5214);z-index:2}
+#dl .edge{right:0}#dr .edge{left:0}
+.pl{position:absolute;top:640px;height:640px;width:440px;background:linear-gradient(180deg,#14100b,#050403);border:4px solid #c9973c;z-index:1;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#dl .pl{right:0;border-right:none}#dr .pl{left:0;border-left:none}
+#card{position:absolute;left:0;right:0;top:650px;height:600px;text-align:center;opacity:0}
+#card img{height:150px;margin-top:20px}
+#cn{font-family:Ci;font-weight:500;font-size:40px;letter-spacing:14px;padding-left:14px;color:#e8c070;margin-top:22px}
+#cl{width:300px;height:2px;margin:22px auto 26px;background:linear-gradient(90deg,transparent,#e2b45a,transparent)}
+#ct{font-family:Ci;font-weight:700;font-size:96px;line-height:1.2;padding-top:12px;letter-spacing:3px;background:linear-gradient(100deg,#b07a22 0%,#f2c45c 30%,#fff7d6 45%,#f2c45c 60%,#b07a22 100%);background-size:300% 100%;-webkit-background-clip:text;color:transparent}
+#ct.l{font-size:74px}
+#end{position:absolute;inset:0;opacity:0;background:linear-gradient(180deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.75) 80%)}
+#elogo{position:absolute;right:56px;top:150px;height:170px;opacity:0;filter:drop-shadow(0 4px 18px rgba(0,0,0,.9))}
+#eline{position:absolute;left:0;right:0;top:1330px;text-align:center;opacity:0}
+#eline .a{font-family:Ci;font-weight:700;font-size:62px;color:#fff;letter-spacing:2px;text-shadow:0 4px 20px rgba(0,0,0,.95)}
+#eline .a i{font-style:normal;background:linear-gradient(180deg,#fff3c8,#f2c45c 55%,#b07a22);-webkit-background-clip:text;color:transparent}
+#eline .b{font-family:Co;font-weight:700;font-style:italic;font-size:46px;color:#f2cf7a;margin-top:14px;text-shadow:0 3px 14px #000}
+#fd{position:absolute;inset:0;background:#000;opacity:0}
+</style></head><body>
+<img id="bg"><div id="vig"></div><div id="flare"></div><canvas id="pt" width="1080" height="1920"></canvas>
+<div id="chap"></div>
+<div id="hook"></div>
+<div id="end"></div><img id="elogo" src="assets/logo.png">
+<div id="eline"><div class="a">ESCRÍBENOS <i>«EVENTO»</i></div><div class="b">Plaza Allende · Coacalco</div></div>
+<div id="cap"></div>
+<div class="door" id="dl"><div class="pl"></div><div class="edge"></div></div><div class="door" id="dr"><div class="pl"></div><div class="edge"></div></div>
+<div id="card"><img src="assets/logo.png"><div id="cn"></div><div id="cl"></div><div id="ct"></div></div>
+<div id="fd"></div>
+<script>
+let D;const ready=Promise.all([fetch('tl.json').then(r=>r.json()),document.fonts.ready]).then(([a])=>{D=a;
+ const h=document.getElementById('hook');D.hook.forEach(([t,w],i)=>{const s=document.createElement('span');s.textContent=w.replace('.','').toUpperCase();s.className=/imperio/i.test(w)?'g':'w';s.dataset.t=t;h.appendChild(s);if(/merece/i.test(w))h.appendChild(document.createElement('br'))})});
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),eo=x=>1-Math.pow(1-cl(x),3),ei=x=>cl(x)*cl(x)*cl(x);
+let s0=7;const R=()=>{s0=(s0*16807)%2147483647;return s0/2147483647};const PS=[];for(let i=0;i<70;i++)PS.push([R()*1080,R()*1920,1+R()*3.5,20+R()*60,R()*6.28,0.3+R()*0.7]);
+const GOLD=['emperador','desmadre','EVENTO','privado','aprobado','altura'];const ROM=['I','II','III'];
+window.seek=async function(t){await ready;
+ const fz=t>=D.freeze;const fi=Math.min(Math.round((fz?D.freeze:t)*30),1088);const bg=document.getElementById('bg');const src='fr/f'+String(fi).padStart(5,'0')+'.jpg';
+ if(!bg.src.endsWith(src)){bg.src=src;await bg.decode().catch(()=>{})}
+ // corte: golpe de zoom + destello
+ let lc=-9;D.cuts.forEach(c=>{if(t>=c)lc=c});const uc=t-lc;const inCard=D.cards.some(c=>t>=c[0]-0.05&&t<c[1]);
+ const punch=(!inCard&&uc<0.35)?0.08*(1-eo(uc/0.35)):0;
+ bg.style.transformOrigin=t>=28.6?'50% 54%':'50% 45%';bg.style.transform=`scale(${1.03+punch+0.02*Math.sin(t*0.4)+(t>=28.6?0.12*eo((t-28.6)/3)+(fz?0.06*eo((t-D.freeze)/4):0):0)})`;
+ bg.style.filter=(!inCard&&uc<0.12?`blur(${6*(1-uc/0.12)}px) `:'')+(fz?`saturate(${1-0.35*eo((t-D.freeze)/0.6)}) brightness(${1-0.25*eo((t-D.freeze)/0.6)})`:'');
+ const fl=document.getElementById('flare');const fk=(!inCard&&uc<0.45)?Math.sin(Math.PI*cl(uc/0.45)):0;fl.style.opacity=0.75*fk;fl.style.transform=`translateX(${-500+1000*cl(uc/0.45)}px)`;
+ // partículas doradas
+ const cx=document.getElementById('pt').getContext('2d');cx.clearRect(0,0,1080,1920);
+ PS.forEach(([x,y,r,v,ph,a])=>{const yy=((y-v*t)%1920+1920)%1920;const xx=x+18*Math.sin(t*0.7+ph);const tw=a*(0.5+0.5*Math.sin(t*3+ph));
+  const g=cx.createRadialGradient(xx,yy,0,xx,yy,r*4);g.addColorStop(0,`rgba(255,220,140,${0.85*tw})`);g.addColorStop(1,'rgba(255,200,100,0)');cx.fillStyle=g;cx.beginPath();cx.arc(xx,yy,r*4,0,7);cx.fill()});
+ // gancho
+ document.querySelectorAll('#hook span').forEach(s=>{const k=eo((t-s.dataset.t)/0.25);const out=t>2.75?1-cl((t-2.75)/0.2):1;s.style.opacity=k*out;s.style.transform=`translateY(${30*(1-k)}px) scale(${s.className=='g'?1.4-0.4*eo((t-s.dataset.t)/0.35):1})`;s.style.letterSpacing=s.className=='g'?(20*(1-eo((t-s.dataset.t)/0.6)))+'px':''});
+ // etiqueta del capítulo
+ const sec=D.sec.filter(s=>t>=s[0]&&t<s[1])[0];const ch=document.getElementById('chap');const st=sec?sec[2]:'';if(ch.dataset.v!==st){ch.dataset.v=st;ch.textContent=st}
+ ch.style.opacity=(sec&&st)?cl((t-sec[0]-0.2)/0.4)*cl((sec[1]-t)/0.2):0;ch.style.display=st?'block':'none';
+ // subtítulos
+ const c=D.subs.find(x=>t>=x[0]&&t<x[1]);const ce=document.getElementById('cap');let h=c?c[2]:'';GOLD.forEach(g=>{h=h.replace(new RegExp(g),m=>'<b>'+m+'</b>')});
+ if(ce.innerHTML!==h)ce.innerHTML=h;const ck=c?eo((t-c[0])/0.18):0;ce.style.opacity=ck;ce.style.transform=`translateY(${16*(1-ck)}px)`;ce.style.top=fz?'1570px':'1330px';
+ // puertas de mármol
+ const cd=D.cards.find(x=>t>=x[0]&&t<x[1]);let p=0,sh=0,ck2=0,cdi=-1;
+ if(cd){cdi=D.cards.indexOf(cd);const u=t-cd[0],L=cd[1]-cd[0];p=u<0.35?ei(u/0.35):(u>L-0.35?1-eo((u-(L-0.35))/0.35):1);
+  sh=(u>0.35&&u<0.6)?14*Math.sin(u*90)*(1-(u-0.35)/0.25):0;ck2=cl((u-0.4)/0.2)*cl((L-0.4-u)/0.12);
+  document.getElementById('cn').textContent='CAPÍTULO '+cd[2];const ct=document.getElementById('ct');const tt=cd[3].replace('|','<br>');if(ct.innerHTML!==tt){ct.innerHTML=tt;ct.className=cd[3].includes('|')?'l':''}
+  ct.style.backgroundPosition=`${100-100*cl((u-0.5)/1.2)}% 0`;document.getElementById('card').style.transform=`translateY(${sh*0.5}px) scale(${1+0.04*cl(u/L)})`}
+ document.getElementById('dl').style.transform=`translate(${-560*(1-p)}px,${sh}px)`;document.getElementById('dr').style.transform=`translate(${560*(1-p)}px,${sh}px)`;
+ document.querySelectorAll('.door').forEach(e=>e.style.display=p>0?'block':'none');document.getElementById('card').style.opacity=ck2;
+ // cierre: toma congelada + logo pequeño + una línea
+ const ek=fz?eo((t-D.freeze-0.1)/0.5):0;document.getElementById('end').style.opacity=ek;
+ const lg=document.getElementById('elogo');lg.style.opacity=ek;lg.style.transform=`scale(${0.8+0.2*ek})`;
+ const el=document.getElementById('eline');const lk=fz?eo((t-D.freeze-0.9)/0.4):0;el.style.opacity=lk;el.style.transform=`translateY(${30*(1-lk)}px)`;
+ document.getElementById('fd').style.opacity=t>D.dur-0.5?cl((t-(D.dur-0.5))/0.5):(t<0.25?1-t/0.25:0);
+};
+</script></body></html>

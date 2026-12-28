@@ -12,6 +12,7 @@
 - En los videos solo va la voz de siempre de la marca, con subtítulos. Nunca usar la voz de influencers, clientes o empleados que salgan en material ajeno, salvo que Eduardo lo pida: de esos videos solo se toman las escenas (las personas sí pueden salir en imagen).
 - Los videos siempre terminan con la firma de la empresa: NXUS AI (logo y "Hecho por NXUS AI").
 - No inventar estadísticas.
+- Antes de cada pieza (video, imagen, anuncio), además de aplicar lo aprendido, investigar en internet qué funciona ahora y qué hace la competencia, y anotarlo con links en el LEEME de la pieza.
 - Confirmar por cuenta propia los datos de eventos (qué equipos juegan, fecha, hora, canal) antes de hacer una pieza, aunque Eduardo los dé: buscarlo y avisarle si no coincide.
 - NEX se prende y apaga a mano: nunca sugerir que corra solo.
 - Rama de trabajo: `claude/jarvis-project-setup-gs6uu2`. En su Mac el proyecto vive en `~/Desktop/nexy`.
