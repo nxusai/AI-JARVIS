@@ -1,0 +1,25 @@
+@font-face{font-family:Cinzel;font-weight:700;src:url(cinzel-latin-700-normal.woff2)}
+*{box-sizing:border-box;margin:0}
+body{background:#07130d;color:#f3ecd8;font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;width:390px}
+#shot{padding:22px 18px 28px;background:radial-gradient(120% 60% at 50% 0,#12301f 0,#07130d 70%)}
+.cab{text-align:center;margin-bottom:18px}.cab img{height:56px}
+.cab h1{font-family:Cinzel;color:#E0B05C;font-size:22px;letter-spacing:6px;margin-top:6px}
+.cab p{font-size:13px;opacity:.8;margin-top:4px}
+h2{font-family:Cinzel;font-size:19px;color:#f3ecd8;text-align:center;margin:14px 0 4px;letter-spacing:1px}
+.sub{text-align:center;font-size:13.5px;opacity:.8;margin-bottom:14px}
+.pasos{display:flex;gap:6px;justify-content:center;margin:10px 0 16px}.pasos i{width:54px;height:4px;border-radius:2px;background:#2b4636}.pasos i.a{background:#E0B05C}
+.tar{background:#0f2218;border:1px solid #2b4636;border-radius:14px;padding:14px;margin-bottom:12px}
+.tar h3{font-size:14px;color:#E0B05C;margin-bottom:10px;letter-spacing:.5px}
+label{display:block;font-size:13px;margin:10px 0 5px;opacity:.9}
+.in{background:#07130d;border:1px solid #3a5a47;border-radius:10px;padding:12px;font-size:15px;color:#f3ecd8;display:flex;justify-content:space-between}
+.in.v{color:#8ea596}
+.chips{display:flex;flex-wrap:wrap;gap:7px}.chips span{border:1px solid #3a5a47;border-radius:20px;padding:8px 12px;font-size:13.5px}
+.chips span.a{background:#E0B05C;color:#17110a;border-color:#E0B05C;font-weight:600}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.nota{font-size:12px;opacity:.7;margin-top:6px;line-height:1.4}
+.btn{background:linear-gradient(180deg,#ecc070,#B07A22);color:#17110a;font-weight:700;text-align:center;padding:15px;border-radius:12px;font-size:16px;margin-top:6px}
+.ok{display:flex;gap:8px;font-size:12.5px;line-height:1.4;margin:12px 2px;opacity:.9}.ok b{flex:0 0 18px;height:18px;border-radius:4px;background:#E0B05C;color:#17110a;text-align:center;font-size:13px}
+.ej{position:fixed;top:8px;right:-34px;transform:rotate(35deg);background:#b3261e;color:#fff;font-size:11px;font-weight:700;padding:3px 40px;letter-spacing:2px}
+.num{font-size:26px;font-weight:800;color:#E0B05C;text-align:center;letter-spacing:1px;margin:6px 0}
+.lin{display:flex;justify-content:space-between;font-size:14px;padding:7px 0;border-bottom:1px solid #22392c}.lin:last-child{border:0}.lin span{opacity:.75}
+ol{padding-left:20px;font-size:14px;line-height:1.55}
