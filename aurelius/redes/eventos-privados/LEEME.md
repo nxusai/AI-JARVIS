@@ -1,4 +1,4 @@
-# Eventos privados en Aurelius · reel v4 (28 dic 2026)
+# Eventos privados en Aurelius · reel v4 (28 dic 2026) · ✅ APROBADO por Eduardo
 
 Pedido de Eduardo: video para invitar a hacer eventos privados y reuniones de empresa en Aurelius, "que atraiga y sea entretenido… sorpréndeme". La v1 ("Crónica del imperio", puertas de mármol, 36 s) está en `descartado-v1/`. Eduardo: "Siento que puede mejorar x100000000… siempre investigar en todo internet, las competencias".
 
