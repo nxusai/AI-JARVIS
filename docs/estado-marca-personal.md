@@ -12,6 +12,9 @@
 
 - **28 dic 2026: nos quedamos con los cursos** y una sola cosa. Dropshipping descartado por ahora.
 
+- **28 dic 2026: el curso se llama "Vende Sistemas"** (crear sistemas de pedidos con IA y venderlos a negocios locales). El perfil lleva el nombre de Eduardo; el @ puede apoyarse en el curso. Falta revisar marca registrada en México y Estados Unidos.
+- Propuesto, sin confirmar: @eduardovendesistemas, nombre "Eduardo Ramos | Vende Sistemas", bio y 9 posts en `marca-personal/perfil/`. En TikTok y YouTube ese usuario no existía el 28 dic; en Instagram no se pudo comprobar.
+
 ## Propuesta vigente (28 dic 2026, falta que Eduardo la confirme)
 - **Cambio del mismo día:** Eduardo aclaró que lo que vende últimamente es software tipo CRM a la medida y portales donde los clientes de su cliente hacen pedidos. La única cosa pasa a ser el **portal de pedidos** (versión sencilla: catálogo, pedido y panel del dueño), en lugar del asistente de IA. El CRM completo lo sigue vendiendo NXUS; no se enseña a principiantes.
 - La seguridad de los datos (cada cliente ve solo lo suyo) es módulo obligatorio y diferenciador.
