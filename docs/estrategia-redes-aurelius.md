@@ -163,7 +163,7 @@ Se basa en tres investigaciones del 24 dic 2026: qué convierte, casos de éxito
 ---
 
 ## 0a. Investigar siempre antes de cada pieza (regla de Eduardo, 28 dic 2026)
-"Acuérdate de siempre aplicar lo aprendido, pero siempre siempre también investigar en todo internet, las competencias, etc." Antes de cada video, imagen o anuncio: buscar qué está funcionando ahora para ese tipo de pieza (estudios, ejemplos virales, guías recientes), revisar a la competencia de Coacalco y alrededores, y anotar en el LEEME de la pieza qué se encontró, con links, y qué se cambió por eso. Hallazgos de eventos (Aubrium, 2,200 reels): ganchos POV y aspiracionales, transformación y montaje rápido; la voz encima de todo el video fue el peor formato, así que la voz va en el gancho y en el cierre, y el centro lo lleva la música (con subtítulos donde hay voz).
+"Acuérdate de siempre aplicar lo aprendido, pero siempre siempre también investigar en todo internet, las competencias, etc." Antes de cada video, imagen o anuncio: buscar qué está funcionando ahora para ese tipo de pieza (estudios, ejemplos virales, guías recientes), revisar a la competencia de Coacalco y alrededores, y anotar en el LEEME de la pieza qué se encontró, con links, y qué se cambió por eso. Hallazgos de eventos (Aubrium, 2,200 reels): ganchos POV y aspiracionales, transformación y montaje rápido; la voz plana encima de todo el video fue el peor formato. Pero Eduardo prefiere más voz con chistes (28 dic: "el primer video tenía más voz y más atracción"): la voz de la marca sí va de principio a fin, con humor y frases cortas, sobre una edición rápida al ritmo.
 
 ## 0b. Voces en los videos (regla de Eduardo, 27 dic 2026)
 **Solo la voz de siempre (AURELIUS VOZ) con subtítulos.** No usar la voz de influencers, clientes, empleados ni de nadie que salga en material ajeno, a menos que Eduardo lo pida. De videos de terceros (por ejemplo el del influencer de la reapertura) solo se toman las escenas. Las personas sí pueden salir en imagen, como una parte más del video, con la voz de siempre encima.
@@ -210,7 +210,7 @@ Eduardo, textual: "conforme hagas videos, hay que cambiar para que no todos los 
 | 26 dic 2026 | Volvimos: regreso a horario normal | D (al ritmo, Cinzel + Cormorant) | 3 |
 | 27 dic 2026 | Desayuno come todo "Empieza la semana" (tomas del influencer, voz de siempre) | B (cine, Cinzel + Montserrat) | 4 |
 | 28 dic 2026 | Eventos privados v1 "Crónica" (descartada: lenta, lugar vacío) | G | 2 |
-| 28 dic 2026 | Eventos privados v2 "POV: te tocó organizar la fiesta" (vacío → lleno) | F (pantalla dividida + al ritmo, Montserrat + Cinzel) | 5 |
+| 28 dic 2026 | Eventos privados v3 "POV: te tocó organizar la fiesta" (vacío → lleno + voz con chistes) | F (pantalla dividida + al ritmo, Montserrat + Cinzel) | 5 |
 
 **Siguiente video:** usar C, E, G o H y un cierre distinto del 5.
 

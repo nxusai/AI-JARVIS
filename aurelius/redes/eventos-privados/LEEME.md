@@ -1,4 +1,4 @@
-# Eventos privados en Aurelius · reel v2 (28 dic 2026)
+# Eventos privados en Aurelius · reel v3 (28 dic 2026)
 
 Pedido de Eduardo: video para invitar a hacer eventos privados y reuniones de empresa en Aurelius, "que atraiga y sea entretenido… sorpréndeme". La v1 ("Crónica del imperio", puertas de mármol, 36 s) está en `descartado-v1/`. Eduardo: "Siento que puede mejorar x100000000… siempre investigar en todo internet, las competencias".
 
@@ -9,19 +9,23 @@ Pedido de Eduardo: video para invitar a hacer eventos privados y reuniones de em
 
 **Fallas de la v1:** 8 de sus 36 s eran puertas de mármol; todo el lugar salía vacío; el gancho era genérico; la voz sonaba de principio a fin.
 
-## Reel · `aurelius-eventos-privados-reel.mp4` (20.9 s, 1080 × 1920)
-Estilo **F (pantalla dividida)** + transformación "vacío → lleno", al ritmo de la música (103 bpm). Cierre **5 (loop)**: termina en el mismo salón vacío con el que empieza.
-1. 0–3.6 s: salón vacío, desaturado, con sonido de reloj. Texto POV en caja blanca: "POV: te tocó organizar la fiesta de la oficina". Voz: "Te tocó organizar la fiesta de la oficina… Tranquilo." Sube la tensión.
-2. 3.6 s, golpe: pantalla dividida con línea dorada, "ASÍ SE VE VACÍO…" (arriba) y "…Y ASÍ CON TU GENTE" (abajo, el salón lleno de la reapertura).
-3. Montaje con cortes al ritmo y palabras doradas: JUNTAS · CUMPLEAÑOS · GRADUACIONES · DESPEDIDAS · TU EVENTO. Las tomas son de la reapertura (gente real y el cantante), más la barra. En el centro no hay voz, solo música (eso dice la investigación).
-4. Voz: "Tú traes a la gente; nosotros ponemos el imperio. Escríbenos: EVENTO." Regresa al salón vacío con "ESCRÍBENOS «EVENTO» · AURELIUS · PLAZA ALLENDE, COACALCO".
-- Tomas con gente que no se habían usado: a194 0 s, a195 64 y 73 s, a196 13, 58 y 80 s, a197 28 y 58 s. Sin la cocinera excluida. Sin famosos de protagonistas.
-- Lo que falta para que sea todavía mejor: tomas de un evento privado real (una junta o un cumpleaños con su grupo) y datos confirmados (cuántas personas caben, paquetes, si se aparta una zona).
+## Reel · `aurelius-eventos-privados-reel.mp4` (25.3 s, 1080 × 1920) · v3
+La v2 está en `descartado-v2/`. Eduardo: "me gustó la edición, pero el primer video tenía más voz y más atracción y entretenimiento". La v3 junta las dos: la edición de la v2 (POV, vacío → lleno, ritmo, loop) con la voz y los chistes de la v1. Nota: el estudio de Aubrium solo mira reels que ya fueron virales y habla de voz plana encima de imágenes; la voz con humor es parte de la marca.
+
+Estilo **F (pantalla dividida)** + transformación + cortes al ritmo (103 bpm). Cierre **5 (loop)**.
+1. 0–3.6 s: salón vacío, desaturado, con reloj. "POV: te tocó organizar la fiesta de la oficina… Tranquilo."
+2. Golpe: pantalla dividida, "ASÍ SE VE VACÍO…" y "…Y ASÍ CON TU GENTE".
+3. JUNTAS: "Juntas de trabajo que, por primera vez, nadie quiere que terminen."
+4. Palabras doradas al ritmo de la voz: CUMPLEAÑOS · GRADUACIONES · ANIVERSARIOS · DESPEDIDAS; brindis en la barra; letrero "Aurelius aprueba este desmadre": "Aquí el desmadre ya viene aprobado."
+5. Pasillo y baño de mármol: "Y hasta los baños están a la altura."
+6. "Tú traes a la gente; nosotros ponemos el imperio. Escríbenos: EVENTO." Vuelve al salón vacío del inicio con "ESCRÍBENOS «EVENTO» · AURELIUS · PLAZA ALLENDE, COACALCO".
+- Tomas reales: las 10 tomas 4K del lugar y la reapertura (a194 0; a195 73; a196 13, 57 y 80; a197 28 y 58). Sin la cocinera excluida. Sin famosos de protagonistas.
+- Prueba sugerida: publicar la v3 normal y la v2 como "reel de prueba" (Trial reels); comparar tiempo de reproducción y mensajes con EVENTO a los 2 o 3 días.
 
 ### Texto para el reel
 POV: te tocó organizar la fiesta de la oficina 😅
 Tranquilo: tú traes a la gente, nosotros ponemos el imperio 🏛️
-Juntas, cumpleaños, graduaciones, despedidas…
+Juntas, cumpleaños, graduaciones, aniversarios, despedidas… aquí el desmadre ya viene aprobado.
 📩 Escríbenos la palabra EVENTO y te damos los detalles.
 📍 Plaza Allende · C. Ignacio Allende 20-A · Coacalco
 👉 Mándaselo a quien le tocó organizar este año
