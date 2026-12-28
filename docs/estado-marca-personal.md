@@ -37,6 +37,13 @@
 - Propuesta: probar 12 reels en 3 formatos (avatar + escenas, clips reales + voz, él crudo) y decidir por seguidores y mensajes por cada 1,000 vistas.
 - Avatar siempre etiquetado, en fondo neutro, sin inventar lugares, ganancias ni experiencias.
 
+## Referencia: Nishil Patel (@nishildpatel), analizado el 28 dic 2026 con la extensión
+- Dueño de negocios físicos (gasolineras, construcción, restaurantes); 175,843 seguidores; una publicación diaria del 16 al 27 dic; 11 de 12 son reels.
+- Lo más visto es historia o situación humana, no lección: "el extraño en su propio negocio" 9.7M (y 685K al resubirlo), "la gasolinera" 5.7M (214K al resubirla).
+- 3 de 12 piden palabra clave: DEBT 103K vistas y 174 comentarios; HIRE 13.8K y 34; VERIFY (pagada) 12.7K y 37.
+- Oferta: kit gratis por correo, membresía $47/mes, Founder Launch Kit $997, consultoría. Ventas e ingresos sin comprobar.
+- Propuesta de mezcla semanal: 2 reels de historias reales, 1 demostración, 1 guía con palabra clave. Copiar la estructura, nunca sus frases ni sus videos.
+
 ## Fuentes
 - `reports/Creadores que venden cursos de IA.md` (22 creadores, precios, ganchos y reglas).
 - Armando García (@scalewithmando), revisado el 26 dic 2026: programa de $3,000 en Whop con 272 miembros; en español lo regala en elnuevooficio.com y dice cobrar de la herramienta de IA que usan sus alumnos.
