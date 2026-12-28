@@ -199,8 +199,9 @@ Eduardo, textual: "conforme hagas videos, hay que cambiar para que no todos los 
 | 25 dic 2026 | Navidad: hoy cerramos, la plaza cerró | A | 1 |
 | 25 dic 2026 | Karaoke con premio (promo) | H + subtítulos de karaoke, Bebas + Permanent Marker | 2 |
 | 26 dic 2026 | Volvimos: regreso a horario normal | D (al ritmo, Cinzel + Cormorant) | 3 |
+| 27 dic 2026 | ¿Lunes flojo? Desayuno come todo (tomas del influencer) | C (nativo, Montserrat + Cinzel) | 4 |
 
-**Siguiente video:** usar B, C, E, F o G y un cierre distinto del 3 (el 4 y el 5 no se han usado).
+**Siguiente video:** usar B, E, F o G y un cierre distinto del 4 (el 5 no se ha usado).
 
 ---
 

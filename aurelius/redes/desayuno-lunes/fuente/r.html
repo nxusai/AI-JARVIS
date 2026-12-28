@@ -1,0 +1,50 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:M;font-weight:800;src:url(assets/mont.woff2)}
+@font-face{font-family:Cinzel;font-weight:700;src:url(assets/cinzel-latin-700-normal.woff2)}
+*{margin:0;padding:0;box-sizing:border-box}body{width:1080px;height:1920px;overflow:hidden;background:#000}
+#bg{position:absolute;inset:0;width:1080px;height:1920px}
+.box{position:absolute;left:0;right:0;text-align:center}
+.box span{display:inline;font-family:M;font-weight:800;background:#fff;color:#111;padding:6px 18px;line-height:1.55;box-decoration-break:clone;-webkit-box-decoration-break:clone;border-radius:10px}
+#cap{top:1270px;font-size:52px;padding:0 70px}
+#hint{top:300px;font-size:44px;padding:0 90px}
+#hint span{background:#111;color:#fff}
+#hook{top:470px;font-size:96px}
+#hook span{background:#111;color:#fff}
+#hook2{top:630px;font-size:60px}
+#end{position:absolute;inset:0;background:radial-gradient(ellipse 70% 45% at 50% 40%,#3a2410 0,#140c06 60%,#070504 100%);opacity:0}
+#logo{position:absolute;left:50%;top:330px;height:520px;transform-origin:50% 60%}
+.e{position:absolute;left:0;right:0;text-align:center;opacity:0}
+#e1{top:930px;font-family:M;font-weight:800;font-size:66px;color:#fff;letter-spacing:2px}
+#e2{top:1010px;font-family:Cinzel;font-weight:700;font-size:170px;line-height:1;background:linear-gradient(180deg,#fff1c2,#f0bf55 55%,#b37a22);-webkit-background-clip:text;color:transparent}
+#e3{top:1210px;font-family:M;font-weight:800;font-size:40px;color:#f0c35a}
+#fl{position:absolute;inset:0;background:#fff;opacity:0}
+</style></head><body>
+<img id="bg"><div id="end"><img id="logo" src="assets/logo.png"></div>
+<div class="e" id="e1">DESAYUNO COME TODO</div><div class="e" id="e2">$269</div><div class="e" id="e3">DESDE LAS 8 AM · PLAZA ALLENDE, COACALCO</div>
+<div class="box" id="hint"></div><div class="box" id="hook"></div><div class="box" id="hook2"></div><div class="box" id="cap"></div><div id="fl"></div>
+<script>
+let D;const ready=Promise.all([fetch('tl.json').then(r=>r.json()),document.fonts.ready]).then(([a])=>{D=a});
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),eo=x=>1-Math.pow(1-cl(x),3);
+const HINT=[[2.98,7.2,'Coacalco, ¿esto ya lo sabías?'],[7.22,14.9,'Todo esto entra en el come todo'],[14.92,18.44,'Y las bebidas también'],[18.46,22.62,'La prueba de fuego'],[22.64,25.8,'Lunes: resuelto']];
+function set(id,txt){const e=document.getElementById(id);const h=txt?'<span>'+txt+'</span>':'';if(e.innerHTML!==h)e.innerHTML=h;return e}
+window.seek=async function(t){await ready;const tl=D.tl,last=tl[tl.length-1];const T0=last.t0;const close=t>=T0;
+ const fi=Math.min(Math.round(t*30),Math.round(last.t1*30)-1);const bg=document.getElementById('bg');const src='fr/f'+String(fi).padStart(5,'0')+'.jpg';
+ if(!bg.src.endsWith(src)){bg.src=src;await bg.decode().catch(()=>{})}
+ // gancho
+ const h=set('hook',t<2.95?'¿LUNES FLOJO?':'');h.style.transform=`scale(${t<2.95?1.25-0.25*eo(t/0.18):1})`;
+ const h2=set('hook2',t>=1.3&&t<2.95?'Esto lo arregla':'');h2.style.opacity=cl((t-1.3)/0.12);
+ const hi=HINT.find(x=>t>=x[0]&&t<x[1]);set('hint',hi?hi[2]:'');
+ const c=!close&&D.subs.find(x=>t>=x[0]&&t<x[1]);set('cap',c?c[2]:'');
+ // cierre 4: el busto "habla"
+ const u=t-T0;document.getElementById('end').style.opacity=close?cl(u/0.25):0;
+ const vi=Math.floor((u-0.25)*30);const amp=(vi>=0&&vi<D.env.length)?D.env[vi]:0;
+ document.getElementById('logo').style.transform=`translateX(-50%) scale(${(0.9+0.1*eo(u/0.6))*(1+0.05*amp)})`;
+ const ln=document.getElementById('logo');ln.style.filter=`drop-shadow(0 0 ${20+40*amp}px rgba(240,180,80,${0.35+0.4*amp}))`;
+ const vc=u+1.15-0.25;// tiempo dentro de fin.mp3
+ [['e1',3.5],['e2',5.6],['e3',6.2]].forEach(([id,a])=>{const e=document.getElementById(id);const k=close?eo((vc-a)/0.3):0;e.style.opacity=k;e.style.transform=`translateY(${20*(1-k)}px)`});
+ const cap2=close?(vc>=1.2&&vc<3.4?'Empieza la semana con el pie derecho':''):'';if(close)set('cap',cap2);
+ document.getElementById('cap').style.top=close?'1420px':'1270px';
+ // destello corto en cada corte
+ const seg=tl.find(s=>t<s.t1)||last;const uc=t-seg.t0;document.getElementById('fl').style.opacity=(seg.t0>0&&uc<0.08)?0.25*(1-uc/0.08):0;
+};
+</script></body></html>
