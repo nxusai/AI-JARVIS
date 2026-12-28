@@ -1,0 +1,32 @@
+# Estado: marca personal de Eduardo
+
+Última actualización: 28 de diciembre de 2026. Leer completo antes de crear cualquier cosa de este proyecto (contenido, web, curso o anuncio).
+
+## Qué decidió Eduardo
+- Marca personal **con su nombre**, en un perfil de Instagram **nuevo**, separado de NXUS y Aurelius.
+- Público: gente que quiere vender servicios de IA a negocios. Primer nicho: **restaurantes**.
+- **Reels:** demostraciones de lo que se puede construir y vender. **Fotos del feed:** su estilo de vida, sin texto que lo atribuya a ganancias.
+- Prefiere no grabarse hablando a cámara.
+- Todo el proyecto se trabaja en un solo chat: contenido, edición, programación de posts, webs y cursos.
+
+## Recomendaciones de Claude (propuestas; Eduardo no las ha confirmado una por una)
+- Fotos reales suyas: nada rentado para aparentar ni lujo hecho con IA; no usarlas en anuncios ni en la página de venta.
+- No prometer ingresos ni clientes. Prometer la habilidad y las herramientas.
+- Etiquetar el contenido realista hecho con IA.
+- Curso "Tu primer restaurante", $197 USD, y después membresía de $29 a $49 al mes.
+- No abrir la preventa hasta que al menos 2 restaurantes le paguen a NXUS. Grabar el curso con 10 pagados.
+
+## Dónde estamos
+- Restaurantes que pagan a NXUS, sin contar Aurelius: **ninguno** (28 dic 2026, dicho por Eduardo).
+- Falta saber: nombre y usuario del perfil, por dónde llegan los mensajes de Aurelius, si ya usa alguna IA, y sus fotos.
+
+## Fases
+1. Base: nombre, usuario, fotos, bio, estilo visual y vista previa de 9 posts.
+2. Demostración: asistente funcionando en Aurelius, con medición de antes y después.
+3. Contenido y reto: 4 reels y 2 o 3 fotos por semana; visitar 20 restaurantes.
+4. Preventa: página, pagos y recurso gratis (solo si 2 o más restaurantes pagan).
+5. Curso grabado, y después membresía y anuncios.
+
+## Fuentes
+- `reports/Creadores que venden cursos de IA.md` (22 creadores, precios, ganchos y reglas).
+- Armando García (@scalewithmando), revisado el 26 dic 2026: programa de $3,000 en Whop con 272 miembros; en español lo regala en elnuevooficio.com y dice cobrar de la herramienta de IA que usan sus alumnos.

@@ -55,6 +55,7 @@ Para revisar el cerebro: `cd ~/Desktop/nexy && node scripts/cerebro.mjs estado` 
 - `docs/estado-ads-abuelito.md`, `docs/aprendizajes-anuncios-abuelito.md` y `docs/receta-el-abuelito.md`: creaciones y anuncios de El Abuelito (marca, influencers, cómo hacemos anuncios y su memoria). Leerlos completos antes de crear o anunciar algo de El Abuelito, y anotar en la memoria, con fecha y fuente, todo lo nuevo.
 - `docs/estrategia-redes-aurelius.md`: estrategia de redes y "Formato Aurelius" de edición y diseño. Leerla completa antes de hacer cualquier post, reel, historia o flyer de Aurelius.
 - `docs/aprendizajes-anuncios-aurelius.md`: memoria de los anuncios de Aurelius (restaurante). Leerla completa antes de proponer o montar cualquier anuncio de Aurelius, y anotar ahí, con fecha y fuente, todo lo nuevo que se aprenda.
+- `docs/estado-marca-personal.md`: la marca personal de Eduardo (perfil nuevo, contenido y curso). Leerla completa antes de hacer cualquier cosa de ese proyecto.
 - `docs/estado-contenido-nxus.md`: contenido orgánico de NXUS (videos, imágenes, mandarlos por Telegram).
 - `docs/receta-edicion.md` y `docs/habilidad-editor-video.md`: edición de video.
 - `docs/receta-apps-iphone.md`: apps de iPhone (TestFlight / App Store). Leerla completa antes de crear, firmar o subir cualquier app de Eduardo: cuenta de Apple, apps que no se tocan, firma en la nube sin iPhone registrado, el correo de "certificado revocado" que hay que avisar antes, y el prompt para empezar una app en otro chat.
