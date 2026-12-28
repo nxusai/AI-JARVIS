@@ -6,7 +6,7 @@
 - Marca personal **con su nombre**, en un perfil de Instagram **nuevo**, separado de NXUS y Aurelius.
 - Público: gente que quiere vender servicios de IA a negocios. Primer nicho: **restaurantes**.
 - **Reels:** demostraciones de lo que se puede construir y vender. **Fotos del feed:** su estilo de vida, sin texto que lo atribuya a ganancias.
-- Prefiere no grabarse hablando a cámara.
+- **Videos (28 dic 2026):** la mayoría hechos con IA. Su avatar sale solo unos segundos y el resto son escenas dinámicas; también videos reales crudos de él hablando. (Antes había dicho que no quería grabarse.)
 - Los videos de este perfil van **sin la firma** "Hecho por NXUS AI" (28 dic 2026). Los de NXUS y clientes la conservan.
 - Todo el proyecto se trabaja en un solo chat: contenido, edición, programación de posts, webs y cursos.
 
@@ -28,6 +28,14 @@
 3. Contenido y reto: 4 reels y 2 o 3 fotos por semana; visitar 20 restaurantes.
 4. Preventa: página, pagos y recurso gratis (solo si 2 o más restaurantes pagan).
 5. Curso grabado, y después membresía y anuncios.
+
+## Avatar y video: lo investigado (28 dic 2026)
+- Virlo, 31,915 reels (1 oct a 5 nov 2026): sin rostro 1.00x, con rostro 0.97x, **persona haciendo algo sin presentar 1.14x**. No separa los hechos con IA. https://virlo.ai/blog/how-to-create-a-faceless-instagram-account
+- Estudio IEEE 2026 (11 pares de reels, leído solo en resumen): interacción parecida, pero la versión humana ganó más likes y seguidores.
+- Sabrina Ramonov: 2M+ vistas en una semana con avatar, etiquetado; sigue grabándose (caso publicado por HeyGen, que vende la herramienta).
+- Rowan Cheung: avatar + tomas de IA + voz clonada, 100 mil+ seguidores; tiene equipo (dato de 2025).
+- Propuesta: probar 12 reels en 3 formatos (avatar + escenas, clips reales + voz, él crudo) y decidir por seguidores y mensajes por cada 1,000 vistas.
+- Avatar siempre etiquetado, en fondo neutro, sin inventar lugares, ganancias ni experiencias.
 
 ## Fuentes
 - `reports/Creadores que venden cursos de IA.md` (22 creadores, precios, ganchos y reglas).
