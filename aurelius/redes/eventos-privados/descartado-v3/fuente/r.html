@@ -1,0 +1,62 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:M;font-weight:800;src:url(assets/mont.woff2)}
+@font-face{font-family:Ci;font-weight:700;src:url(assets/cinzel-latin-700-normal.woff2)}
+*{margin:0;padding:0;box-sizing:border-box}body{width:1080px;height:1920px;overflow:hidden;background:#000;position:relative}
+#bg{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:50% 50%}
+#vig{position:absolute;inset:0;background:radial-gradient(ellipse 90% 75% at 50% 50%,rgba(0,0,0,0) 55%,rgba(0,0,0,.5) 100%)}
+#fl{position:absolute;inset:0;background:#fff3d6;opacity:0;mix-blend-mode:screen}
+#div{position:absolute;left:0;top:958px;width:1080px;height:6px;background:linear-gradient(90deg,#7a5214,#f6d488 30%,#b8842c 60%,#f6d488 85%,#7a5214);box-shadow:0 0 24px rgba(240,190,90,.8);opacity:0}
+.lb{position:absolute;left:50%;transform:translateX(-50%);font-family:M;font-weight:800;font-size:44px;padding:10px 24px;border-radius:12px;white-space:nowrap;opacity:0}
+#l1{top:820px;background:rgba(0,0,0,.72);color:#ddd}
+#l2{top:1010px;background:#f2c45c;color:#111}
+.box{position:absolute;left:90px;right:90px;text-align:center}
+.box span{font-family:M;font-weight:800;font-size:62px;line-height:1.45;background:#fff;color:#111;padding:6px 18px;border-radius:12px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+#hook{top:560px}
+#cap{top:1340px}#cap span{background:rgba(0,0,0,.78);color:#fff}#cap b{color:#f2c45c}
+#w{position:absolute;left:0;right:0;top:820px;text-align:center;font-family:Ci;font-weight:700;font-size:130px;letter-spacing:4px;line-height:1.25;padding-top:10px;background:linear-gradient(180deg,#fff4cc,#f2c45c 55%,#a8721e);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 6px 18px rgba(0,0,0,.95)) drop-shadow(0 0 3px rgba(0,0,0,.9));opacity:0}
+#w.s{font-size:104px}
+#end{position:absolute;left:0;right:0;top:760px;text-align:center;opacity:0}
+#end .a{font-family:M;font-weight:800;font-size:48px;color:#fff;text-shadow:0 3px 14px #000}
+#end .b{font-family:Ci;font-weight:700;font-size:118px;line-height:1.05;background:linear-gradient(180deg,#fff4cc,#f2c45c 55%,#a8721e);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 6px 20px rgba(0,0,0,.95))}
+#end .c{font-family:M;font-weight:800;font-size:38px;color:#f2c45c;margin-top:18px;text-shadow:0 3px 12px #000;letter-spacing:2px}
+#dim{position:absolute;inset:0;background:#000;opacity:0}
+</style></head><body>
+<img id="bg"><div id="vig"></div><div id="dim"></div>
+<div id="div"></div><div class="lb" id="l1">ASÍ SE VE VACÍO…</div><div class="lb" id="l2">…Y ASÍ CON TU GENTE</div>
+<div class="box" id="hook"></div><div id="w"></div>
+<div id="end"><div class="a">ESCRÍBENOS</div><div class="b">«EVENTO»</div><div class="c">AURELIUS · PLAZA ALLENDE, COACALCO</div></div>
+<div class="box" id="cap"></div><div id="fl"></div>
+<script>
+let D;const ready=Promise.all([fetch('tl.json').then(r=>r.json()),document.fonts.ready]).then(([a])=>{D=a});
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),eo=x=>1-Math.pow(1-cl(x),3);
+window.seek=async function(t){await ready;
+ const fi=Math.min(Math.round(t*30),D.nf-1);const bg=document.getElementById('bg');const src='fr/f'+String(fi).padStart(5,'0')+'.jpg';
+ if(!bg.src.endsWith(src)){bg.src=src;await bg.decode().catch(()=>{})}
+ const seg=D.tl.find(s=>t<s.t1)||D.tl[D.tl.length-1];const u=t-seg.t0;
+ const onbeat=t>=D.D&&t<D.cta;const bp=onbeat?((t-D.D)%D.B)/D.B:1;const pulse=onbeat?0.045*(1-eo(bp*2.2)):0;
+ const cut=seg.t0>0&&u<0.14&&seg.n!=='vuelta';
+ let sc=1.02+pulse+(seg.n==='vacio'?0.04*u/2.6:0)+(seg.n==='cta'?0.06*u/3.5:0)+(cut?0.1*(1-u/0.14):0);
+ const sh=(t>=D.D&&t<D.D+0.35)?18*Math.sin(t*95)*(1-(t-D.D)/0.35):0;
+ bg.style.transform=`translate(${cut?(1-u/0.14)*-60:sh}px,${sh*0.6}px) scale(${sc})`;
+ bg.style.filter=(cut?`blur(${8*(1-u/0.14)}px) `:'')+(seg.n==='vacio'||seg.n==='recorrido'?'saturate(.55) brightness(.92)':'');
+ document.getElementById('fl').style.opacity=(t>=D.D&&t<D.D+0.25)?0.85*(1-(t-D.D)/0.25):((seg.n==='lleno'&&u<0.15)?0.4*(1-u/0.15):0);
+ // pantalla dividida
+ const sp=t>=D.split[0]&&t<D.split[1];const su=t-D.split[0];
+ document.getElementById('div').style.opacity=sp?1:0;document.getElementById('div').style.transform=`scaleX(${sp?eo(su/0.3):0})`;
+ const l1=document.getElementById('l1'),l2=document.getElementById('l2');
+ l1.style.opacity=sp?eo((su-0.15)/0.2):0;l2.style.opacity=sp?eo((su-0.6)/0.2):0;
+ l1.style.transform=`translateX(-50%) scale(${sp?0.8+0.2*eo((su-0.15)/0.2):1})`;l2.style.transform=`translateX(-50%) scale(${sp?0.8+0.2*eo((su-0.6)/0.2):1})`;
+ // gancho estilo nativo
+ const hk=document.getElementById('hook');const s0=D.subs[0];const showH=t>=s0[0]&&t<D.D;
+ if(!hk.innerHTML)hk.innerHTML='<span>'+s0[2]+'</span>';hk.style.opacity=showH?eo((t-s0[0])/0.15):0;hk.style.transform=`scale(${showH?0.92+0.08*eo((t-s0[0])/0.2):1})`;
+ // subtítulos de la voz (menos el gancho)
+ const c=D.subs.slice(1).find(x=>t>=x[0]&&t<x[1]);const ce=document.getElementById('cap');let h=c?'<span>'+c[2].replace(/(imperio|desmadre|aprobado|baños|nadie)/,'<b>$1</b>')+'</span>':'';
+ if(ce.innerHTML!==h)ce.innerHTML=h;const ck=c?eo((t-c[0])/0.12):0;ce.style.opacity=ck;ce.style.transform=`scale(${0.9+0.1*ck})`;ce.style.top=(c&&c[2]==='Tranquilo.')?'900px':'1340px';
+ // palabras al ritmo
+ const w=D.words.find(x=>t>=x[0]&&t<x[1]);const we=document.getElementById('w');const wt=w?w[2]:'';if(we.textContent!==wt){we.textContent=wt;we.className=wt.length>10?'s':''}
+ const wu=w?t-w[0]:0;we.style.opacity=w?cl(wu/0.06)*cl((w[1]-t)/0.08):0;we.style.transform=`scale(${w?1.35-0.35*eo(wu/0.22)+pulse:1})`;
+ // final (loop al salón vacío)
+ const e=document.getElementById('end');const ek=t>=D.cta?eo((t-D.cta)/0.3):0;e.style.opacity=ek;e.style.transform=`scale(${0.85+0.15*ek})`;
+ document.getElementById('dim').style.opacity=t>=D.cta?0.35*ek:0;
+};
+</script></body></html>

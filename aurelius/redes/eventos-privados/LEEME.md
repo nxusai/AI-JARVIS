@@ -1,4 +1,4 @@
-# Eventos privados en Aurelius · reel v3 (28 dic 2026)
+# Eventos privados en Aurelius · reel v4 (28 dic 2026)
 
 Pedido de Eduardo: video para invitar a hacer eventos privados y reuniones de empresa en Aurelius, "que atraiga y sea entretenido… sorpréndeme". La v1 ("Crónica del imperio", puertas de mármol, 36 s) está en `descartado-v1/`. Eduardo: "Siento que puede mejorar x100000000… siempre investigar en todo internet, las competencias".
 
@@ -9,24 +9,24 @@ Pedido de Eduardo: video para invitar a hacer eventos privados y reuniones de em
 
 **Fallas de la v1:** 8 de sus 36 s eran puertas de mármol; todo el lugar salía vacío; el gancho era genérico; la voz sonaba de principio a fin.
 
-## Reel · `aurelius-eventos-privados-reel.mp4` (25.3 s, 1080 × 1920) · v3
-La v2 está en `descartado-v2/`. Eduardo: "me gustó la edición, pero el primer video tenía más voz y más atracción y entretenimiento". La v3 junta las dos: la edición de la v2 (POV, vacío → lleno, ritmo, loop) con la voz y los chistes de la v1. Nota: el estudio de Aubrium solo mira reels que ya fueron virales y habla de voz plana encima de imágenes; la voz con humor es parte de la marca.
+## Reel · `aurelius-eventos-privados-reel.mp4` (32.3 s, 1080 × 1920) · v4
+La v3 está en `descartado-v3/`. Eduardo: "ahí solo menciona cosas de oficina… pueden ser muchos más eventos… cumpleaños, fiestas" y "usa los video clips nuevos… donde se ve todo el rest". Investigación de ese día: lo más citado para eventos en restaurantes de la CDMX son cumpleaños, comidas familiares, aniversarios y celebraciones de trabajo (OpenTable, Food and Pleasure). Baby showers, graduaciones y despedidas se agregaron porque son comunes, aunque esa búsqueda no los respaldó con fuentes.
 
-Estilo **F (pantalla dividida)** + transformación + cortes al ritmo (103 bpm). Cierre **5 (loop)**.
-1. 0–3.6 s: salón vacío, desaturado, con reloj. "POV: te tocó organizar la fiesta de la oficina… Tranquilo."
-2. Golpe: pantalla dividida, "ASÍ SE VE VACÍO…" y "…Y ASÍ CON TU GENTE".
-3. JUNTAS: "Juntas de trabajo que, por primera vez, nadie quiere que terminen."
-4. Palabras doradas al ritmo de la voz: CUMPLEAÑOS · GRADUACIONES · ANIVERSARIOS · DESPEDIDAS; brindis en la barra; letrero "Aurelius aprueba este desmadre": "Aquí el desmadre ya viene aprobado."
-5. Pasillo y baño de mármol: "Y hasta los baños están a la altura."
-6. "Tú traes a la gente; nosotros ponemos el imperio. Escríbenos: EVENTO." Vuelve al salón vacío del inicio con "ESCRÍBENOS «EVENTO» · AURELIUS · PLAZA ALLENDE, COACALCO".
-- Tomas reales: las 10 tomas 4K del lugar y la reapertura (a194 0; a195 73; a196 13, 57 y 80; a197 28 y 58). Sin la cocinera excluida. Sin famosos de protagonistas.
-- Prueba sugerida: publicar la v3 normal y la v2 como "reel de prueba" (Trial reels); comparar tiempo de reproducción y mensajes con EVENTO a los 2 o 3 días.
+Estilo **F** + transformación + cortes al ritmo. Cierre **5 (loop)**.
+1. 0–5.4 s, gancho POV con palabra que cambia: "POV: te tocó organizar… el cumpleaños / la graduación / la comida familiar" (voz igual) → "Tranquilo." sobre el letrero.
+2. Golpe: pantalla dividida "ASÍ SE VE VACÍO… / …Y ASÍ CON TU GENTE".
+3. Recorrido del lugar con las tomas nuevas: letrero, SALÓN, BARRA, PANTALLAS (STOIC), COMIDA (mesa de desayunos del video del influencer, sin su voz). Voz: "Aquí tienes salón, barra, pantallas y comida… tú solo llegas a disfrutar."
+4. Palabras doradas al ritmo de la voz: CUMPLEAÑOS · ANIVERSARIOS · BABY SHOWERS · GRADUACIONES · DESPEDIDAS · CENAS CON AMIGOS · JUNTAS DE TRABAJO, sobre la gente de la reapertura → letrero "Aurelius aprueba este desmadre": "Aquí el desmadre ya viene aprobado."
+5. Atrium y baño de mármol: "Y hasta los baños están a la altura."
+6. "Tú traes a la gente; nosotros ponemos el imperio. Escríbenos: EVENTO." Vuelve al salón vacío del inicio (loop).
+- Tomas nuevas usadas: IMG_4514, 4516, 4517, 4518, 4519, 4520, 4522 y 4523 (en 4523 se ve el Atrium). Sin la cocinera excluida. Sin famosos de protagonistas. En DESPEDIDAS sale un momento el influencer (permitido en imagen, sin su voz).
+- Fuentes: https://www.opentable.com.mx/lists/mejores-restaurantes-ocasiones-especiales-cdmx · https://foodandpleasure.com/restaurantes-con-salones-privados-para-eventos/
 
 ### Texto para el reel
-POV: te tocó organizar la fiesta de la oficina 😅
+POV: te tocó organizar el cumpleaños, la graduación, la comida familiar… 😅
 Tranquilo: tú traes a la gente, nosotros ponemos el imperio 🏛️
-Juntas, cumpleaños, graduaciones, aniversarios, despedidas… aquí el desmadre ya viene aprobado.
+Cumpleaños, aniversarios, baby showers, graduaciones, despedidas, cenas con amigos, juntas de trabajo… aquí el desmadre ya viene aprobado.
 📩 Escríbenos la palabra EVENTO y te damos los detalles.
 📍 Plaza Allende · C. Ignacio Allende 20-A · Coacalco
-👉 Mándaselo a quien le tocó organizar este año
-#Aurelius #Coacalco #EventosPrivados #EventosCoacalco #FiestaDeOficina
+👉 Mándaselo a quien siempre le toca organizar
+#Aurelius #Coacalco #EventosPrivados #EventosCoacalco #CumpleañosCoacalco

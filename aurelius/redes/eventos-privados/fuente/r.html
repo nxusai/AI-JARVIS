@@ -10,6 +10,7 @@
 #l1{top:820px;background:rgba(0,0,0,.72);color:#ddd}
 #l2{top:1010px;background:#f2c45c;color:#111}
 .box{position:absolute;left:90px;right:90px;text-align:center}
+.box .hw{background:#f2c45c!important;color:#111;margin-top:12px;font-size:72px}
 .box span{font-family:M;font-weight:800;font-size:62px;line-height:1.45;background:#fff;color:#111;padding:6px 18px;border-radius:12px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 #hook{top:560px}
 #cap{top:1340px}#cap span{background:rgba(0,0,0,.78);color:#fff}#cap b{color:#f2c45c}
@@ -35,10 +36,10 @@ window.seek=async function(t){await ready;
  const seg=D.tl.find(s=>t<s.t1)||D.tl[D.tl.length-1];const u=t-seg.t0;
  const onbeat=t>=D.D&&t<D.cta;const bp=onbeat?((t-D.D)%D.B)/D.B:1;const pulse=onbeat?0.045*(1-eo(bp*2.2)):0;
  const cut=seg.t0>0&&u<0.14&&seg.n!=='vuelta';
- let sc=1.02+pulse+(seg.n==='vacio'?0.04*u/2.6:0)+(seg.n==='cta'?0.06*u/3.5:0)+(cut?0.1*(1-u/0.14):0);
+ let sc=1.02+pulse+(seg.n==='vacio'?0.04*u/2.3:0)+(seg.n==='cta'?0.06*u/3.5:0)+(cut?0.1*(1-u/0.14):0);
  const sh=(t>=D.D&&t<D.D+0.35)?18*Math.sin(t*95)*(1-(t-D.D)/0.35):0;
  bg.style.transform=`translate(${cut?(1-u/0.14)*-60:sh}px,${sh*0.6}px) scale(${sc})`;
- bg.style.filter=(cut?`blur(${8*(1-u/0.14)}px) `:'')+(seg.n==='vacio'||seg.n==='recorrido'?'saturate(.55) brightness(.92)':'');
+ bg.style.filter=(cut?`blur(${8*(1-u/0.14)}px) `:'')+(seg.n==='vacio'||seg.n==='recorrido'||seg.n==='letrero0'?'saturate(.55) brightness(.92)':'');
  document.getElementById('fl').style.opacity=(t>=D.D&&t<D.D+0.25)?0.85*(1-(t-D.D)/0.25):((seg.n==='lleno'&&u<0.15)?0.4*(1-u/0.15):0);
  // pantalla dividida
  const sp=t>=D.split[0]&&t<D.split[1];const su=t-D.split[0];
@@ -46,14 +47,16 @@ window.seek=async function(t){await ready;
  const l1=document.getElementById('l1'),l2=document.getElementById('l2');
  l1.style.opacity=sp?eo((su-0.15)/0.2):0;l2.style.opacity=sp?eo((su-0.6)/0.2):0;
  l1.style.transform=`translateX(-50%) scale(${sp?0.8+0.2*eo((su-0.15)/0.2):1})`;l2.style.transform=`translateX(-50%) scale(${sp?0.8+0.2*eo((su-0.6)/0.2):1})`;
- // gancho estilo nativo
- const hk=document.getElementById('hook');const s0=D.subs[0];const showH=t>=s0[0]&&t<D.D;
- if(!hk.innerHTML)hk.innerHTML='<span>'+s0[2]+'</span>';hk.style.opacity=showH?eo((t-s0[0])/0.15):0;hk.style.transform=`scale(${showH?0.92+0.08*eo((t-s0[0])/0.2):1})`;
+ // gancho POV con palabra que cambia
+ const hk=document.getElementById('hook');const H0=D.hook[0][0];const showH=t>=H0&&t<D.D;const cur=D.hook.find(x=>t>=x[0]&&t<x[1]);
+ const hw=cur?cur[2]:'';const html='<span>POV: te tocó organizar</span>'+(hw?'<br><span class="hw">'+hw+'</span>':'');
+ if(hk.innerHTML!==html)hk.innerHTML=html;hk.style.opacity=showH?eo((t-H0)/0.15):0;
+ const hwe=hk.querySelector('.hw');if(hwe){const k=eo((t-cur[0])/0.18);hwe.style.display='inline-block';hwe.style.transform=`scale(${1.25-0.25*k}) rotate(${-3*(1-k)}deg)`}
  // subtítulos de la voz (menos el gancho)
- const c=D.subs.slice(1).find(x=>t>=x[0]&&t<x[1]);const ce=document.getElementById('cap');let h=c?'<span>'+c[2].replace(/(imperio|desmadre|aprobado|baños|nadie)/,'<b>$1</b>')+'</span>':'';
+ const c=D.subs.find(x=>t>=x[0]&&t<x[1]);const ce=document.getElementById('cap');let h=c?'<span>'+c[2].replace(/(imperio|desmadre|aprobado|baños|nadie)/,'<b>$1</b>')+'</span>':'';
  if(ce.innerHTML!==h)ce.innerHTML=h;const ck=c?eo((t-c[0])/0.12):0;ce.style.opacity=ck;ce.style.transform=`scale(${0.9+0.1*ck})`;ce.style.top=(c&&c[2]==='Tranquilo.')?'900px':'1340px';
  // palabras al ritmo
- const w=D.words.find(x=>t>=x[0]&&t<x[1]);const we=document.getElementById('w');const wt=w?w[2]:'';if(we.textContent!==wt){we.textContent=wt;we.className=wt.length>10?'s':''}
+ const w=D.words.find(x=>t>=x[0]&&t<x[1]);const we=document.getElementById('w');const wt=w?w[2]:'';if(we.textContent!==wt){we.textContent=wt;we.className='';we.style.fontSize=Math.min(130,Math.floor(1000/(Math.max(wt.length,1)*0.78)))+'px'}
  const wu=w?t-w[0]:0;we.style.opacity=w?cl(wu/0.06)*cl((w[1]-t)/0.08):0;we.style.transform=`scale(${w?1.35-0.35*eo(wu/0.22)+pulse:1})`;
  // final (loop al salón vacío)
  const e=document.getElementById('end');const ek=t>=D.cta?eo((t-D.cta)/0.3):0;e.style.opacity=ek;e.style.transform=`scale(${0.85+0.15*ek})`;
