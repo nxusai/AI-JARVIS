@@ -41,7 +41,7 @@ const PERMISOS = [
   ['Ver secciones', [['ver_tablero', 'Tablero'], ['ver_clientes', 'Clientes'], ['ver_originacion', 'Crear crédito'], ['ver_solicitudes', 'Solicitudes'], ['ver_creditos', 'Créditos'],
     ['ver_cobranza', 'Cobranza'], ['ver_normalidad', 'Normalidad'], ['ver_proyecciones', 'Proyecciones'], ['ver_cajas', 'Cajas'], ['ver_tesoreria', 'Tesorería'], ['ver_reportes', 'Reportes'], ['ver_utilidad', 'Reporte de utilidad'], ['ver_contabilidad', 'Reportes para el contador'], ['ver_comisiones', 'Reporte de comisiones']]],
   ['Puede hacer', [['registrar_pagos', 'Registrar pagos'], ['crear_solicitudes', 'Crear y renovar créditos (solicitudes)'], ['resolver_solicitudes', 'Mesa de control: aprobar o rechazar'],
-    ['registrar_gastos', 'Registrar gastos (salen de la caja del gerente)'], ['cancelar_pagos', 'Cancelar pagos registrados por error'], ['editar_datos_cliente', 'Cambiar teléfono y dirección de clientes con crédito'], ['revertir_desembolsos', 'Revertir desembolsos (el cliente ya no quiso)'], ['tesoreria_excedente', 'Pasar excedente de gerente al banco'], ['capturar_proyecciones', 'Capturar proyecciones'],
+    ['registrar_gastos', 'Registrar gastos (salen de la caja del gerente)'], ['cancelar_pagos', 'Cancelar pagos registrados por error'], ['autorizar_pagos_anteriores', 'Autorizar pagos de otro día'], ['editar_datos_cliente', 'Cambiar teléfono y dirección de clientes con crédito'], ['revertir_desembolsos', 'Revertir desembolsos (el cliente ya no quiso)'], ['tesoreria_excedente', 'Pasar excedente de gerente al banco'], ['capturar_proyecciones', 'Capturar proyecciones'],
     ['desembolsar', 'Desembolsar créditos autorizados (con video)'], ['autorizar_excepciones', 'Autorizar renovaciones de más del 20 % (mesa de control)'],
     ['ordenar_ruta', 'Ordenar su ruta de cobro'], ['reasignar_cartera', 'Reasignar clientes a otra ruta'],
     ['subir_documentos', 'Subir documentos y fotos'], ['descargar_excel', 'Descargar reportes en Excel']]],
@@ -51,7 +51,7 @@ const CARGOS_PERM = ['direccion', 'regional', 'zonal', 'gerente', 'asesor', 'mes
 const cargosPerm = () => CARGOS_PERM.filter((r) => r !== 'contador' || DB.lote10)
 const PERM_L10 = ['ver_utilidad', 'ver_contabilidad']
 // «Reporte de comisiones» se decide por permiso cuando la base ya trae la actualización 34; antes, se ve como siempre
-const permisosVista = () => PERMISOS.map(([g, L]) => [g, L.filter(([k]) => k !== 'ver_comisiones' || DB.lote11)])
+const permisosVista = () => PERMISOS.map(([g, L]) => [g, L.filter(([k]) => (k !== 'ver_comisiones' || DB.lote11) && (k !== 'autorizar_pagos_anteriores' || DB.lote14))])
 const V = (...k) => k.map((x) => 'ver_' + x)
 const PERM_EXTRA = { direccion: ['desembolsar', 'reasignar_cartera', 'ordenar_ruta'], regional: ['desembolsar', 'reasignar_cartera', 'ordenar_ruta'],
   zonal: ['desembolsar', 'reasignar_cartera', 'ordenar_ruta'], mesa: ['autorizar_excepciones'], gerente: ['desembolsar', 'reasignar_cartera', 'ordenar_ruta'], asesor: ['desembolsar', 'ordenar_ruta'] }
@@ -69,6 +69,7 @@ const PERM_BASE = {
 function permitido(rol, k, uid) {
   if (PERM_L10.includes(k) && !DB.lote10) return false
   if (k === 'ver_comisiones' && !DB.lote11) return rol !== 'contador'
+  if (k === 'autorizar_pagos_anteriores' && !DB.lote14) return false
   if (['dueno', 'soporte'].includes(rol)) return true
   const o = uid && (DB.permisosUsuario || []).find((q) => q.usuario === uid && q.permiso === k)
   if (o) return !!o.permitido
@@ -229,7 +230,7 @@ async function loadRaw(perfil) {
   try { await sb.rpc('vencer_solicitudes') } catch {}
   const desde = addDays(iso(new Date()), -400)
   const opt = async (t, b) => { try { return await fetchAll(t, b) } catch (e) { console.warn('sin acceso a', t); return [] } }
-  const [rutas, cartera, recaudo, solicitudes, movimientos, cuentas, perfiles, regiones, zonas, gerencias, oficinas, rutasT, pagos, parametros, proyecciones, personal, peticiones, documentos, permisos, condiciones, mensajes, permisosUsuario, bitacora, gestiones, comOfi, comEsq, retiros, fondos, conAval, reversos] = await Promise.all([
+  const [rutas, cartera, recaudo, solicitudes, movimientos, cuentas, perfiles, regiones, zonas, gerencias, oficinas, rutasT, pagos, parametros, proyecciones, personal, peticiones, documentos, permisos, condiciones, mensajes, permisosUsuario, bitacora, gestiones, comOfi, comEsq, retiros, fondos, conAval, reversos, pagosAnt] = await Promise.all([
     fetchAll('v_rutas', (q) => q.order('ruta_id')),
     fetchAll('v_cartera', (q) => q.order('credito_id')),
     fetchAll('v_recaudo_diario', (q) => q.gte('fecha', desde).order('fecha')),
@@ -251,8 +252,9 @@ async function loadRaw(perfil) {
     sb.rpc('saldos_cajas').then((r) => (r.error ? null : r.data), () => null),
     sb.from('solicitudes').select('requiere_aval').limit(1).then((r) => !r.error, () => false),
     opt('reversos', (q) => q.order('cuando', { ascending: false })),
+    opt('pagos_anteriores', (q) => q.gte('pedido', addDays(iso(new Date()), -60)).order('id')),
   ])
-  return { rutas, cartera, recaudo, solicitudes, movimientos, cuentas, perfiles, est: { regiones, zonas, gerencias, oficinas, rutas: rutasT }, perfil, pagos, parametros, proyecciones, personal, peticiones, documentos, permisos, condiciones, mensajes, permisosUsuario, bitacora, gestiones, comOfi, comEsq, retiros, fondos, conAval, reversos }
+  return { rutas, cartera, recaudo, solicitudes, movimientos, cuentas, perfiles, est: { regiones, zonas, gerencias, oficinas, rutas: rutasT }, perfil, pagos, parametros, proyecciones, personal, peticiones, documentos, permisos, condiciones, mensajes, permisosUsuario, bitacora, gestiones, comOfi, comEsq, retiros, fondos, conAval, reversos, pagosAnt }
 }
 async function reload() {
   if (!sb) { toast('Modo de prueba: los cambios no se guardan.'); return }
@@ -301,7 +303,8 @@ function prep(raw) {
     proyecciones: (raw.proyecciones || []).filter((x) => x.ruta_id != null).map((x) => ({ ...x, ...(Object.fromEntries(['meta_cobro', 'meta_colocacion', 'meta_normalidad'].map((k) => [k, x[k] == null ? null : +x[k]]))) })),
     personal: raw.personal || [], peticiones: raw.peticiones || [], documentos: (raw.documentos || []).filter((d) => !d.reemplazado), docsViejos: (raw.documentos || []).filter((d) => d.reemplazado),
     cambiaDocs: !sb || !(raw.documentos || []).length || (raw.documentos || []).some((d) => 'reemplazado' in d), conAval: !sb || !!raw.conAval, permisos: raw.permisos || [],
-    lote10: (raw.permisos || []).some((x) => x.rol === 'contador'), lote11: (raw.permisos || []).some((x) => x.permiso === 'ver_comisiones'), reversos: raw.reversos || [],
+    lote10: (raw.permisos || []).some((x) => x.rol === 'contador'), lote11: (raw.permisos || []).some((x) => x.permiso === 'ver_comisiones'),
+    lote14: (raw.permisos || []).some((x) => x.permiso === 'autorizar_pagos_anteriores'), pagosAnt: (raw.pagosAnt || []).map((x) => ({ ...x, monto: +x.monto })), reversos: raw.reversos || [],
     permisosUsuario: raw.permisosUsuario || [], bitacora: raw.bitacora || [], gestiones: (raw.gestiones || []).map((g) => ({ ...g, promesa_monto: g.promesa_monto == null ? null : +g.promesa_monto })), comOfi: raw.comOfi || [], comEsq: raw.comEsq || [], retiros: (raw.retiros || []).map((x) => ({ ...x, monto: +x.monto })),
     fondos: Array.isArray(raw.fondos) ? new Map(raw.fondos.map((x) => [x.caja, +x.saldo])) : null,
     condiciones: (raw.condiciones || []).map((x) => ({ ...x, interes_pct: +x.interes_pct, num_cuotas: +x.num_cuotas })), mensajes: raw.mensajes || [],
@@ -759,7 +762,7 @@ VIEWS.tablero = {
         <div class="hello"><h1>${saludo}${nombre ? ', ' + esc(nombre) : ''}</h1><p>Así ${this.r.hasta === DB.hoy ? 'va' : 'estaba'} la cartera de ${esc(scopeLabel())} ${this.r.hasta === DB.hoy ? 'hoy' : 'al ' + fechaCorta(this.r.hasta)}.</p></div>
         <div class="toolbar">${scopeField()}${diaHtml(this.r, 'tbrango')}</div>
       </div>
-      ${fondosHtml()}
+      ${fondosHtml()}${puede('autorizar_pagos_anteriores') ? panelOtroDia() : ''}
       <section class="kpis" id="kpis"></section>
       <div class="grid2">
         <div class="card panel">
@@ -781,7 +784,7 @@ VIEWS.tablero = {
   },
   init() {
     if (esInicioCampo()) return inicioCampoInit()
-    bindFondear()
+    bindFondear(); bindOtroDia()
     // Todo el tablero sigue el día de arriba (desde = hasta): dinero de ese día; cartera y normalidad como quedaron al terminarlo
     const desdeP = this.r.desde, hastaP = this.r.hasta, txtP = rangoTxt(this.r), unDia = desdeP === hastaP
     const hoy = DB.hoy, car = sc.cartera(), rec = sc.recaudo(), carF = carteraAl(car, hastaP), act = carF.filter((c) => c.saldo > 0)
@@ -2245,17 +2248,18 @@ VIEWS.cobranza = {
     if (this.unaRuta) return `${head('Mi ruta de cobro', 'Toca «Cobrar» en cada cliente. Los colores dicen cómo va: verde al día, amarillo atrasado, rosa alto riesgo y rojo vencido.')}
       <div class="statrow c5">${[['Cobrado hoy', peso(tot), exig ? `${pct(tot, exig)}% de ${peso(exig)} exigible hoy` : 'hoy no hay nada exigible'], ['Clientes cobrados hoy', cobradosTxt(cli)], ['Pagos registrados hoy', NUM.format(sum(rows, (r) => r.pagos))], ['Promedio diario', peso(prom), 'de los días que hubo cobranza en las 2 semanas anteriores, sin contar hoy'], ['Avance', pct(cli.n, cli.de) + '%', 'clientes cobrados ÷ por cobrar']]
         .map(([l, v, d]) => `<div class="card lift"><div class="lab">${l}</div><div class="val">${v}</div>${d ? `<div class="deq">${d}</div>` : ''}</div>`).join('')}</div>
-      <div class="card panel" id="miRuta"></div><div class="note">${COBRADOS_NOTA} ${notaCierre()}</div>`
+      ${panelOtroDia()}<div class="card panel" id="miRuta"></div><div class="note">${COBRADOS_NOTA} ${notaCierre()}</div>`
     return `${head('Cobranza', 'Cobro en efectivo por ruta: lo cobrado hoy, el ritmo normal de cada ruta y quién trae atraso. Toca una ruta para ver sus clientes por color y en su orden de visita.', '<button class="btn ghost" type="button" id="cprom">Promesas de pago</button><button class="btn ghost" type="button" id="cdia">Reporte del día</button>' + (false ? '<button class="btn" type="button" id="cpago"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Registrar pago</button>' : ''))}
       <div class="statrow c5">${[['Cobrado hoy', peso(tot), exig ? `${pct(tot, exig)}% de ${peso(exig)} exigible hoy` : 'hoy no hay nada exigible'], ['Clientes cobrados hoy', cobradosTxt(cli)], ['Pagos registrados hoy', NUM.format(sum(rows, (r) => r.pagos))], ['Promedio diario', peso(prom), 'de los días que hubo cobranza en las 2 semanas anteriores, sin contar hoy'], ['Avance', pct(cli.n, cli.de) + '%', 'clientes cobrados ÷ por cobrar']]
         .map(([l, v, d]) => `<div class="card lift"><div class="lab">${l}</div><div class="val">${v}</div>${d ? `<div class="deq">${d}</div>` : ''}</div>`).join('')}</div>
-      <div class="card panel"><div class="ph"><h3>Por ruta</h3></div>
+      ${panelOtroDia()}<div class="card panel"><div class="ph"><h3>Por ruta</h3></div>
         <div class="tablewrap"><table class="tbl"><thead><tr><th>Ruta</th><th>Asesor</th><th>Gerencia</th><th class="num">Exigible hoy</th><th class="num">Cobrado hoy</th><th class="num">Clientes cobrados</th><th class="num">Pagos</th><th class="num">Promedio diario</th><th class="num">Avance</th><th class="num">Clientes con atraso</th><th class="num">Saldo en atraso</th></tr></thead><tbody>
         ${rows.map((r) => `<tr class="click" data-ruta="${r.ruta_id}"><td class="strong">${esc(r.ruta)}</td><td>${esc(r.asesor || '')}</td><td>${esc(r.gerencia || '')}</td><td class="num">${peso(r.exig)}</td><td class="num strong">${peso(r.cobrado)}</td><td class="num">${cobradosTxt(r.cli)}</td><td class="num">${r.pagos}</td><td class="num">${peso(r.prom)}</td><td class="num"><span class="st ${pct(r.cli.n, r.cli.de) >= 80 ? 'ok' : pct(r.cli.n, r.cli.de) >= 40 ? 'wait' : 'bad'}">${pct(r.cli.n, r.cli.de)}%</span></td><td class="num">${r.atN}</td><td class="num">${peso(r.atS)}</td></tr>`).join('')}
         </tbody><tfoot><tr><td colspan="3">Total</td><td class="num">${peso(exig)}</td><td class="num">${peso(tot)}</td><td class="num">${cobradosTxt(cli)}</td><td class="num">${sum(rows, (r) => r.pagos)}</td><td class="num">${peso(prom)}</td><td class="num">${pct(cli.n, cli.de)}%</td><td class="num">${sum(rows, (r) => r.atN)}</td><td class="num">${peso(sum(rows, (r) => r.atS))}</td></tr></tfoot></table></div>
         <div class="note">${COBRADOS_NOTA} ${notaCierre()}</div></div>`
   },
   init() {
+    bindOtroDia()
     if (this.unaRuta) listaCobro($('#miRuta'), this.unaRuta)
     $('#cpago')?.addEventListener('click', () => registrarPago())
     $('#cprom')?.addEventListener('click', () => verPromesas())
@@ -2303,6 +2307,7 @@ function listaCobro(el, rutaId, est = { f: null, ordenar: false }) {
           : ultG(c.credito_id) && String(ultG(c.credito_id).creado).slice(0, 10) >= addDays(hoy, -7) ? `<span class="chip">${esc(GEST[ultG(c.credito_id).tipo])} · ${fechaCorta(String(ultG(c.credito_id).creado).slice(0, 10))}${ultG(c.credito_id).promesa_fecha ? ' → ' + fechaCorta(ultG(c.credito_id).promesa_fecha) : ''}</span>` : ''}</div>
       <div class="cmonto"><b>${peso(Math.min(c.cuota, c.saldo))}</b><small>debe ${peso(c.saldo)}</small>${!pagHoy.has(c.credito_id) ? '' : kc(c).falta > 0.005 ? `<span class="st wait">Abonó ${peso(kc(c).dio)} · le faltan ${peso(kc(c).falta)}</span>` : `<span class="st ok">${c.saldo > 0 ? (kc(c).toca ? 'Pagó hoy' : 'Adelantó hoy') : 'Pagó hoy y liquidó'} · ${peso(kc(c).dio)}</span>`}</div>
       ${alCorriente(c) > 0 ? `<div class="ccorr">Para estar al corriente <b>${peso(alCorriente(c))}</b></div>` : ''}
+      ${est.ordenar ? '' : avisoFaltan(c)}
       <div class="cacc">${est.ordenar ? `<button class="btn ghost sm" type="button" data-up="${i}" aria-label="Subir">▲</button><button class="btn ghost sm" type="button" data-dn="${i}" aria-label="Bajar">▼</button>`
         : `${puede('registrar_pagos') && c.saldo > 0 ? `<button class="btn sm" type="button" data-cobrar="${c.credito_id}">Cobrar</button>${pagHoy.has(c.credito_id) ? '' : `<button class="btn ghost sm" type="button" data-gest="${c.credito_id}">No pagó / promesa</button>`}` : ''}
         ${puedeRenovar(c) && puede('crear_solicitudes') ? `<button class="btn sm renov" type="button" data-renov="${c.credito_id}">Renovar</button>` : ''}
@@ -2321,6 +2326,7 @@ function listaCobro(el, rutaId, est = { f: null, ordenar: false }) {
   $$('[data-fc]', el).forEach((b) => b.addEventListener('click', () => listaCobro(el, rutaId, { ...est, f: b.dataset.fc })))
   $('#cbq', el)?.addEventListener('input', (e) => { const pos = e.target.selectionStart; listaCobro(el, rutaId, { ...est, q: e.target.value }); const i = $('#cbq', el); if (i) { i.focus(); i.setSelectionRange(pos, pos) } })
   $$('[data-cobrar]', el).forEach((b) => b.addEventListener('click', () => registrarPago(+b.dataset.cobrar)))
+  bindFaltan(el)
   $$('[data-gest]', el).forEach((b) => b.addEventListener('click', () => registrarGestion(todos.find((c) => c.credito_id === +b.dataset.gest))))
   $$('[data-renov]', el).forEach((b) => b.addEventListener('click', () => nuevaSolicitud({ renovar: +b.dataset.renov })))
   $$('[data-ficha]', el).forEach((b) => b.addEventListener('click', () => fichaCliente(+b.dataset.ficha)))
@@ -2548,7 +2554,7 @@ function registrarPago(creditoId) {
   if (!act.length) { toast('No hay créditos activos en tu ámbito.', 'warn'); return }
   const c0 = act.find((c) => c.credito_id === creditoId) || null
   const tarde = cajaCerrada()
-  if (tarde && cierreNuevo()) { toast(avisoCajaCerrada('Los pagos se vuelven a registrar'), 'warn'); return }
+  if (tarde && cierreNuevo()) { toast(avisoCajaCerrada('Los pagos se vuelven a registrar') + (DB.lote14 ? ' Si hoy cobraste y no lo registraste, mañana pídelo con «Es un pago de otro día».' : ''), 'warn'); return }
   // Si hoy ya tiene un pago, se avisa antes de registrar otro (para no capturarlo dos veces)
   const yaHoy = (c) => { const L = DB.pagos.filter((x) => x.credito_id === c.credito_id && x.fecha === diaOp() && x.tipo !== 'liquidacion_renovacion')
     return L.length ? `<br><b style="color:#ffd27a">Ojo: hoy ya tiene ${L.length === 1 ? 'un pago registrado' : L.length + ' pagos registrados'} por ${peso(sum(L, (x) => x.monto))}. Revisa antes de registrar otro.</b>` : '' }
@@ -2566,7 +2572,7 @@ function registrarPago(creditoId) {
     err(`NO se guardó: este crédito ya tiene hoy ${L.map((x) => `un pago de ${peso(+x.monto)}${hora(x)}`).join(' y ')}. Si es el mismo pago, cierra esta ventana. Si el cliente te dio otro, marca la casilla y vuelve a tocar «Registrar abono».`)
   }
   const info = (c) => c ? `<div class="pinfo"><b>${esc(c.cliente)}</b> · crédito #${c.credito_id} · ${estadoChip(c.estado)}<br>Pago ${peso(c.cuota)} · debe ${peso(c.saldo)} · ${c.cuotas_pagadas}/${c.num_cuotas} pagos${c.dias_atraso ? ` · <b style="color:#ff9a9a">${c.dias_atraso} día${c.dias_atraso === 1 ? '' : 's'} de atraso</b>` : ''}${alCorriente(c) > 0 ? `<br><b style="color:#ffd27a">Para estar al corriente hoy: ${peso(alCorriente(c))}</b>` : ''}
-    <br>${esc([c.direccion, c.colonia].filter(Boolean).join(', ') || '')}${c.telefono || c.celular ? ' · tel. ' + esc(c.celular || c.telefono) : ''}${c.observaciones ? `<br><span class="muted">${esc(c.observaciones)}</span>` : ''}${yaHoy(c)}</div>` : ''
+    <br>${esc([c.direccion, c.colonia].filter(Boolean).join(', ') || '')}${c.telefono || c.celular ? ' · tel. ' + esc(c.celular || c.telefono) : ''}${c.observaciones ? `<br><span class="muted">${esc(c.observaciones)}</span>` : ''}${yaHoy(c)}</div>${avisoFaltan(c, true)}` : ''
   formModal({
     titulo: 'Registrar pago', boton: 'Registrar abono',
     nota: `<span id="pInfo">${info(c0)}</span>` + (tarde ? 'Ya pasó el cierre de las 18:00: este pago cuenta para mañana.' : `Se registra con la fecha de hoy y tu usuario. Queda en tu caja hasta el cierre de las ${horaCierreTxt()}.`),
@@ -2596,6 +2602,95 @@ function registrarPago(creditoId) {
   const sel = $('#f_credito'), mon = $('#f_monto')
   sel?.addEventListener('change', () => { const c = act.find((x) => x.credito_id === +sel.value); if (c) { mon.value = Math.min(c.cuota, c.saldo); $('#pInfo').innerHTML = info(c); avisados = ''; $('#pOtroL')?.remove(); $('#fmErr').textContent = '' } })
   if (sel) $('#pInfo').innerHTML = info(act[0])
+  // El aviso se vuelve a pintar al cambiar de cliente: se escucha en el recuadro completo
+  $('#pInfo')?.addEventListener('click', (e) => { const b = e.target.closest('[data-otrodia]'); if (b) pagoOtroDia(+b.dataset.otrodia, b.dataset.fecha) })
+}
+// ---------- Pagos de otro día ----------
+// Primer día en que el sistema registró pagos de los créditos que venían del sistema anterior (lo de antes ya viene en su saldo)
+const _iniMig = new WeakMap()
+function inicioMigrado(ruta) {
+  let M = _iniMig.get(DB.pagos)
+  if (!M) { M = new Map(); const de = new Map(DB.cartera.filter((c) => c.origen === 'migrado').map((c) => [c.credito_id, c.ruta_id]))
+    DB.pagos.forEach((x) => { const r = de.get(x.credito_id); if (r != null && x.tipo !== 'liquidacion_renovacion' && (!M.has(r) || x.fecha < M.get(r))) M.set(r, x.fecha) }); _iniMig.set(DB.pagos, M) }
+  return M.get(ruta) || DB.hoy
+}
+let _porCred = [null, null]
+const pagosDe = (k) => { if (_porCred[0] !== DB.pagos) { const M = new Map(); DB.pagos.forEach((x) => { if (x.tipo !== 'liquidacion_renovacion') M.has(x.credito_id) ? M.get(x.credito_id).push(x) : M.set(x.credito_id, [x]) }); _porCred = [DB.pagos, M] } return _porCred[1].get(k) || [] }
+// Días de cobro (lunes a viernes, antes de hoy) sin pago registrado. Un pago de más cubre primero los días que faltaban y luego los que siguen.
+// No salen los días en que se anotó que el cliente no pagó: ahí no se olvidó nada.
+function diasSinPago(c) {
+  if (c.frecuencia !== 'diario' || !(c.saldo > 0) || !(c.cuota > 0)) return []
+  const ini = c.origen === 'migrado' && inicioMigrado(c.ruta_id) > c.fecha_inicio ? inicioMigrado(c.ruta_id) : c.fecha_inicio, dio = new Map()
+  pagosDe(c.credito_id).forEach((x) => { if (x.fecha >= ini) dio.set(x.fecha, (dio.get(x.fecha) || 0) + x.monto) })
+  let faltan = [], sobra = 0
+  for (let d = ini; d <= DB.hoy; d = addDays(d, 1)) {
+    const m = dio.get(d) || 0, cobra = _dn(d) % 7 < 5
+    if (m) { sobra += cobra ? Math.max(0, m - c.cuota) : m; while (faltan.length && sobra >= c.cuota - 0.01) { faltan.shift(); sobra -= c.cuota } }
+    else if (cobra && d > ini && d < DB.hoy) { if (sobra >= c.cuota - 0.01) sobra -= c.cuota; else faltan.push(d) }
+  }
+  const no = new Set(gestionesDe(c.credito_id).map((g) => iso(new Date(g.creado))))
+  return faltan.filter((d) => !no.has(d))
+}
+const diaLargo = (d) => new Date(d + 'T12:00:00').toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'short' }).replace(',', '').replace('.', '').replace(' de ', ' ')
+const esperaDe = (k) => (DB.pagosAnt || []).filter((a) => a.credito_id === k && a.estado === 'pendiente')
+const pideOtroDia = () => DB.lote14 && (puede('registrar_pagos') || puede('autorizar_pagos_anteriores'))
+function avisoFaltan(c, enCobro = false) {
+  if (!(c.saldo > 0)) return ''
+  const E = esperaDe(c.credito_id), F = diasSinPago(c).filter((d) => !E.some((a) => a.fecha === d)), n = F.length
+  if (!n && !E.length && !(enCobro && pideOtroDia())) return ''
+  const ult = F.at(-1), txt = !n ? '' : n === 1 ? `No tiene registrado el pago del <b>${diaLargo(ult)}</b>` : n <= 3 ? `No tiene registrados los pagos del <b>${F.map(diaLargo).join('</b>, <b>')}</b>` : `<b>${n} días</b> sin pago registrado · el último, <b>${diaLargo(ult)}</b>`
+  const b = pideOtroDia() && (n || enCobro) ? `<button class="btn ghost sm" type="button" data-otrodia="${c.credito_id}" data-fecha="${ult || ''}">${!n ? 'Es un pago de otro día' : n === 1 ? 'Sí me pagó' : 'Sí me pagó uno'}</button>` : ''
+  return `<div class="cfalta${n ? '' : ' leve'}">${txt || E.length ? `<span>${[txt, ...E.map((a) => `En espera de autorización: <b>${peso(a.monto)}</b> del ${diaLargo(a.fecha)}`)].filter(Boolean).join('<br>')}</span>` : ''}${b}</div>`
+}
+const bindFaltan = (el) => $$('[data-otrodia]', el).forEach((b) => b.addEventListener('click', () => pagoOtroDia(+b.dataset.otrodia, b.dataset.fecha)))
+function pagoOtroDia(creditoId, fecha) {
+  const c = DB.cartera.find((x) => x.credito_id === creditoId); if (!c) return
+  const directo = puede('autorizar_pagos_anteriores'), ayer = addDays(DB.hoy, -1), F = diasSinPago(c)
+  formModal({
+    titulo: 'Pago de otro día', boton: directo ? 'Registrar pago' : 'Pedir autorización',
+    nota: `<b>${esc(c.cliente)}</b> · crédito #${c.credito_id} · lleva ${c.cuotas_pagadas} de ${c.num_cuotas} · debe ${peso(c.saldo)}.<br>${directo ? 'Entra con la fecha que elijas y suma a la caja del gerente, porque ese día ya cerró. Regístralo sólo si el dinero ya se entregó.' : 'Úsalo sólo si el cliente <b>sí te pagó</b> ese día y no quedó registrado. Tu gerente lo revisa; mientras tanto no cambia la cuenta del cliente.'}`,
+    campos: [
+      { id: 'fecha', label: '¿Qué día te pagó?', tipo: 'date', req: 1, valor: fecha || F.at(-1) || ayer },
+      { id: 'monto', label: 'Monto cobrado (MXN)', tipo: 'number', min: 1, step: '0.01', req: 1, valor: Math.min(c.cuota, c.saldo) },
+      { id: 'motivo', label: '¿Por qué no se registró ese día?', tipo: 'textarea', max: 300, req: 1 },
+      { id: 'otro', label: 'Ese día ya tenía un pago registrado, y el cliente dio OTRO aparte', tipo: 'check' },
+    ],
+    guardar: async (v) => {
+      const err = (t) => { const e = new Error(t); e.userMsg = t; throw e }, m = +v.monto
+      if (v.fecha >= DB.hoy) err('Aquí sólo van pagos de días anteriores. El de hoy se registra con «Cobrar».')
+      if (v.fecha <= c.fecha_inicio) err('Ese día el crédito todavía no empezaba a pagarse.')
+      if (!(m > 0)) err('El monto debe ser mayor a cero.')
+      if (m > c.saldo + 0.01) err(`El pago no puede ser mayor a lo que debe (${peso(c.saldo)}).`)
+      const Y = pagosDe(c.credito_id).filter((x) => x.fecha === v.fecha)
+      if (Y.length && !v.otro) err(`El ${diaLargo(v.fecha)} ya tiene registrado ${Y.map((x) => peso(x.monto)).join(' y ')}. Si es el mismo pago, cierra esta ventana. Si dio otro, marca la casilla.`)
+      const r = await escribir(() => sb.rpc('pedir_pago_anterior', { p_credito: c.credito_id, p_fecha: v.fecha, p_monto: m, p_motivo: v.motivo, p_otro: !!v.otro }))
+      return !r ? '' : r.estado === 'autorizado' ? `Pago de ${peso(m)} del ${diaLargo(v.fecha)} registrado a ${c.cliente}.` : 'Listo: quedó en espera de que tu gerente lo autorice.'
+    },
+  })
+  const inp = $('#f_fecha'); if (inp) { inp.max = ayer; inp.min = addDays(c.fecha_inicio, 1) }
+}
+// Lo que está por autorizar (gerente y administrador) y lo que pidió el asesor
+function panelOtroDia() {
+  if (!DB.lote14) return ''
+  const R = new Set(sc.rutas().map((r) => r.ruta_id)), aut = puede('autorizar_pagos_anteriores')
+  const L = (DB.pagosAnt || []).map((a) => ({ ...a, c: DB.cartera.find((c) => c.credito_id === a.credito_id) })).filter((a) => a.c && R.has(a.c.ruta_id))
+  const P = L.filter((a) => a.estado === 'pendiente'), V = aut ? [] : L.filter((a) => a.estado === 'rechazado' && a.pedido_por === DB.perfil.id && iso(new Date(a.resuelto)) >= addDays(DB.hoy, -3))
+  if (!P.length && !V.length) return ''
+  const fila = (a) => { const Y = pagosDe(a.credito_id).filter((x) => x.fecha === a.fecha)
+    return `<div class="rowitem inset otrodia"><div><div class="t">${esc(a.c.cliente)} · ${peso(a.monto)} del ${diaLargo(a.fecha)}</div>
+      <div class="s">Crédito #${a.credito_id} · ${esc(a.c.ruta || '')} · lo pidió ${esc(nombreDe(a.pedido_por) || 'el asesor')} el ${esc(horaLocal(a.pedido))}<br>«${esc(a.motivo)}»${a.estado === 'rechazado' ? `<br><b>Rechazado:</b> ${esc(a.nota || '')}` : ''}${Y.length && a.estado === 'pendiente' ? `<br><b class="ojo">Ojo: ese día ya tiene registrado ${Y.map((x) => peso(x.monto)).join(' y ')}.</b>` : ''}</div></div>
+      <div class="m">${a.estado === 'rechazado' ? '<span class="st bad">Rechazado</span>' : aut ? `<button class="btn sm" type="button" data-odok="${a.id}">Autorizar</button><button class="btn ghost sm" type="button" data-odno="${a.id}">Rechazar</button>` : '<span class="st wait">En espera</span>'}</div></div>` }
+  return `<div class="card panel" id="otroDia"><div class="ph"><div><h3>${aut ? 'Pagos de otro día por autorizar' : 'Mis pagos de otro día'}</h3><div class="sub">${aut ? 'Autoriza sólo si el dinero ya se entregó: entra a la caja del gerente con la fecha en que se cobró.' : 'Cuentan hasta que tu gerente los autorice.'}</div></div>${P.length ? `<span class="chip a">${P.length}</span>` : ''}</div><div class="list">${[...P, ...V].map(fila).join('')}</div></div>`
+}
+function bindOtroDia() {
+  const de = (id) => DB.pagosAnt.find((a) => a.id === id), resuelve = (a, si, nota) => escribir(() => sb.rpc('resolver_pago_anterior', { p_id: a.id, p_autoriza: si, p_nota: nota || null }))
+  const cli = (a) => { const c = DB.cartera.find((x) => x.credito_id === a.credito_id); return `<b>${esc(c?.cliente || '')}</b> · crédito #${a.credito_id} · ${peso(a.monto)} del ${diaLargo(a.fecha)}.` }
+  $$('[data-odok]').forEach((b) => b.addEventListener('click', () => { const a = de(+b.dataset.odok), c = DB.cartera.find((x) => x.credito_id === a.credito_id), s = Math.max(0, (c?.saldo || 0) - a.monto)
+    formModal({ titulo: 'Autorizar pago de otro día', boton: 'Autorizar', nota: `${cli(a)}<br>Su deuda baja de ${peso(c?.saldo || 0)} a <b>${peso(s)}</b> y el dinero suma a la caja del gerente. Autorízalo sólo si ya se entregó.`,
+      campos: [{ id: 'nota', label: 'Nota (opcional)', tipo: 'textarea', max: 300 }], guardar: async (v) => (await resuelve(a, true, v.nota)) ? 'Pago autorizado: ya cuenta con su fecha.' : '' }) }))
+  $$('[data-odno]').forEach((b) => b.addEventListener('click', () => { const a = de(+b.dataset.odno)
+    formModal({ titulo: 'Rechazar pago de otro día', boton: 'Rechazar', nota: `${cli(a)} La cuenta del cliente se queda como está.`,
+      campos: [{ id: 'nota', label: '¿Por qué lo rechazas?', tipo: 'textarea', max: 300, req: 1 }], guardar: async (v) => (await resuelve(a, false, v.nota)) ? 'Pago rechazado. El asesor verá el motivo.' : '' }) }))
 }
 // Comprobante del abono para el cliente (WhatsApp, compartir o copiar)
 function ticketPago(c, monto, folio, obs) {
@@ -4124,7 +4219,7 @@ const PERM_DESC = {
   ver_comisiones: 'Reporte de comisiones (Reportes → Comisiones). Encendido sólo para Tesorería; enciéndeselo a quien tú decidas',
   ver_utilidad: 'Reporte de utilidad (interés menos gastos). Apagado para todos: enciéndelo sólo a quien tú decidas', ver_contabilidad: 'Reportes para el contador: colocación, ingresos por cobranza, egresos y control de cartera. Sólo consulta y descarga',
   registrar_pagos: 'Cobrar a los clientes desde el celular', crear_solicitudes: 'Capturar créditos nuevos, renovaciones y recompras', resolver_solicitudes: 'Mesa de control: autorizar, pedir corrección, rechazar o cancelar',
-  registrar_gastos: 'Gasolina, papelería y otros gastos; salen de la caja del gerente', cancelar_pagos: 'Quitar un pago capturado por error (queda guardado con su motivo)', editar_datos_cliente: 'Sólo las personas de confianza: evita que un asesor cambie teléfonos o direcciones antes de irse', revertir_desembolsos: 'Deshacer un crédito que el cliente ya no quiso (sin pagos)', tesoreria_excedente: 'Sacar dinero de más de la caja de un gerente y depositarlo al banco',
+  registrar_gastos: 'Gasolina, papelería y otros gastos; salen de la caja del gerente', cancelar_pagos: 'Quitar un pago capturado por error (queda guardado con su motivo)', autorizar_pagos_anteriores: 'Aceptar o rechazar los pagos de días anteriores que piden los asesores; al autorizarlos entran a la caja del gerente', editar_datos_cliente: 'Sólo las personas de confianza: evita que un asesor cambie teléfonos o direcciones antes de irse', revertir_desembolsos: 'Deshacer un crédito que el cliente ya no quiso (sin pagos)', tesoreria_excedente: 'Sacar dinero de más de la caja de un gerente y depositarlo al banco',
   capturar_proyecciones: 'Capturar por ruta la proyección de cobranza, colocación y normalidad (la autoriza el zonal)', subir_documentos: 'INE, comprobantes y fotos del expediente', descargar_excel: 'Bajar los reportes a Excel',
   desembolsar: 'Grabar el video de entrega y convertir la solicitud autorizada en crédito', autorizar_excepciones: 'Renovaciones que piden más del 20 % sobre su crédito anterior',
   ordenar_ruta: 'Acomodar a los clientes en el orden en que se les cobra', reasignar_cartera: 'Pasar un cliente a otra ruta desde su ficha (el traslado de varios clientes se hace en Administración)',

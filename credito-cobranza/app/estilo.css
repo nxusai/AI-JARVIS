@@ -831,3 +831,9 @@ html.navidad .brand::after { content: ""; position: absolute; left: -3px; top: -
 .pasodia .field { flex: 1; }
 .pasodia .btn { min-width: 44px; font-size: 20px; line-height: 1; justify-content: center; }
 .pasodia .btn:disabled { opacity: .35; }
+/* Pagos de otro día: aviso del día que falta y lista por autorizar */
+.cfalta { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-radius: 10px; background: rgba(255,134,166,.12); box-shadow: inset 0 0 0 1px rgba(255,134,166,.38); color: #ffc2d1; font-size: 13px; line-height: 1.4; }
+.cfalta > span { flex: 1 1 200px; min-width: 0; } .cfalta .btn { flex: 0 0 auto; }
+.cfalta.leve { background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); color: inherit; }
+#pInfo .cfalta { margin: 8px 0; }
+.otrodia { flex-wrap: wrap; gap: 10px; } .otrodia > div:first-child { flex: 1 1 240px; min-width: 0; } .otrodia .s { white-space: normal; line-height: 1.45; } .otrodia .m { display: flex; gap: 8px; align-items: center; align-self: center; } .otrodia .ojo { color: #ffd27a; }
