@@ -69,13 +69,16 @@ const PERM_BASE = {
 function permitido(rol, k, uid) {
   if (PERM_L10.includes(k) && !DB.lote10) return false
   if (k === 'ver_comisiones' && !DB.lote11) return rol !== 'contador'
-  if (k === 'autorizar_pagos_anteriores' && !DB.lote14) return false
+  // Corregir pagos: sólo el administrador, y sólo si está encendido (Administración → Permisos). Nunca un empleado; lo revisa también la base
+  if (k === 'corregir_pagos') return DB.lote15 && (rol === 'soporte' || (rol === 'dueno' && correccionOn()))
+  if (k === 'autorizar_pagos_anteriores' && (!DB.lote14 || (!DB.lote15 && !['dueno', 'soporte'].includes(rol)))) return false
   if (['dueno', 'soporte'].includes(rol)) return true
   const o = uid && (DB.permisosUsuario || []).find((q) => q.usuario === uid && q.permiso === k)
   if (o) return !!o.permitido
   const x = DB.permisos.find((q) => q.rol === rol && q.permiso === k)
   return x ? !!x.permitido : (PERM_BASE[rol] || []).includes(k) || (PERM_EXTRA[rol] || []).includes(k)
 }
+const correccionOn = () => !!DB.permisos.find((q) => q.rol === 'dueno' && q.permiso === 'corregir_pagos')?.permitido
 const puede = (k) => permitido(DB.perfil.rol, k, DB.perfil.id)
 const TIPO = { nuevo: 'Nuevo', renovacion: 'Renovación', recompra: 'Recompra' }
 const tipoChip = (t) => `<span class="chip ${t === 'renovacion' ? 'g' : t === 'recompra' ? 'a' : ''}">${TIPO[t] || 'Nuevo'}</span>`
@@ -304,6 +307,7 @@ function prep(raw) {
     personal: raw.personal || [], peticiones: raw.peticiones || [], documentos: (raw.documentos || []).filter((d) => !d.reemplazado), docsViejos: (raw.documentos || []).filter((d) => d.reemplazado),
     cambiaDocs: !sb || !(raw.documentos || []).length || (raw.documentos || []).some((d) => 'reemplazado' in d), conAval: !sb || !!raw.conAval, permisos: raw.permisos || [],
     lote10: (raw.permisos || []).some((x) => x.rol === 'contador'), lote11: (raw.permisos || []).some((x) => x.permiso === 'ver_comisiones'),
+    lote15: (raw.permisos || []).some((x) => x.permiso === 'corregir_pagos'),
     lote14: (raw.permisos || []).some((x) => x.permiso === 'autorizar_pagos_anteriores'), pagosAnt: (raw.pagosAnt || []).map((x) => ({ ...x, monto: +x.monto })), reversos: raw.reversos || [],
     permisosUsuario: raw.permisosUsuario || [], bitacora: raw.bitacora || [], gestiones: (raw.gestiones || []).map((g) => ({ ...g, promesa_monto: g.promesa_monto == null ? null : +g.promesa_monto })), comOfi: raw.comOfi || [], comEsq: raw.comEsq || [], retiros: (raw.retiros || []).map((x) => ({ ...x, monto: +x.monto })),
     fondos: Array.isArray(raw.fondos) ? new Map(raw.fondos.map((x) => [x.caja, +x.saldo])) : null,
@@ -993,12 +997,14 @@ function fichaCliente(id) {
     const L = pagos(k), x0 = cr.find((x) => x.credito_id === k), Gs = gestionesDe(k).slice().reverse()
     const cancela = puede('cancelar_pagos') && !SIM, revierte = puede('revertir_desembolsos') && !SIM && !!x0
     $('#fpagos').innerHTML = `<div class="ph"><h3 class="sec-title">Pagos del crédito #${k}</h3><div class="toolbar">
+        ${x0 && puede('corregir_pagos') ? '<button class="btn sm" type="button" id="fCorr">Corregir pagos</button>' : ''}
         <button class="btn ghost sm" type="button" id="fEdo">Estado de cuenta (PDF)</button>
         ${x0 && x0.saldo <= 0.005 ? '<button class="btn ghost sm" type="button" id="fCarta">Carta de liquidación</button>' : ''}
         ${revierte ? '<button class="btn ghost sm" type="button" id="fRev">Revertir desembolso</button>' : ''}</div></div>`
       + tabla([{ t: 'Fecha', k: 'fecha' }, { t: 'Tipo', f: (x) => x.tipo === 'liquidacion_renovacion' ? 'Liquidado al renovar' : 'Pago' }, { t: 'Observación', f: (x) => esc(x.observacion || '') }, { t: 'Monto', num: 1, b: 1, f: P('monto'), tot: T('monto') },
         ...(cancela ? [{ t: '', f: (x) => x.tipo === 'liquidacion_renovacion' ? '' : `<button class="btn ghost sm" type="button" data-cpag="${x.id}">Cancelar</button>` }] : [])], L, true)
       + (Gs.length ? `<h3 class="sec-title" style="margin-top:12px">Gestiones de cobranza</h3>` + tabla([{ t: 'Fecha', f: (g) => esc(horaLocal(g.creado)) }, { t: 'Qué pasó', f: (g) => esc(GEST[g.tipo]) }, { t: 'Promesa', f: (g) => g.promesa_fecha ? `${fechaCorta(g.promesa_fecha)} ${horaTxt(g.promesa_hora)}${g.promesa_monto ? ' · ' + peso(g.promesa_monto) : ''}` : '' }, { t: 'Nota', f: (g) => esc(g.nota || '') }, { t: 'Quién', f: (g) => esc(nombreDe(g.creado_por) || '') }], Gs) : '')
+    $('#fCorr')?.addEventListener('click', () => corregirPagos(k))
     $('#fEdo').addEventListener('click', () => estadoCuentaPDF(id))
     $('#fCarta')?.addEventListener('click', () => cartaLiquidacion(x0))
     $('#fRev')?.addEventListener('click', () => revertirDesembolso(k))
@@ -2245,11 +2251,11 @@ VIEWS.cobranza = {
     const exR = new Map(); exigibleDia(sc.cartera(), hoy).forEach((x) => exR.set(x.c.ruta_id, (exR.get(x.c.ruta_id) || 0) + x.total))
     rows.forEach((r) => { r.exig = exR.get(r.ruta_id) || 0 }); const exig = sum(rows, (r) => r.exig)
     this.unaRuta = rows.length === 1 ? rows[0].ruta_id : null
-    if (this.unaRuta) return `${head('Mi ruta de cobro', 'Toca «Cobrar» en cada cliente. Los colores dicen cómo va: verde al día, amarillo atrasado, rosa alto riesgo y rojo vencido.')}
+    if (this.unaRuta) return `${head('Mi ruta de cobro', 'Toca «Cobrar» en cada cliente. Los colores dicen cómo va: verde al día, amarillo atrasado, rosa alto riesgo y rojo vencido.', puede('corregir_pagos') ? '<button class="btn" type="button" id="ccorr">Corregir pagos</button>' : '')}
       <div class="statrow c5">${[['Cobrado hoy', peso(tot), exig ? `${pct(tot, exig)}% de ${peso(exig)} exigible hoy` : 'hoy no hay nada exigible'], ['Clientes cobrados hoy', cobradosTxt(cli)], ['Pagos registrados hoy', NUM.format(sum(rows, (r) => r.pagos))], ['Promedio diario', peso(prom), 'de los días que hubo cobranza en las 2 semanas anteriores, sin contar hoy'], ['Avance', pct(cli.n, cli.de) + '%', 'clientes cobrados ÷ por cobrar']]
         .map(([l, v, d]) => `<div class="card lift"><div class="lab">${l}</div><div class="val">${v}</div>${d ? `<div class="deq">${d}</div>` : ''}</div>`).join('')}</div>
       ${panelOtroDia()}<div class="card panel" id="miRuta"></div><div class="note">${COBRADOS_NOTA} ${notaCierre()}</div>`
-    return `${head('Cobranza', 'Cobro en efectivo por ruta: lo cobrado hoy, el ritmo normal de cada ruta y quién trae atraso. Toca una ruta para ver sus clientes por color y en su orden de visita.', '<button class="btn ghost" type="button" id="cprom">Promesas de pago</button><button class="btn ghost" type="button" id="cdia">Reporte del día</button>' + (false ? '<button class="btn" type="button" id="cpago"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Registrar pago</button>' : ''))}
+    return `${head('Cobranza', 'Cobro en efectivo por ruta: lo cobrado hoy, el ritmo normal de cada ruta y quién trae atraso. Toca una ruta para ver sus clientes por color y en su orden de visita.', '<button class="btn ghost" type="button" id="cprom">Promesas de pago</button><button class="btn ghost" type="button" id="cdia">Reporte del día</button>' + (puede('corregir_pagos') ? '<button class="btn" type="button" id="ccorr">Corregir pagos</button>' : '') + (false ? '<button class="btn" type="button" id="cpago"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Registrar pago</button>' : ''))}
       <div class="statrow c5">${[['Cobrado hoy', peso(tot), exig ? `${pct(tot, exig)}% de ${peso(exig)} exigible hoy` : 'hoy no hay nada exigible'], ['Clientes cobrados hoy', cobradosTxt(cli)], ['Pagos registrados hoy', NUM.format(sum(rows, (r) => r.pagos))], ['Promedio diario', peso(prom), 'de los días que hubo cobranza en las 2 semanas anteriores, sin contar hoy'], ['Avance', pct(cli.n, cli.de) + '%', 'clientes cobrados ÷ por cobrar']]
         .map(([l, v, d]) => `<div class="card lift"><div class="lab">${l}</div><div class="val">${v}</div>${d ? `<div class="deq">${d}</div>` : ''}</div>`).join('')}</div>
       ${panelOtroDia()}<div class="card panel"><div class="ph"><h3>Por ruta</h3></div>
@@ -2262,6 +2268,7 @@ VIEWS.cobranza = {
     bindOtroDia()
     if (this.unaRuta) listaCobro($('#miRuta'), this.unaRuta)
     $('#cpago')?.addEventListener('click', () => registrarPago())
+    $('#ccorr')?.addEventListener('click', () => corregirPagos())
     $('#cprom')?.addEventListener('click', () => verPromesas())
     $('#cdia')?.addEventListener('click', () => reporteDia())
     $$('[data-ruta]').forEach((tr) => tr.addEventListener('click', () => detalleRuta(+tr.dataset.ruta)))
@@ -2632,6 +2639,7 @@ function diasSinPago(c) {
   return faltan.filter((d) => !no.has(d))
 }
 const diaLargo = (d) => new Date(d + 'T12:00:00').toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'short' }).replace(',', '').replace('.', '').replace(' de ', ' ')
+const diaCorto = (d) => new Date(d + 'T12:00:00').toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/[,.]/g, '').replace(' de ', ' ')
 const esperaDe = (k) => (DB.pagosAnt || []).filter((a) => a.credito_id === k && a.estado === 'pendiente')
 const pideOtroDia = () => DB.lote14 && (puede('registrar_pagos') || puede('autorizar_pagos_anteriores'))
 function avisoFaltan(c, enCobro = false) {
@@ -2645,31 +2653,82 @@ function avisoFaltan(c, enCobro = false) {
 const bindFaltan = (el) => $$('[data-otrodia]', el).forEach((b) => b.addEventListener('click', () => pagoOtroDia(+b.dataset.otrodia, b.dataset.fecha)))
 function pagoOtroDia(creditoId, fecha) {
   const c = DB.cartera.find((x) => x.credito_id === creditoId); if (!c) return
-  const directo = puede('autorizar_pagos_anteriores'), ayer = addDays(DB.hoy, -1), F = diasSinPago(c)
+  const directo = DB.lote15 ? puede('corregir_pagos') : ['dueno', 'soporte'].includes(DB.perfil.rol), ayer = addDays(DB.hoy, -1), tope = directo && DB.lote15 ? DB.hoy : ayer, F = diasSinPago(c)
   formModal({
-    titulo: 'Pago de otro día', boton: directo ? 'Registrar pago' : 'Pedir autorización',
-    nota: `<b>${esc(c.cliente)}</b> · crédito #${c.credito_id} · lleva ${c.cuotas_pagadas} de ${c.num_cuotas} · debe ${peso(c.saldo)}.<br>${directo ? 'Entra con la fecha que elijas y suma a la caja del gerente, porque ese día ya cerró. Regístralo sólo si el dinero ya se entregó.' : 'Úsalo sólo si el cliente <b>sí te pagó</b> ese día y no quedó registrado. Tu gerente lo revisa; mientras tanto no cambia la cuenta del cliente.'}`,
+    titulo: directo ? 'Agregar un pago' : 'Pago de otro día', boton: directo ? 'Registrar pago' : 'Pedir autorización',
+    nota: `<b>${esc(c.cliente)}</b> · crédito #${c.credito_id} · lleva ${c.cuotas_pagadas} de ${c.num_cuotas} · debe ${peso(c.saldo)}.<br>${directo ? 'Entra con la fecha que elijas y baja su deuda. Si es de un día ya cerrado, suma a la caja del gerente: agrégalo sólo si el dinero sí se cobró.' : 'Úsalo sólo si el cliente <b>sí te pagó</b> ese día y no quedó registrado. El administrador lo revisa; mientras tanto no cambia la cuenta del cliente.'}`,
     campos: [
-      { id: 'fecha', label: '¿Qué día te pagó?', tipo: 'date', req: 1, valor: fecha || F.at(-1) || ayer },
+      { id: 'fecha', label: directo ? '¿Qué día pagó?' : '¿Qué día te pagó?', tipo: 'date', req: 1, valor: fecha || F.at(-1) || ayer },
       { id: 'monto', label: 'Monto cobrado (MXN)', tipo: 'number', min: 1, step: '0.01', req: 1, valor: Math.min(c.cuota, c.saldo) },
       { id: 'motivo', label: '¿Por qué no se registró ese día?', tipo: 'textarea', max: 300, req: 1 },
       { id: 'otro', label: 'Ese día ya tenía un pago registrado, y el cliente dio OTRO aparte', tipo: 'check' },
     ],
     guardar: async (v) => {
       const err = (t) => { const e = new Error(t); e.userMsg = t; throw e }, m = +v.monto
-      if (v.fecha >= DB.hoy) err('Aquí sólo van pagos de días anteriores. El de hoy se registra con «Cobrar».')
+      if (v.fecha > tope) err(directo ? 'Ese día todavía no llega.' : 'Aquí sólo van pagos de días anteriores. El de hoy se registra con «Cobrar».')
       if (v.fecha <= c.fecha_inicio) err('Ese día el crédito todavía no empezaba a pagarse.')
       if (!(m > 0)) err('El monto debe ser mayor a cero.')
       if (m > c.saldo + 0.01) err(`El pago no puede ser mayor a lo que debe (${peso(c.saldo)}).`)
       const Y = pagosDe(c.credito_id).filter((x) => x.fecha === v.fecha)
       if (Y.length && !v.otro) err(`El ${diaLargo(v.fecha)} ya tiene registrado ${Y.map((x) => peso(x.monto)).join(' y ')}. Si es el mismo pago, cierra esta ventana. Si dio otro, marca la casilla.`)
       const r = await escribir(() => sb.rpc('pedir_pago_anterior', { p_credito: c.credito_id, p_fecha: v.fecha, p_monto: m, p_motivo: v.motivo, p_otro: !!v.otro }))
-      return !r ? '' : r.estado === 'autorizado' ? `Pago de ${peso(m)} del ${diaLargo(v.fecha)} registrado a ${c.cliente}.` : 'Listo: quedó en espera de que tu gerente lo autorice.'
+      if (r && directo) setTimeout(() => corregirPagos(c.credito_id), 60)
+      return !r ? '' : r.estado === 'autorizado' ? `Pago de ${peso(m)} del ${diaLargo(v.fecha)} registrado a ${c.cliente}.` : 'Listo: quedó en espera de que el administrador lo autorice.'
     },
   })
-  const inp = $('#f_fecha'); if (inp) { inp.max = ayer; inp.min = addDays(c.fecha_inicio, 1) }
+  const inp = $('#f_fecha'); if (inp) { inp.max = tope; inp.min = addDays(c.fecha_inicio, 1) }
 }
-// Lo que está por autorizar (gerente y administrador) y lo que pidió el asesor
+// ---------- Corregir pagos (sólo el administrador) ----------
+// Sin crédito: lista de clientes con días sin pago y buscador. Con crédito: sus pagos, para agregar, cambiar o quitar.
+function corregirPagos(k, q = '') {
+  if (!puede('corregir_pagos')) return
+  const c = k && DB.cartera.find((x) => x.credito_id === k)
+  if (!c) {
+    const R = new Set(sc.rutas().map((r) => r.ruta_id)), todos = DB.cartera.filter((x) => R.has(x.ruta_id)), n = new Map(todos.map((x) => [x.credito_id, diasSinPago(x)]))
+    const falt = todos.filter((x) => n.get(x.credito_id).length).sort((a, b) => String(a.ruta).localeCompare(String(b.ruta)) || a.cliente.localeCompare(b.cliente))
+    modal(`<div class="ph"><div><h3 style="font-size:20px">Corregir pagos</h3><div class="sub">Ningún empleado lo ve. Elige al cliente para agregarle un pago, cambiarlo o quitarlo.</div></div><button class="x" data-close aria-label="Cerrar">×</button></div>
+      <input class="ctl" type="search" id="cpq" placeholder="Buscar por nombre o número de crédito…" autocomplete="off" style="width:100%" value="${esc(q)}"><div class="sub" id="cpt"></div><div class="list" id="cpl"></div>`)
+    const pinta = () => { const t = norm($('#cpq').value.replace('#', '').trim())
+      const L = !t ? falt : todos.filter((x) => /^\d+$/.test(t) ? String(x.credito_id) === t || String(x.folio_anterior || '') === t : norm(`${x.cliente} ${x.codigo || ''} ${x.folio_anterior || ''}`).includes(t)).sort((a, b) => (b.saldo > 0) - (a.saldo > 0) || a.cliente.localeCompare(b.cliente))
+      $('#cpt').textContent = t ? `${L.length} crédito${L.length === 1 ? '' : 's'}${L.length > 60 ? ' · se ven los primeros 60' : ''}` : falt.length ? `${falt.length} con algún día sin pago registrado. No siempre es error: puede que ese día no hayan pagado.` : 'Nadie tiene días sin pago registrado.'
+      $('#cpl').innerHTML = (t ? L.slice(0, 60) : L).map((x) => { const d = n.get(x.credito_id); return `<button type="button" class="rowitem inset click cpfila" data-cp="${x.credito_id}"><span><b class="t">${esc(x.cliente)}</b><span class="s">#${x.credito_id} · ${esc(x.ruta || '')} · lleva ${x.cuotas_pagadas} de ${x.num_cuotas} · debe ${peso(x.saldo)}</span></span><span class="m">${d.length ? `<span class="st bad">${d.length === 1 ? 'Falta ' + diaCorto(d[0]) : d.length + ' días sin pago'}</span>` : x.saldo > 0 ? '' : '<span class="st off">Liquidado</span>'}</span></button>` }).join('') || (t ? '<div class="empty"><b>Nadie con ese nombre o número</b></div>' : '')
+      $$('[data-cp]').forEach((b) => b.addEventListener('click', () => corregirPagos(+b.dataset.cp, $('#cpq').value))) }
+    $('#cpq').addEventListener('input', pinta); pinta(); return
+  }
+  const L = DB.pagos.filter((x) => x.credito_id === k).sort((a, b) => b.fecha.localeCompare(a.fecha) || b.id - a.id), F = diasSinPago(c), E = esperaDe(k), renovado = DB.cartera.some((x) => x.credito_anterior_id === k)
+  const antes = Math.max(0, Math.floor((c.total_pagar - c.saldo - sum(L, (x) => x.monto)) / c.cuota + 1e-4))
+  const H = (DB.reversos || []).filter((x) => x.tipo !== 'desembolso' && +x.datos?.credito_id === k)
+  modal(`<div class="ph"><div><h3 style="font-size:20px">${esc(c.cliente)}</h3><div class="sub">Crédito #${k} · ${esc(c.ruta || '')} · pago de ${peso(c.cuota)}</div></div><button class="x" data-close aria-label="Cerrar">×</button></div>
+    <div class="statrow"><div class="card"><div class="lab">Pagos hechos</div><div class="val">${c.cuotas_pagadas} de ${c.num_cuotas}</div></div><div class="card"><div class="lab">Debe</div><div class="val">${peso(c.saldo)}</div></div></div>
+    ${E.length ? `<div class="cfalta"><span>${E.map((a) => `Pidieron agregar <b>${peso(a.monto)}</b> del ${diaLargo(a.fecha)}: autorízalo o recházalo en Cobranza, no lo agregues aquí.`).join('<br>')}</span></div>` : ''}
+    ${F.length ? `<div class="cfalta"><span>Sin pago registrado (toca el día si sí pagó):</span><div class="cpdias">${F.slice(-10).map((d) => `<button class="btn ghost sm" type="button" data-cpd="${d}">+ ${diaLargo(d)}</button>`).join('')}</div>${F.length > 10 ? `<small>y ${F.length - 10} días anteriores</small>` : ''}</div>` : ''}
+    <div class="toolbar"><button class="btn ghost" type="button" id="cpv">‹ Otro cliente</button>${c.saldo > 0 ? '<button class="btn" type="button" id="cpa">Agregar un pago</button>' : ''}</div>
+    <div class="list">${L.map((x) => `<div class="rowitem inset otrodia"><div><div class="t">${peso2(x.monto)} · ${diaLargo(x.fecha)}</div><div class="s">${x.tipo === 'liquidacion_renovacion' ? 'Liquidado al renovar: se quita revirtiendo el desembolso' : `Folio ${x.id}${x.creado ? ' · capturado el ' + esc(horaLocal(x.creado)) : ''}${x.observacion ? '<br>' + esc(x.observacion) : ''}`}</div></div>
+      ${x.tipo === 'liquidacion_renovacion' ? '' : `<div class="m"><button class="btn ghost sm" type="button" data-cpc="${x.id}">Cambiar</button>${renovado ? '' : `<button class="btn ghost sm" type="button" data-cpq="${x.id}">Quitar</button>`}</div>`}</div>`).join('') || '<div class="empty"><b>Sin pagos registrados en este sistema</b></div>'}</div>
+    ${antes ? `<div class="note">Además llegó del sistema anterior con ${antes} pago${antes === 1 ? '' : 's'} ya contado${antes === 1 ? '' : 's'} en su saldo.</div>` : ''}${renovado ? '<div class="note">Este crédito ya se renovó: sus pagos no se pueden quitar ni bajar.</div>' : ''}
+    ${H.length ? `<h3 class="sec-title">Correcciones de este crédito</h3><div class="list">${H.map((h) => `<div class="rowitem inset"><div><div class="t">${h.tipo === 'pago' ? `Se quitó ${peso2(+h.datos.monto)} del ${diaLargo(h.datos.fecha)}` : 'Se cambió un pago'}</div><div class="s">${esc(h.motivo || '')}<br>${esc(horaLocal(h.cuando))}${nombreDe(h.usuario) ? ' · ' + esc(nombreDe(h.usuario)) : ''}</div></div></div>`).join('')}</div>` : ''}`)
+  const vuelve = () => setTimeout(() => corregirPagos(k), 60)
+  $('#cpv').addEventListener('click', () => corregirPagos(null, q)); $('#cpa')?.addEventListener('click', () => pagoOtroDia(k, DB.hoy)); $$('[data-cpd]').forEach((b) => b.addEventListener('click', () => pagoOtroDia(k, b.dataset.cpd)))
+  $$('[data-cpq]').forEach((b) => b.addEventListener('click', () => { const x = L.find((y) => y.id === +b.dataset.cpq)
+    formModal({ titulo: 'Quitar pago', boton: 'Quitar pago', nota: `<b>${esc(c.cliente)}</b> · ${peso2(x.monto)} del ${diaLargo(x.fecha)}. Su deuda sube de ${peso(c.saldo)} a <b>${peso(c.saldo + x.monto)}</b> y ese dinero sale de la caja. Queda guardado con tu motivo.`,
+      campos: [{ id: 'motivo', label: '¿Por qué lo quitas?', tipo: 'textarea', max: 300, req: 1 }],
+      guardar: async (v) => { const z = await escribir(() => sb.rpc('cancelar_pago', { p_pago: x.id, p_motivo: v.motivo })); if (z) vuelve(); return z ? 'Pago quitado. La cuenta del cliente ya se ajustó.' : '' } }) }))
+  $$('[data-cpc]').forEach((b) => b.addEventListener('click', () => { const x = L.find((y) => y.id === +b.dataset.cpc)
+    formModal({ titulo: 'Cambiar pago', boton: 'Guardar cambio', nota: `<b>${esc(c.cliente)}</b> · hoy dice ${peso2(x.monto)} del ${diaLargo(x.fecha)}. Su deuda y la caja se ajustan solas. Queda guardado cómo estaba antes.`,
+      campos: [{ id: 'fecha', label: 'Día en que pagó', tipo: 'date', req: 1, valor: x.fecha }, { id: 'monto', label: 'Monto (MXN)', tipo: 'number', min: 1, step: '0.01', req: 1, valor: x.monto },
+        { id: 'motivo', label: '¿Por qué lo cambias?', tipo: 'textarea', max: 300, req: 1 }, { id: 'otro', label: 'Ese día ya tiene otro pago, y son dos pagos distintos', tipo: 'check' }],
+      guardar: async (v) => {
+        const err = (t) => { const e = new Error(t); e.userMsg = t; throw e }, m = +v.monto
+        if (v.fecha === x.fecha && m === x.monto) err('No cambiaste ni el día ni el monto.')
+        if (v.fecha > DB.hoy) err('Ese día todavía no llega.')
+        if (v.fecha !== x.fecha && v.fecha <= c.fecha_inicio) err('Ese día el crédito todavía no empezaba a pagarse.')
+        if (!(m > 0)) err('El monto debe ser mayor a cero.')
+        if (m > c.saldo + x.monto + 0.001) err(`No puede ser mayor a lo que debe (${peso(c.saldo + x.monto)}).`)
+        if (v.fecha !== x.fecha && !v.otro && pagosDe(k).some((y) => y.id !== x.id && y.fecha === v.fecha)) err(`El ${diaLargo(v.fecha)} ya tiene otro pago. Si son dos pagos distintos, marca la casilla.`)
+        const z = await escribir(() => sb.rpc('corregir_pago', { p_pago: x.id, p_fecha: v.fecha, p_monto: m, p_motivo: v.motivo, p_otro: !!v.otro })); if (z) vuelve(); return z ? 'Pago corregido. La cuenta del cliente ya se ajustó.' : '' } })
+    const inp = $('#f_fecha'); if (inp) { inp.max = DB.hoy; inp.min = addDays(c.fecha_inicio, 1) } }))
+}
+// Lo que está por autorizar (administrador, o a quien se le encienda) y lo que pidió el asesor
 function panelOtroDia() {
   if (!DB.lote14) return ''
   const R = new Set(sc.rutas().map((r) => r.ruta_id)), aut = puede('autorizar_pagos_anteriores')
@@ -2680,7 +2739,7 @@ function panelOtroDia() {
     return `<div class="rowitem inset otrodia"><div><div class="t">${esc(a.c.cliente)} · ${peso(a.monto)} del ${diaLargo(a.fecha)}</div>
       <div class="s">Crédito #${a.credito_id} · ${esc(a.c.ruta || '')} · lo pidió ${esc(nombreDe(a.pedido_por) || 'el asesor')} el ${esc(horaLocal(a.pedido))}<br>«${esc(a.motivo)}»${a.estado === 'rechazado' ? `<br><b>Rechazado:</b> ${esc(a.nota || '')}` : ''}${Y.length && a.estado === 'pendiente' ? `<br><b class="ojo">Ojo: ese día ya tiene registrado ${Y.map((x) => peso(x.monto)).join(' y ')}.</b>` : ''}</div></div>
       <div class="m">${a.estado === 'rechazado' ? '<span class="st bad">Rechazado</span>' : aut ? `<button class="btn sm" type="button" data-odok="${a.id}">Autorizar</button><button class="btn ghost sm" type="button" data-odno="${a.id}">Rechazar</button>` : '<span class="st wait">En espera</span>'}</div></div>` }
-  return `<div class="card panel" id="otroDia"><div class="ph"><div><h3>${aut ? 'Pagos de otro día por autorizar' : 'Mis pagos de otro día'}</h3><div class="sub">${aut ? 'Autoriza sólo si el dinero ya se entregó: entra a la caja del gerente con la fecha en que se cobró.' : 'Cuentan hasta que tu gerente los autorice.'}</div></div>${P.length ? `<span class="chip a">${P.length}</span>` : ''}</div><div class="list">${[...P, ...V].map(fila).join('')}</div></div>`
+  return `<div class="card panel" id="otroDia"><div class="ph"><div><h3>${aut ? 'Pagos de otro día por autorizar' : 'Mis pagos de otro día'}</h3><div class="sub">${aut ? 'Autoriza sólo si el dinero ya se entregó: entra a la caja del gerente con la fecha en que se cobró.' : 'Cuentan hasta que el administrador los autorice.'}</div></div>${P.length ? `<span class="chip a">${P.length}</span>` : ''}</div><div class="list">${[...P, ...V].map(fila).join('')}</div></div>`
 }
 function bindOtroDia() {
   const de = (id) => DB.pagosAnt.find((a) => a.id === id), resuelve = (a, si, nota) => escribir(() => sb.rpc('resolver_pago_anterior', { p_id: a.id, p_autoriza: si, p_nota: nota || null }))
@@ -3146,7 +3205,7 @@ VIEWS.reportes = {
             det: [m.categoria, m.concepto].filter(Boolean).join(' · '), ent: entra ? m.monto : 0, sal: sale ? m.monto : 0, sin: entra || sale ? 0 : m.monto, cap: 0, int: 0, ...nada, ...(cr ? deC(cr) : {}),
             quien: entra ? cajaNombre(m.caja_destino) : sale ? cajaNombre(m.caja_origen) : `${cajaNombre(m.caja_origen)} → ${cajaNombre(m.caja_destino)}` }) })
         ;(DB.reversos || []).filter((r) => enRango(fechaLocal(r.cuando))).forEach((r) => { const fol = r.datos?.credito_id ?? (r.tipo === 'desembolso' ? r.datos?.id : '') ?? '', c = byId.get(+fol)
-          L.push({ f: fechaLocal(r.cuando), o: 6, id: r.id, mov: r.tipo === 'pago' ? 'Corrección: pago cancelado' : r.tipo === 'desembolso' ? 'Corrección: desembolso revertido' : 'Corrección', det: r.motivo || '', ent: 0, sal: 0, sin: +(r.datos?.monto || 0), cap: 0, int: 0, ...nada, ...(c ? deC(c) : { folio: fol }), quien: nombreDe(r.usuario) || '' }) })
+          L.push({ f: fechaLocal(r.cuando), o: 6, id: r.id, mov: r.tipo === 'pago' ? 'Corrección: pago cancelado' : r.tipo === 'correccion' ? 'Corrección: pago cambiado' : r.tipo === 'desembolso' ? 'Corrección: desembolso revertido' : 'Corrección', det: r.motivo || '', ent: 0, sal: 0, sin: +(r.datos?.monto || 0), cap: 0, int: 0, ...nada, ...(c ? deC(c) : { folio: fol }), quien: nombreDe(r.usuario) || '' }) })
         rows = L.sort((a, b) => a.f.localeCompare(b.f) || a.o - b.o || (a.id > b.id ? 1 : a.id < b.id ? -1 : 0))
         C = [['Fecha', (x) => x.f], ['Movimiento', (x) => x.mov], ['Folio del crédito', (x) => x.folio, 'n'], ['Cliente', (x) => x.cli], ['Detalle', (x) => x.det], ['Entrada de dinero', (x) => x.ent, 'm'], ['Salida de dinero', (x) => x.sal, 'm'], ['Sin efectivo', (x) => x.sin, 'm'],
           ['Capital recuperado', (x) => x.cap, 'm'], ['Intereses cobrados', (x) => x.int, 'm'], ['Sucursal (gerencia)', (x) => x.suc], ['Zona', (x) => x.zona], ['Asesor o caja', (x) => x.quien]]
@@ -3192,7 +3251,7 @@ VIEWS.reportes = {
       } else {
         const U = (r) => nombreDe(r.usuario) || ''
         rows = (DB.reversos || []).filter((r) => enRango(fechaLocal(r.cuando)))
-        C = [['Fecha', (r) => horaLocal(r.cuando)], ['Qué se corrigió', (r) => ({ pago: 'Pago cancelado', desembolso: 'Desembolso revertido' }[r.tipo] || r.tipo)], ['Motivo', (r) => r.motivo], ['Folio del crédito', (r) => r.datos?.credito_id ?? r.datos?.id ?? '', 'n'], ['Monto', (r) => +(r.datos?.monto || 0), 'm'], ['Fecha original', (r) => r.datos?.fecha || r.datos?.fecha_inicio || ''], ['Quién lo hizo', U]]
+        C = [['Fecha', (r) => horaLocal(r.cuando)], ['Qué se corrigió', (r) => ({ pago: 'Pago cancelado', correccion: 'Pago cambiado (día o monto)', desembolso: 'Desembolso revertido' }[r.tipo] || r.tipo)], ['Motivo', (r) => r.motivo], ['Folio del crédito', (r) => r.datos?.credito_id ?? r.datos?.id ?? '', 'n'], ['Monto', (r) => +(r.datos?.monto || 0), 'm'], ['Fecha original', (r) => r.datos?.fecha || r.datos?.fecha_inicio || ''], ['Quién lo hizo', U]]
         tiles = [['Correcciones', NUM.format(rows.length)], ['Monto corregido', peso2(sum(rows, (r) => +(r.datos?.monto || 0)))]]
         nota = 'Nada se borra sin dejar huella: cada pago cancelado y cada desembolso revertido se guarda aquí con su motivo, quién lo hizo y cuándo. Además, todo movimiento queda en la bitácora del sistema.'
       }
@@ -4219,7 +4278,7 @@ const PERM_DESC = {
   ver_comisiones: 'Reporte de comisiones (Reportes → Comisiones). Encendido sólo para Tesorería; enciéndeselo a quien tú decidas',
   ver_utilidad: 'Reporte de utilidad (interés menos gastos). Apagado para todos: enciéndelo sólo a quien tú decidas', ver_contabilidad: 'Reportes para el contador: colocación, ingresos por cobranza, egresos y control de cartera. Sólo consulta y descarga',
   registrar_pagos: 'Cobrar a los clientes desde el celular', crear_solicitudes: 'Capturar créditos nuevos, renovaciones y recompras', resolver_solicitudes: 'Mesa de control: autorizar, pedir corrección, rechazar o cancelar',
-  registrar_gastos: 'Gasolina, papelería y otros gastos; salen de la caja del gerente', cancelar_pagos: 'Quitar un pago capturado por error (queda guardado con su motivo)', autorizar_pagos_anteriores: 'Aceptar o rechazar los pagos de días anteriores que piden los asesores; al autorizarlos entran a la caja del gerente', editar_datos_cliente: 'Sólo las personas de confianza: evita que un asesor cambie teléfonos o direcciones antes de irse', revertir_desembolsos: 'Deshacer un crédito que el cliente ya no quiso (sin pagos)', tesoreria_excedente: 'Sacar dinero de más de la caja de un gerente y depositarlo al banco',
+  registrar_gastos: 'Gasolina, papelería y otros gastos; salen de la caja del gerente', cancelar_pagos: 'Quitar un pago capturado por error (queda guardado con su motivo)', autorizar_pagos_anteriores: 'Aceptar o rechazar los pagos de días anteriores que piden los asesores (no lo que pidió uno mismo). Apagado para todos: los autoriza el administrador', editar_datos_cliente: 'Sólo las personas de confianza: evita que un asesor cambie teléfonos o direcciones antes de irse', revertir_desembolsos: 'Deshacer un crédito que el cliente ya no quiso (sin pagos)', tesoreria_excedente: 'Sacar dinero de más de la caja de un gerente y depositarlo al banco',
   capturar_proyecciones: 'Capturar por ruta la proyección de cobranza, colocación y normalidad (la autoriza el zonal)', subir_documentos: 'INE, comprobantes y fotos del expediente', descargar_excel: 'Bajar los reportes a Excel',
   desembolsar: 'Grabar el video de entrega y convertir la solicitud autorizada en crédito', autorizar_excepciones: 'Renovaciones que piden más del 20 % sobre su crédito anterior',
   ordenar_ruta: 'Acomodar a los clientes en el orden en que se les cobra', reasignar_cartera: 'Pasar un cliente a otra ruta desde su ficha (el traslado de varios clientes se hace en Administración)',
@@ -4231,6 +4290,8 @@ function matrizPermisos() {
     <span class="sw"><input type="checkbox" data-perm="${r}|${k}"${permitido(r, k) ? ' checked' : ''}${dueno ? '' : ' disabled'} aria-label="${esc(t)}"><i></i></span></label>`
   return `<div class="card panel" id="permisos"><div class="ph"><div><h3>Permisos por cargo</h3><div class="sub">${dueno ? 'Elige un cargo y enciende o apaga lo que puede ver y hacer. Se guarda al instante.' : 'Sólo el administrador puede cambiarlos.'} El administrador siempre tiene todo.</div></div></div>
     <div class="note-card"><b>Dos cosas distintas:</b><br>• <b>Aquí (permisos)</b> decides <b>QUÉ</b> pantallas ve y qué puede hacer cada cargo.<br>• <b>DE QUIÉN</b> son los datos que ve lo decide su <b>ámbito</b> (Usuarios → Editar): el asesor sólo ve su ruta, el gerente su gerencia, el zonal su zona, el regional su región y el administrador o dirección toda la empresa.<br>Ejemplo: si al asesor le prendes «Cajas», ve <b>sólo su caja</b>, no la de los demás. Lo revisa la base de datos: aunque quisiera, no puede ver lo de otros.</div>
+    ${dueno && DB.lote15 ? `<h3 class="sec-title" style="margin-top:4px">Sólo del administrador</h3><div class="perms"><label class="perm inset"><span><b>Corregir pagos de clientes</b><small>Agregar un pago que faltaba, cambiar el día o el monto, o quitarlo. No se le puede encender a ningún empleado: aquí sólo se apaga o se enciende para el administrador.</small></span>
+      <span class="sw"><input type="checkbox" id="pcorr"${correccionOn() ? ' checked' : ''} aria-label="Corregir pagos de clientes"><i></i></span></label></div>` : ''}
     <div class="field sel" style="display:block"><label for="pcargo">Cargo</label><select class="ctl" id="pcargo" style="width:100%">${cargosPerm().map((x) => `<option value="${x}"${x === r ? ' selected' : ''}>${esc(ROLES[x])}</option>`).join('')}</select></div>
     <div class="pinfo">Con el cargo <b>${esc(ROLES[r] || '')}</b> se ven los datos de <b>${esc(veTxt(r))}</b>.${r === 'mesa' ? ' Mesa sólo ve solicitudes y el historial del cliente, nunca la cartera.' : ''}</div>
     ${permisosVista().map(([g, L]) => `<h3 class="sec-title" style="margin-top:4px">${g}</h3><div class="perms">${L.map(fila).join('')}</div>`).join('')}
@@ -4240,6 +4301,14 @@ function pintarPermisos() {
   const el = document.getElementById('permisos'); if (!el) return
   el.outerHTML = matrizPermisos()
   document.getElementById('pcargo').addEventListener('change', (e) => { permCargo = e.target.value; try { localStorage.setItem('permCargo', permCargo) } catch {} pintarPermisos() })
+  document.getElementById('pcorr')?.addEventListener('change', async (e) => { const c = e.target, v = c.checked
+    if (!sb) { toast('Modo de prueba: los cambios no se guardan.'); c.checked = !v; return }
+    if (SIM) { toast('Vista de prueba («Ver como»): no se guarda nada.', 'warn'); c.checked = !v; return }
+    c.disabled = true
+    try { const { error } = await sb.rpc('activar_correccion_pagos', { p_si: v }); if (error) throw errorAmigable(error)
+      DB.permisos.find((q) => q.rol === 'dueno' && q.permiso === 'corregir_pagos').permitido = v; toast(v ? 'El administrador ya puede corregir pagos.' : 'Corregir pagos quedó apagado.') }
+    catch (err) { c.checked = !v; toast(err.userMsg || 'No se pudo guardar.', 'warn') }
+    c.disabled = false })
   document.querySelectorAll('[data-perm]').forEach((c) => c.addEventListener('change', () => cambiarPermiso(c)))
 }
 async function cambiarPermiso(c) {

@@ -836,4 +836,7 @@ html.navidad .brand::after { content: ""; position: absolute; left: -3px; top: -
 .cfalta > span { flex: 1 1 200px; min-width: 0; } .cfalta .btn { flex: 0 0 auto; }
 .cfalta.leve { background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); color: inherit; }
 #pInfo .cfalta { margin: 8px 0; }
-.otrodia { flex-wrap: wrap; gap: 10px; } .otrodia > div:first-child { flex: 1 1 240px; min-width: 0; } .otrodia .s { white-space: normal; line-height: 1.45; } .otrodia .m { display: flex; gap: 8px; align-items: center; align-self: center; } .otrodia .ojo { color: #ffd27a; }
+.rowitem.otrodia { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; } .otrodia > div:first-child { flex: 1 1 240px; min-width: 0; } .otrodia .s { white-space: normal; line-height: 1.45; } .otrodia .m { display: flex; gap: 8px; align-items: center; align-self: center; } .otrodia .ojo { color: #ffd27a; }
+/* Corregir pagos (administrador) */
+.cpdias { display: flex; flex-wrap: wrap; gap: 6px; } button.cpfila { width: 100%; text-align: left; font: inherit; color: inherit; border: 0; cursor: pointer; }
+.cpfila .t, .cpfila .s { display: block; } .cpfila .s { white-space: normal; } .cpfila .st { white-space: nowrap; }
