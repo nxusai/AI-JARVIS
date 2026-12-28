@@ -7,9 +7,11 @@
 - Público: gente que quiere vender servicios de IA a negocios. Primer nicho: **restaurantes**.
 - **Reels:** demostraciones de lo que se puede construir y vender. **Fotos del feed:** su estilo de vida, sin texto que lo atribuya a ganancias.
 - Prefiere no grabarse hablando a cámara.
+- Los videos de este perfil van **sin la firma** "Hecho por NXUS AI" (28 dic 2026). Los de NXUS y clientes la conservan.
 - Todo el proyecto se trabaja en un solo chat: contenido, edición, programación de posts, webs y cursos.
 
 ## Recomendaciones de Claude (propuestas; Eduardo no las ha confirmado una por una)
+- Mencionar NXUS y Aurelius en la bio y con naturalidad en los reels, sin mezclar perfiles ni ofertas. Quien pida el servicio se manda a NXUS. Nada de clientes sin permiso por escrito.
 - Fotos reales suyas: nada rentado para aparentar ni lujo hecho con IA; no usarlas en anuncios ni en la página de venta.
 - No prometer ingresos ni clientes. Prometer la habilidad y las herramientas.
 - Etiquetar el contenido realista hecho con IA.

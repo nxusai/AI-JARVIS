@@ -9,7 +9,7 @@
 - Preguntar antes de instalar algo en todo el sistema. No abrir PR si no lo pide.
 - Enseñar foto o vista previa antes de que él suba o publique algo.
 - Los videos siempre llevan explicación con voz (narración en español; voz de ElevenLabs/Higgsfield, por ejemplo "Regina - Voz Oficial").
-- Los videos siempre terminan con la firma de la empresa: NXUS AI (logo y "Hecho por NXUS AI").
+- Los videos siempre terminan con la firma de la empresa: NXUS AI (logo y "Hecho por NXUS AI"). Única excepción: los videos del perfil personal de Eduardo van sin firma (lo decidió el 28 dic 2026).
 - No inventar estadísticas.
 - Confirmar por cuenta propia los datos de eventos (qué equipos juegan, fecha, hora, canal) antes de hacer una pieza, aunque Eduardo los dé: buscarlo y avisarle si no coincide.
 - NEX se prende y apaga a mano: nunca sugerir que corra solo.
