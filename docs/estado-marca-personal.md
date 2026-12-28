@@ -10,6 +10,13 @@
 - Los videos de este perfil van **sin la firma** "Hecho por NXUS AI" (28 dic 2026). Los de NXUS y clientes la conservan.
 - Todo el proyecto se trabaja en un solo chat: contenido, edición, programación de posts, webs y cursos.
 
+- **28 dic 2026: nos quedamos con los cursos** y una sola cosa. Dropshipping descartado por ahora.
+
+## Propuesta vigente (28 dic 2026, falta que Eduardo la confirme)
+- Enfocar por **servicio**, no por giro: aprender a instalar y vender **un** asistente de IA que contesta y agenda para negocios locales. Restaurantes es el primer ejemplo, no el límite.
+- Si la confirma, reemplaza lo de abajo sobre "Tu primer restaurante" y los 2 restaurantes: la prueba serían casos reales de NXUS con permiso por escrito, y que alguien sin experiencia logre armar el asistente siguiendo el método.
+- Se mantiene: $197, preventa, y grabar completo con 10 pagados.
+
 ## Recomendaciones de Claude (propuestas; Eduardo no las ha confirmado una por una)
 - Mencionar NXUS y Aurelius en la bio y con naturalidad en los reels, sin mezclar perfiles ni ofertas. Quien pida el servicio se manda a NXUS. Nada de clientes sin permiso por escrito.
 - Fotos reales suyas: nada rentado para aparentar ni lujo hecho con IA; no usarlas en anuncios ni en la página de venta.
