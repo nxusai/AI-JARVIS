@@ -49,7 +49,11 @@ A) Automatización "MS Empleo · Mecánico ES"
   URL: https://centro-misemago-abuelito.netlify.app/vacantes?lang=es&f=Empleo%20Mecanico%20ES
   Si WhatsApp no deja botón de URL en ese mensaje, pon el enlace completo dentro del texto, en su propia
   línea, y dímelo.
-- Nada más: sin preguntas, sin pasos siguientes.
+- Recordatorio: después del Mensaje 2 agrega un "Smart Delay" de 20 horas y luego UN mensaje de texto:
+  "Hola 👋 Si todavía no llenas tu solicitud para mecánico o mecánica industrial en Mi Semago, aquí está
+  el enlace: https://centro-misemago-abuelito.netlify.app/vacantes?lang=es&f=Empleo%20Mecanico%20ES
+  Si ya la enviaste, no hagas caso a este mensaje. ¡Gracias!"
+  Debe salir dentro de la ventana de 24 horas ("Send within 24 hour window"). Sin más recordatorios.
 
 B) Automatización "MS Empleo · Mecánico EN"
 - Disparador: WhatsApp → palabra clave → "message is" (exacta), palabras: JOB, WORK, APPLY
@@ -66,6 +70,11 @@ B) Automatización "MS Empleo · Mecánico EN"
   reviews it and contacts you."
   Botón tipo URL, texto del botón: "Apply now"
   URL: https://centro-misemago-abuelito.netlify.app/vacantes?lang=en&f=Empleo%20Mecanico%20EN
+- Recordatorio: "Smart Delay" de 20 horas y luego UN mensaje de texto:
+  "Hi 👋 If you have not filled out your application for Industrial Mechanic at Mi Semago yet, here is
+  the link: https://centro-misemago-abuelito.netlify.app/vacantes?lang=en&f=Empleo%20Mecanico%20EN
+  If you already sent it, please ignore this message. Thank you!"
+  Dentro de la ventana de 24 horas. Sin más recordatorios.
 
 C) Guarda las dos SIN publicar.
 
