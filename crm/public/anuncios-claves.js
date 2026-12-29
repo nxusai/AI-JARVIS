@@ -23,7 +23,8 @@ const deRonda1 = (texto) => RONDA1.find(([re]) => re.test(limpio(texto)))
 export const MERCADO_R1 = 'OESTE'
 
 /** Solo las campañas de Mi Semago (la cuenta de anuncios puede tener las de otra empresa). */
-export const esDeMiSemago = (campana) => /mi\s*semago/i.test(limpio(campana))
+// Las campañas de empleo ("MI SEMAGO | EMPLEO | …") no son de ventas: no cuentan en este panel.
+export const esDeMiSemago = (campana) => /mi\s*semago/i.test(limpio(campana)) && !/\|\s*EMPLEO\s*\|/i.test(limpio(campana))
 
 /**
  * Ronda de una campaña: "MI SEMAGO | OESTE | R2 | WhatsApp" → 2. La ronda 1 es "Mi Semago · Distribuidores
