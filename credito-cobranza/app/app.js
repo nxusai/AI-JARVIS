@@ -2623,7 +2623,9 @@ function inicioMigrado(ruta) {
 }
 let _porCred = [null, null]
 const pagosDe = (k) => { if (_porCred[0] !== DB.pagos) { const M = new Map(); DB.pagos.forEach((x) => { if (x.tipo !== 'liquidacion_renovacion') M.has(x.credito_id) ? M.get(x.credito_id).push(x) : M.set(x.credito_id, [x]) }); _porCred = [DB.pagos, M] } return _porCred[1].get(k) || [] }
-// Días de cobro (lunes a viernes, antes de hoy) sin pago registrado. Un pago de más cubre primero los días que faltaban y luego los que siguen.
+// Días festivos en que no se cobró: no se avisa que falte ese pago
+const FESTIVOS = new Set(['2026-12-25'])
+// Días de cobro (lunes a viernes, sin festivos, antes de hoy) sin pago registrado. Un pago de más cubre primero los días que faltaban y luego los que siguen.
 // No salen los días en que se anotó que el cliente no pagó: ahí no se olvidó nada.
 function diasSinPago(c) {
   if (c.frecuencia !== 'diario' || !(c.saldo > 0) || !(c.cuota > 0)) return []
@@ -2631,7 +2633,7 @@ function diasSinPago(c) {
   pagosDe(c.credito_id).forEach((x) => { if (x.fecha >= ini) dio.set(x.fecha, (dio.get(x.fecha) || 0) + x.monto) })
   let faltan = [], sobra = 0
   for (let d = ini; d <= DB.hoy; d = addDays(d, 1)) {
-    const m = dio.get(d) || 0, cobra = _dn(d) % 7 < 5
+    const m = dio.get(d) || 0, cobra = _dn(d) % 7 < 5 && !FESTIVOS.has(d)
     if (m) { sobra += cobra ? Math.max(0, m - c.cuota) : m; while (faltan.length && sobra >= c.cuota - 0.01) { faltan.shift(); sobra -= c.cuota } }
     else if (cobra && d > ini && d < DB.hoy) { if (sobra >= c.cuota - 0.01) sobra -= c.cuota; else faltan.push(d) }
   }
