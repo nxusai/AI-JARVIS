@@ -2570,3 +2570,85 @@ on conflict (set_id) do nothing;
 -- Senen también puede corregir o anular un UPC.
 update public.perfiles set accesos = array_append(accesos, 'upc_admin')
 where usuario = 'senen' and rol <> 'etiquetero' and not ('upc_admin' = any (accesos));
+
+-- ============================================================================
+-- Candidatos a vacantes de Mi Semago (28 dic 2026). Llegan del formulario
+-- público /vacantes (función de Netlify "vacantes", llave de servicio), con su
+-- currículum (résumé) en el almacén privado "curriculums". Los ven el creador
+-- del sistema y quien tenga el permiso "Ve Candidatos" (el entrevistador), que
+-- también cambia el estatus y escribe notas. Solo el creador borra.
+-- A propósito no hay columnas de edad, sexo, nacionalidad ni estatus migratorio.
+-- Se puede correr varias veces sin romper nada.
+-- ============================================================================
+alter table public.perfiles add column if not exists ve_candidatos boolean not null default false;
+
+create or replace function public.veo_candidatos() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from perfiles where id = auth.uid() and activo and not eliminado and (dueno or ve_candidatos))
+$$;
+
+create table if not exists public.candidatos (
+  id uuid primary key default gen_random_uuid(),
+  vacante text not null check (char_length(vacante) between 3 and 40),
+  idioma text not null default 'es' check (idioma in ('es', 'en')),
+  nombre text not null check (char_length(nombre) between 3 and 80),
+  telefono text not null check (char_length(telefono) between 10 and 15),
+  correo text not null default '' check (char_length(correo) <= 120),
+  ciudad text not null default '' check (char_length(ciudad) <= 80),
+  experiencia text not null default '' check (char_length(experiencia) <= 20),
+  areas text[] not null default '{}',
+  detalle text not null default '' check (char_length(detalle) <= 1500),
+  lunes_a_sabado boolean not null default false,
+  inicio text not null default '' check (char_length(inicio) <= 120),
+  contacto_pref text not null default 'llamada' check (contacto_pref in ('llamada', 'whatsapp', 'correo')),
+  contacto_idioma text not null default 'es' check (contacto_idioma in ('es', 'en', 'ambos')),
+  permiso_contacto boolean not null default false,
+  fuente text not null default '' check (char_length(fuente) <= 120),
+  cv_ruta text not null default '' check (char_length(cv_ruta) <= 200),
+  cv_nombre text not null default '' check (char_length(cv_nombre) <= 80),
+  estatus text not null default 'nuevo' check (estatus in ('nuevo', 'revisado', 'contactado', 'entrevista', 'contratado', 'descartado')),
+  notas text not null default '' check (char_length(notas) <= 4000),
+  creado timestamptz not null default now(),
+  actualizado timestamptz not null default now(),
+  unique (vacante, telefono)
+);
+create index if not exists candidatos_vacante on public.candidatos (vacante, creado desc);
+
+-- Quien ve candidatos solo puede cambiar el estatus y las notas; lo demás es lo que escribió la persona.
+create or replace function public.antes_candidato() returns trigger
+language plpgsql as $$
+begin
+  if auth.uid() is not null then
+    new.id := old.id; new.vacante := old.vacante; new.idioma := old.idioma; new.nombre := old.nombre;
+    new.telefono := old.telefono; new.correo := old.correo; new.ciudad := old.ciudad; new.experiencia := old.experiencia;
+    new.areas := old.areas; new.detalle := old.detalle; new.lunes_a_sabado := old.lunes_a_sabado; new.inicio := old.inicio;
+    new.contacto_pref := old.contacto_pref; new.contacto_idioma := old.contacto_idioma; new.permiso_contacto := old.permiso_contacto;
+    new.fuente := old.fuente; new.cv_ruta := old.cv_ruta; new.cv_nombre := old.cv_nombre; new.creado := old.creado;
+    new.actualizado := now();
+  else
+    -- La misma persona volvió a mandar el formulario: conserva lo que ya anotó el entrevistador.
+    new.estatus := old.estatus; new.notas := old.notas; new.creado := old.creado;
+  end if;
+  return new;
+end $$;
+drop trigger if exists crm_antes_candidato on public.candidatos;
+create trigger crm_antes_candidato before update on public.candidatos
+  for each row execute function public.antes_candidato();
+
+alter table public.candidatos enable row level security;
+drop policy if exists candidatos_ver on public.candidatos;
+create policy candidatos_ver on public.candidatos for select to authenticated using (veo_candidatos());
+drop policy if exists candidatos_cambiar on public.candidatos;
+create policy candidatos_cambiar on public.candidatos for update to authenticated using (veo_candidatos()) with check (veo_candidatos());
+drop policy if exists candidatos_borrar on public.candidatos;
+create policy candidatos_borrar on public.candidatos for delete to authenticated using (es_dueno());
+
+-- Los currículums: almacén privado, 10 MB por archivo. Se suben con un permiso de un solo uso que da la
+-- función "vacantes"; solo los baja quien ve candidatos.
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('curriculums', 'curriculums', false, 10485760)
+on conflict (id) do nothing;
+drop policy if exists curriculums_bajar on storage.objects;
+create policy curriculums_bajar on storage.objects for select to authenticated using (bucket_id = 'curriculums' and public.veo_candidatos());
+drop policy if exists curriculums_borrar on storage.objects;
+create policy curriculums_borrar on storage.objects for delete to authenticated using (bucket_id = 'curriculums' and public.es_dueno());

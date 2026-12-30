@@ -329,6 +329,23 @@ export function crearSupabase({ url, anon }, { verComo = null } = {}) {
       const filas = ok(await sb.from('fiesta_asistentes').update({ nombre, telefono: telefono || null, empresa }).eq('id', id).select('id'))
       if (!filas.length) throw new Error('No tienes permiso para hacer eso')
     },
+    // Candidatos a vacantes (formulario público /vacantes). Los candados están en esquema.sql.
+    async candidatos() {
+      return ok(await sb.from('candidatos').select('*').order('creado', { ascending: false }).limit(2000))
+    },
+    async cambiarCandidato(id, cambios) {
+      const filas = ok(await sb.from('candidatos').update(cambios).eq('id', id).select('id'))
+      if (!filas.length) throw new Error('No tienes permiso para cambiar candidatos')
+    },
+    async urlCurriculum(c, descargar) {
+      const r = ok(await sb.storage.from('curriculums').createSignedUrl(c.cv_ruta, 3600, descargar ? { download: c.cv_nombre || true } : undefined))
+      return r.signedUrl
+    },
+    async borrarCandidato(c) {
+      const filas = ok(await sb.from('candidatos').delete().eq('id', c.id).select('id'))
+      if (!filas.length) throw new Error('Solo el administrador principal borra candidatos')
+      if (c.cv_ruta) await sb.storage.from('curriculums').remove([c.cv_ruta])
+    },
     // Anuncios de Mi Semago: Meta (solo lectura) + fotos semanales + lo aprendido. Solo el creador del sistema.
     async anuncios() {
       return funcion('anuncios', {})

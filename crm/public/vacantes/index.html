@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Mi Semago · Solicitud de empleo</title>
+<meta name="theme-color" content="#061a38">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&display=swap">
+<style>
+:root{--azul:#061a38;--azul2:#0b2b57;--oro:#c19a32;--oro2:#e6c873;--fondo:#f5f3ee;--panel:#fff;--texto:#14213a;--suave:#5c6882;--linea:#d9dde6;--mal:#b3261e;--ok:#1f8a5b}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--fondo);color:var(--texto);font:16px/1.5 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif}
+.cab{background:var(--azul);color:#fff;padding:18px 16px 26px;border-bottom:4px solid var(--oro)}
+.cab-in,.cuerpo{max-width:640px;margin:0 auto}
+.cab-fila{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cab img{height:34px;width:auto;display:block}
+.idioma{display:inline-flex;background:rgba(255,255,255,.12);border-radius:999px;padding:3px}
+.idioma button{border:0;background:none;color:#dfe6f2;font:700 13px Manrope,sans-serif;padding:7px 12px;border-radius:999px;cursor:pointer}
+.idioma button[aria-pressed=true]{background:var(--oro2);color:var(--azul)}
+h1{font:700 30px/1.1 Fraunces,Georgia,serif;margin:20px 0 6px}
+.cab p{margin:0;color:#dfe6f2}
+.datos{display:grid;gap:8px;margin:16px 0 0;padding:0;list-style:none}
+.datos li{display:flex;gap:10px;align-items:baseline;font-size:15px}
+.datos b{color:var(--oro2);min-width:92px;font-weight:700}
+.cuerpo{padding:18px 16px 60px}
+form,.listo{background:var(--panel);border:1px solid var(--linea);border-radius:18px;padding:20px 16px}
+h2{font:700 20px/1.2 Fraunces,Georgia,serif;margin:0 0 4px}
+.sub{color:var(--suave);font-size:14px;margin:0 0 16px}
+label.c{display:block;margin:14px 0 0;font-weight:700;font-size:14.5px}
+label.c small{font-weight:500;color:var(--suave)}
+input[type=text],input[type=tel],input[type=email],select,textarea{width:100%;margin-top:6px;padding:13px 12px;border:1px solid #b9c0cf;border-radius:12px;font:inherit;background:#fff;color:var(--texto)}
+textarea{min-height:96px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--azul2);outline-offset:1px}
+fieldset{border:0;padding:0;margin:14px 0 0}
+legend{font-weight:700;font-size:14.5px;padding:0;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{display:inline-flex;align-items:center;gap:6px;border:1px solid #b9c0cf;border-radius:999px;padding:8px 12px;font-size:14px;cursor:pointer;background:#fff}
+.chips input{accent-color:var(--azul)}
+.chips label:has(input:checked){background:#e8eefc;border-color:var(--azul2);font-weight:700}
+.archivo{margin-top:6px;border:2px dashed #b9c0cf;border-radius:14px;padding:16px;text-align:center;background:#fafbfd}
+.archivo input{width:100%;font:inherit}
+.archivo p{margin:8px 0 0;font-size:13px;color:var(--suave)}
+.casilla{display:flex;gap:10px;align-items:flex-start;margin-top:18px;font-size:14px}
+.casilla input{margin-top:3px;width:20px;height:20px;accent-color:var(--azul);flex:none}
+.trampa{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+button.enviar{width:100%;margin-top:20px;border:0;border-radius:999px;padding:16px;font:800 17px Manrope,sans-serif;color:var(--azul);background:linear-gradient(180deg,var(--oro2),var(--oro));cursor:pointer}
+button.enviar[disabled]{opacity:.6;cursor:progress}
+.error{display:none;margin-top:14px;padding:12px 14px;border-radius:12px;background:#fdecea;color:var(--mal);font-weight:600;font-size:14.5px}
+.error.ver{display:block}
+.nota{color:var(--suave);font-size:12.5px;margin:14px 0 0}
+.listo{text-align:center;padding:34px 18px}
+.listo .ok{width:64px;height:64px;border-radius:50%;background:#e7f4ec;color:var(--ok);display:grid;place-items:center;font-size:34px;margin:0 auto 12px}
+[hidden]{display:none!important}
+@media (min-width:560px){h1{font-size:36px}.dos{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}}
+</style>
+</head>
+<body>
+<header class="cab"><div class="cab-in">
+  <div class="cab-fila">
+    <img src="/vacantes/logo-blanco.png" alt="Mi Semago">
+    <div class="idioma" role="group" aria-label="Idioma / Language">
+      <button type="button" data-idioma="es" aria-pressed="true">Español</button>
+      <button type="button" data-idioma="en" aria-pressed="false">English</button>
+    </div>
+  </div>
+  <h1 data-t="titulo"></h1>
+  <p data-t="bajada"></p>
+  <ul class="datos" id="datos"></ul>
+</div></header>
+
+<main class="cuerpo">
+  <form id="f" novalidate>
+    <h2 data-t="f_titulo"></h2>
+    <p class="sub" data-t="f_sub"></p>
+
+    <label class="c"><span data-t="nombre"></span><input type="text" name="nombre" autocomplete="name" maxlength="80" required></label>
+    <div class="dos">
+      <label class="c"><span data-t="telefono"></span><input type="tel" name="telefono" autocomplete="tel" inputmode="tel" maxlength="20" required></label>
+      <label class="c"><span data-t="correo"></span> <small data-t="opcional"></small><input type="email" name="correo" autocomplete="email" maxlength="120"></label>
+    </div>
+    <label class="c"><span data-t="ciudad"></span><input type="text" name="ciudad" autocomplete="address-level2" maxlength="80" required></label>
+
+    <label class="c"><span data-t="experiencia"></span>
+      <select name="experiencia" required>
+        <option value="" data-t="elige"></option>
+        <option value="menos-1" data-t="e0"></option>
+        <option value="1-2" data-t="e1"></option>
+        <option value="3-5" data-t="e2"></option>
+        <option value="6-10" data-t="e3"></option>
+        <option value="mas-10" data-t="e4"></option>
+      </select>
+    </label>
+
+    <fieldset><legend><span data-t="areas"></span> <small data-t="varias" style="font-weight:500;color:var(--suave)"></small></legend>
+      <div class="chips" id="areas"></div>
+    </fieldset>
+
+    <label class="c"><span data-t="detalle"></span> <small data-t="opcional"></small><textarea name="detalle" maxlength="1500"></textarea></label>
+
+    <fieldset><legend data-t="lunsab"></legend>
+      <div class="chips"><label><input type="radio" name="lunes_a_sabado" value="si"> <span data-t="si"></span></label><label><input type="radio" name="lunes_a_sabado" value="no"> <span data-t="no"></span></label></div>
+    </fieldset>
+    <label class="c"><span data-t="inicio"></span> <small data-t="opcional"></small><input type="text" name="inicio" maxlength="120"></label>
+
+    <label class="c"><span data-t="cv"></span>
+      <div class="archivo"><input type="file" name="cv" id="cv" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.heic,application/pdf,image/*" required><p data-t="cv_ayuda"></p></div>
+    </label>
+
+    <fieldset><legend data-t="pref"></legend>
+      <div class="chips"><label><input type="radio" name="contacto_pref" value="llamada" checked> <span data-t="p_llamada"></span></label><label><input type="radio" name="contacto_pref" value="whatsapp"> WhatsApp</label><label><input type="radio" name="contacto_pref" value="correo"> <span data-t="p_correo"></span></label></div>
+    </fieldset>
+    <fieldset><legend data-t="pidioma"></legend>
+      <div class="chips"><label><input type="radio" name="contacto_idioma" value="es"> Español</label><label><input type="radio" name="contacto_idioma" value="en"> English</label><label><input type="radio" name="contacto_idioma" value="ambos"> <span data-t="ambos"></span></label></div>
+    </fieldset>
+
+    <div class="trampa" aria-hidden="true"><label>Website<input type="text" name="sitio" tabindex="-1" autocomplete="off"></label></div>
+
+    <label class="casilla"><input type="checkbox" name="permiso" required><span data-t="permiso"></span></label>
+
+    <div class="error" id="error" role="alert"></div>
+    <button class="enviar" type="submit" id="enviar" data-t="enviar"></button>
+    <p class="nota" data-t="nota"></p>
+  </form>
+
+  <section class="listo" id="listo" hidden>
+    <div class="ok">✓</div>
+    <h2 data-t="listo_t"></h2>
+    <p data-t="listo_p"></p>
+  </section>
+</main>
+
+<script>
+// Lo que se sabe del puesto. No agregar aquí nada que Mi Semago no haya confirmado.
+const VACANTE = 'mecanico-industrial'
+const T = {
+  es: {
+    titulo: 'Mecánico o mecánica industrial', bajada: 'Mi Semago · planta de quesos en Paterson, Nueva Jersey',
+    datos: [['Pago', 'Desde $25 por hora, según experiencia'], ['Horario', 'Lunes a sábado. El turno se define en la entrevista'], ['Lugar', 'Presencial en Paterson, NJ']],
+    f_titulo: 'Solicitud de empleo', f_sub: 'Llénala en 2 minutos. Una persona de Mi Semago revisa tu solicitud y te contacta.',
+    nombre: 'Nombre completo', telefono: 'Teléfono', correo: 'Correo electrónico', opcional: '(opcional)', ciudad: 'Ciudad donde vives',
+    experiencia: 'Años de experiencia como mecánico o mecánica industrial', elige: 'Elige una opción', e0: 'Menos de 1 año', e1: '1 a 2 años', e2: '3 a 5 años', e3: '6 a 10 años', e4: 'Más de 10 años',
+    areas: '¿En qué tienes experiencia?', varias: '(marca todas las que apliquen)',
+    a: { mecanica: 'Mecánica', electrica: 'Eléctrica', neumatica: 'Neumática', hidraulica: 'Hidráulica', soldadura: 'Soldadura', refrigeracion: 'Refrigeración', plc: 'PLC / controles', alimentos: 'Equipo de alimentos o lácteos' },
+    detalle: 'Cuéntanos de tu experiencia', lunsab: '¿Puedes trabajar de lunes a sábado?', si: 'Sí', no: 'No', inicio: '¿Cuándo podrías empezar?',
+    cv: 'Tu currículum (résumé)', cv_ayuda: 'PDF, Word o una foto clara. Máximo 10 MB.',
+    pref: '¿Cómo prefieres que te contactemos?', p_llamada: 'Llamada', p_correo: 'Correo', pidioma: '¿En qué idioma?', ambos: 'Cualquiera',
+    permiso: 'Acepto que Mi Semago me contacte por teléfono, WhatsApp o correo sobre esta solicitud de empleo.',
+    enviar: 'Enviar solicitud', enviando: 'Enviando…', subiendo: 'Subiendo tu currículum…',
+    nota: 'Solo usamos tus datos para esta solicitud de empleo.',
+    listo_t: '¡Recibimos tu solicitud!', listo_p: 'Gracias. Una persona de Mi Semago va a revisar tu currículum y te contactará si tu perfil es el que buscamos.',
+    falta_cv: 'Sube tu currículum (résumé)', peso: 'El archivo pesa más de 10 MB', red: 'No se pudo enviar. Revisa tu internet e intenta otra vez.', falta_lunsab: 'Dinos si puedes trabajar de lunes a sábado',
+  },
+  en: {
+    titulo: 'Industrial Mechanic', bajada: 'Mi Semago · cheese plant in Paterson, New Jersey',
+    datos: [['Pay', 'Starting at $25 per hour, based on experience'], ['Schedule', 'Monday to Saturday. Shift is set at the interview'], ['Location', 'On-site in Paterson, NJ']],
+    f_titulo: 'Job application', f_sub: 'It takes 2 minutes. A person from Mi Semago reviews your application and contacts you.',
+    nombre: 'Full name', telefono: 'Phone', correo: 'Email', opcional: '(optional)', ciudad: 'City where you live',
+    experiencia: 'Years of experience as an industrial mechanic', elige: 'Choose one', e0: 'Less than 1 year', e1: '1 to 2 years', e2: '3 to 5 years', e3: '6 to 10 years', e4: 'More than 10 years',
+    areas: 'What do you have experience in?', varias: '(check all that apply)',
+    a: { mecanica: 'Mechanical', electrica: 'Electrical', neumatica: 'Pneumatics', hidraulica: 'Hydraulics', soldadura: 'Welding', refrigeracion: 'Refrigeration', plc: 'PLC / controls', alimentos: 'Food or dairy equipment' },
+    detalle: 'Tell us about your experience', lunsab: 'Can you work Monday to Saturday?', si: 'Yes', no: 'No', inicio: 'When could you start?',
+    cv: 'Your résumé', cv_ayuda: 'PDF, Word or a clear photo. 10 MB maximum.',
+    pref: 'How would you like us to contact you?', p_llamada: 'Phone call', p_correo: 'Email', pidioma: 'In which language?', ambos: 'Either',
+    permiso: 'I agree that Mi Semago may contact me by phone, WhatsApp or email about this job application.',
+    enviar: 'Submit application', enviando: 'Sending…', subiendo: 'Uploading your résumé…',
+    nota: 'We only use your information for this job application.',
+    listo_t: 'We received your application!', listo_p: 'Thank you. A person from Mi Semago will review your résumé and contact you if your profile is a match.',
+    falta_cv: 'Upload your résumé', peso: 'The file is larger than 10 MB', red: 'It could not be sent. Check your connection and try again.', falta_lunsab: 'Tell us if you can work Monday to Saturday',
+  },
+}
+const AREAS = ['mecanica', 'electrica', 'neumatica', 'hidraulica', 'soldadura', 'refrigeracion', 'plc', 'alimentos']
+const q = new URLSearchParams(location.search)
+let idioma = q.get('lang') === 'en' || (!q.get('lang') && /^en/i.test(navigator.language || '')) ? 'en' : 'es'
+const fuente = (q.get('f') || '').slice(0, 120)
+const $ = (s) => document.querySelector(s)
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+
+function pintar() {
+  const t = T[idioma]
+  document.documentElement.lang = idioma
+  document.title = `Mi Semago · ${t.f_titulo}`
+  document.querySelectorAll('[data-t]').forEach((e) => { if (typeof t[e.dataset.t] === 'string') e.textContent = t[e.dataset.t] })
+  document.querySelectorAll('[data-idioma]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.idioma === idioma)))
+  $('#datos').innerHTML = t.datos.map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')
+  const marcadas = new Set([...document.querySelectorAll('#areas input:checked')].map((x) => x.value))
+  $('#areas').innerHTML = AREAS.map((k) => `<label><input type="checkbox" name="areas" value="${k}" ${marcadas.has(k) ? 'checked' : ''}> ${esc(t.a[k])}</label>`).join('')
+  if (!document.querySelector('[name=contacto_idioma]:checked')) document.querySelector(`[name=contacto_idioma][value=${idioma}]`).checked = true
+}
+document.querySelectorAll('[data-idioma]').forEach((b) => (b.onclick = () => { idioma = b.dataset.idioma; pintar() }))
+pintar()
+
+const error = (m) => { const e = $('#error'); e.textContent = m || ''; e.classList.toggle('ver', Boolean(m)); if (m) e.scrollIntoView({ block: 'center', behavior: 'smooth' }) }
+async function api(cuerpo) {
+  const r = await fetch('/.netlify/functions/vacantes', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ vacante: VACANTE, idioma, ...cuerpo }) })
+  const d = await r.json().catch(() => ({}))
+  if (!r.ok || d.ok === false) throw Object.assign(new Error(d.error || T[idioma].red), { campo: d.campo })
+  return d
+}
+
+$('#f').addEventListener('submit', async (ev) => {
+  ev.preventDefault()
+  const t = T[idioma]
+  const f = ev.target
+  const boton = $('#enviar')
+  error('')
+  if (!f.reportValidity()) return
+  const archivo = $('#cv').files[0]
+  if (!archivo) return error(t.falta_cv)
+  if (archivo.size > 10 * 1024 * 1024) return error(t.peso)
+  const lunsab = f.querySelector('[name=lunes_a_sabado]:checked')?.value
+  if (!lunsab) return error(t.falta_lunsab)
+  boton.disabled = true
+  try {
+    boton.textContent = t.subiendo
+    const cfg = await fetch('/.netlify/functions/config').then((r) => r.json()).catch(() => ({}))
+    const permiso = await api({ accion: 'subir', archivo: archivo.name, tipo: archivo.type, tamano: archivo.size, sitio: f.sitio.value })
+    if (permiso.subir) {
+      const cuerpo = new FormData()
+      cuerpo.append('cacheControl', '3600')
+      cuerpo.append('', new File([archivo], permiso.ruta.split('/').pop(), { type: permiso.tipo || archivo.type }))
+      const sube = await fetch(permiso.subir, { method: 'PUT', headers: { ...(cfg.anon ? { apikey: cfg.anon } : {}), 'x-upsert': 'false' }, body: cuerpo })
+      if (!sube.ok) throw new Error(t.red)
+    }
+    boton.textContent = t.enviando
+    await api({
+      accion: 'enviar', sitio: f.sitio.value, cv_ruta: permiso.ruta || '', fuente,
+      nombre: f.nombre.value, telefono: f.telefono.value, correo: f.correo.value, ciudad: f.ciudad.value,
+      experiencia: f.experiencia.value, areas: [...f.querySelectorAll('[name=areas]:checked')].map((x) => x.value), detalle: f.detalle.value,
+      lunes_a_sabado: lunsab === 'si', inicio: f.inicio.value,
+      contacto_pref: f.querySelector('[name=contacto_pref]:checked').value, contacto_idioma: f.querySelector('[name=contacto_idioma]:checked')?.value || idioma,
+      permiso: f.permiso.checked,
+    })
+    f.hidden = true
+    $('#listo').hidden = false
+    scrollTo({ top: 0, behavior: 'smooth' })
+  } catch (err) {
+    error(err.message || t.red)
+    if (err.campo && f[err.campo]?.focus) f[err.campo].focus()
+  } finally {
+    boton.disabled = false
+    boton.textContent = T[idioma].enviar
+  }
+})
+</script>
+</body>
+</html>

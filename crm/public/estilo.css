@@ -1727,3 +1727,35 @@ kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; 
 .upc-sin { display: flex; flex-wrap: wrap; gap: 8px; }
 .etq-dpi { display: inline-flex; align-items: center; gap: 6px; font: 600 13px var(--display); color: #4a433d; }
 .etq-dpi select { padding: 6px 8px; border-radius: 10px; }
+
+/* ===========================================================================
+   Candidatos a vacantes (public/candidatos.js)
+   =========================================================================== */
+.cands { display: grid; gap: 12px; }
+.cand-enlace { font-size: 13px; color: var(--suave); overflow-wrap: anywhere; }
+.cand-filtros { display: flex; flex-wrap: wrap; gap: 6px; }
+.cand-filtros button { border: 1px solid var(--linea-2); background: var(--vidrio); color: var(--texto); border-radius: 999px; padding: 7px 12px; font: 600 13px var(--cuerpo); cursor: pointer; }
+.cand-filtros button b { margin-left: 4px; color: var(--suave); }
+.cand-filtros button.on { background: var(--marca); color: var(--sobre-marca); border-color: var(--marca); }
+.cand-filtros button.on b { color: inherit; }
+.cand-busca { width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--linea-2); background: var(--panel); color: var(--texto); font: inherit; }
+.cand-lista { display: grid; gap: 8px; }
+.cand { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--vidrio); border: 1px solid var(--linea); border-radius: 14px; padding: 12px; cursor: pointer; color: var(--texto); font: inherit; min-width: 0; }
+.cand:hover { border-color: var(--linea-2); }
+.cand-ini { width: 40px; height: 40px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--marca-fondo); font: 700 17px var(--display); }
+.cand-tx { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.cand-tx b { font-size: 15px; }
+.cand-tx span { font-size: 13px; }
+.cand-tx small { font-size: 12px; color: var(--suave); }
+.chip.cand-nuevo { background: var(--info-fondo); color: var(--info); }
+.chip.cand-revisado { background: var(--gris-fondo); }
+.chip.cand-contactado { background: var(--morado-fondo); color: var(--morado); }
+.chip.cand-entrevista { background: var(--aviso-fondo); color: var(--aviso); }
+.chip.cand-contratado { background: var(--ok-fondo); color: var(--ok); }
+.chip.cand-descartado { background: var(--mal-fondo); color: var(--mal); }
+.cand-cv { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 4px; }
+.cand-cv small { color: var(--suave); overflow-wrap: anywhere; }
+.cand-detalle { white-space: pre-line; background: var(--panel-2); border: 1px solid var(--linea); border-radius: 12px; padding: 10px 12px; margin: 10px 0 0; font-size: 14px; }
+.cand-select, .cand-notas { width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--linea-2); background: var(--panel); color: var(--texto); font: inherit; }
+.cand-notas { min-height: 110px; resize: vertical; }
+@media (max-width: 760px) { .cands { padding: 0 12px 12px; } .cand { align-items: flex-start; flex-wrap: wrap; } }

@@ -104,6 +104,7 @@ export default async (req) => {
       for (const s of SECCIONES) perfil[s] = d[s] !== false
       perfil.pide_extras = perfil.ve_parrilla && d.pide_extras === true
       perfil.ve_leads = d.ve_leads === true
+      perfil.ve_candidatos = d.ve_candidatos === true
       perfil.ultron = d.rol === 'cliente' && d.ultron === true
       try {
         await sb(`/rest/v1/perfiles?id=eq.${user.id}`, { servicio: true, method: 'PATCH', body: perfil })
