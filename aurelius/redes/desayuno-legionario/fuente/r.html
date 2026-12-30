@@ -1,0 +1,103 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:M;font-weight:800;src:url(assets/mont.woff2)}
+@font-face{font-family:K;src:url(assets/marker.woff2)}
+*{margin:0;padding:0;box-sizing:border-box}body{width:1080px;height:1920px;overflow:hidden;background:#000;position:relative}
+#bg{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:50% 50%}
+#vig{position:absolute;inset:0;background:radial-gradient(ellipse 90% 75% at 50% 50%,rgba(0,0,0,0) 55%,rgba(0,0,0,.55) 100%)}
+#dim{position:absolute;inset:0;background:#000;opacity:0}
+#fl{position:absolute;inset:0;background:#fff;opacity:0}
+#frame{position:absolute;inset:26px;border:6px solid #f2c45c;border-radius:10px;opacity:0;box-shadow:0 0 0 2000px rgba(0,0,0,0)}
+svg{position:absolute;left:0;top:0}
+.lab{position:absolute;font-family:K;font-size:62px;color:#f2c45c;text-shadow:0 4px 0 #000,0 0 14px rgba(0,0,0,.95),2px 2px 0 #000;opacity:0;white-space:nowrap;transform-origin:0 50%}
+.lab.w{color:#fff}
+#hook{position:absolute;left:50px;right:50px;top:420px;text-align:center;font-family:M;font-weight:800;font-size:96px;line-height:1.05;color:#fff;-webkit-text-stroke:3px #000;paint-order:stroke;text-shadow:0 6px 22px rgba(0,0,0,.9);opacity:0}
+#hook i{font-style:normal;font-family:K;color:#f2c45c;font-size:150px;-webkit-text-stroke:4px #000}
+#si{position:absolute;left:0;right:0;top:860px;text-align:center;opacity:0}
+#si span{display:inline-block;font-family:K;font-size:88px;color:#111;background:#f2c45c;padding:6px 34px;border-radius:14px;transform:rotate(-5deg);box-shadow:0 8px 24px rgba(0,0,0,.6)}
+#tit{position:absolute;left:0;right:0;top:250px;text-align:center;opacity:0}
+#tit div{display:inline-block;font-family:M;font-weight:800;font-size:58px;color:#111;background:#f2c45c;padding:10px 28px;border-radius:12px;transform:rotate(-2deg);box-shadow:0 8px 24px rgba(0,0,0,.6)}
+#opts{position:absolute;left:60px;right:60px;top:1420px;text-align:center;font-family:K;font-size:44px;color:#fff;text-shadow:0 3px 0 #000,0 0 12px #000;opacity:0}
+#ticket{position:absolute;left:190px;width:700px;top:560px;background:#fbf7ee;border-radius:8px;padding:40px 50px 46px;transform:rotate(-3deg);box-shadow:0 20px 50px rgba(0,0,0,.7);opacity:0;font-family:M;font-weight:800;color:#222}
+#ticket h3{font-size:40px;letter-spacing:3px;text-align:center;margin-bottom:24px;color:#555}
+#ticket .r{display:flex;justify-content:space-between;font-size:44px;line-height:1.55;border-bottom:3px dashed #ccc}
+#ticket .t{display:flex;justify-content:space-between;font-size:62px;margin-top:18px;position:relative}
+#strike{position:absolute;left:-14px;right:-14px;top:50%;height:10px;background:#d8302a;border-radius:5px;transform-origin:0 50%;transform:scaleX(0) rotate(-4deg)}
+#stamp{position:absolute;left:0;right:0;top:1190px;text-align:center;opacity:0}
+#stamp span{display:inline-block;font-family:K;font-size:210px;line-height:1;color:#f2c45c;-webkit-text-stroke:6px #000;paint-order:stroke;transform:rotate(-8deg);text-shadow:0 10px 30px rgba(0,0,0,.8)}
+#cap{position:absolute;left:80px;right:80px;top:1610px;text-align:center}
+#cap span{font-family:M;font-weight:800;font-size:50px;line-height:1.45;background:rgba(0,0,0,.78);color:#fff;padding:6px 16px;border-radius:10px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+#cap b{color:#f2c45c}
+#end{position:absolute;inset:0;opacity:0;background:url(assets/marmol.jpg) center/cover}
+#end:before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 50% 40%,rgba(12,9,6,.55),rgba(8,6,4,.86))}
+#end .in{position:absolute;left:0;right:0;top:0;bottom:0;text-align:center}
+#elogo{position:absolute;left:50%;top:230px;height:330px;transform:translateX(-50%);filter:drop-shadow(0 6px 20px rgba(0,0,0,.8))}
+.e{position:absolute;left:0;right:0;text-align:center;opacity:0}
+#e1{top:620px;font-family:M;font-weight:800;font-size:54px;color:#fff;letter-spacing:2px}
+#e2{top:690px;font-family:K;font-size:190px;line-height:1.05;color:#f2c45c;-webkit-text-stroke:5px #000;paint-order:stroke}
+#e3{top:930px}#e3 span{display:inline-block;font-family:M;font-weight:800;font-size:50px;color:#111;background:#f2c45c;padding:10px 26px;border-radius:12px}
+#e4{top:1060px;font-family:M;font-weight:800;font-size:46px;color:#fff;letter-spacing:1px}
+#e5{top:1130px;font-family:M;font-weight:800;font-size:40px;color:#f2c45c}
+</style></head><body>
+<img id="bg"><div id="vig"></div><div id="dim"></div>
+<div id="frame"></div>
+<svg width="1080" height="1920" id="sv"></svg>
+<div id="hook">¿DESAYUNO COMPLETO<br>POR <i>$149</i>?</div><div id="si"><span>¡EN AURELIUS, SÍ!</span></div>
+<div id="tit"><div id="titt">DESAYUNO DEL LEGIONARIO</div></div>
+<div id="opts">chilaquiles · enchiladas · molletes<br>sincronizadas · hot cakes</div>
+<div id="ticket"><h3>POR SEPARADO</h3><div class="r"><span>Chilaquiles</span><span>$155</span></div><div class="r"><span>Jugo de naranja</span><span>$59</span></div><div class="r"><span>Pan dulce</span><span>$35</span></div><div class="t"><span>TOTAL</span><span style="position:relative">$249<div id="strike"></div></span></div></div>
+<div id="stamp"><span id="stt">$149</span></div>
+<div id="labs"></div>
+<div id="end"><div class="in"><img id="elogo" src="assets/logo.png">
+<div class="e" id="e1">DESAYUNO DEL LEGIONARIO</div><div class="e" id="e2">$149</div>
+<div class="e" id="e3"><span>EXPRESS $109 · 8 A 10 AM</span></div>
+<div class="e" id="e4">LUNES A VIERNES · 8 AM A 12 PM</div><div class="e" id="e5">PLAZA ALLENDE · COACALCO</div></div></div>
+<div id="cap"></div><div id="fl"></div>
+<script>
+let D;const ready=Promise.all([fetch('tl.json').then(r=>r.json()),document.fonts.ready]).then(([a])=>{D=a;build()});
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),eo=x=>1-Math.pow(1-cl(x),3);
+// anotaciones: [inicio, fin, tipo, datos]
+let AN=[];
+function circ(cx,cy,rx,ry){let d='';for(let i=0;i<=64;i++){const a=-1.9+i/64*2*Math.PI*1.08;const w=1+0.06*Math.sin(i*0.7);d+=(i?'L':'M')+(cx+rx*w*Math.cos(a)).toFixed(1)+' '+(cy+ry*w*Math.sin(a)).toFixed(1)}return d}
+function build(){const E=D.ev;const f1e=E.sep-0.1,f2s=Math.max(E.chq,E.freeze2+0.05);
+ AN=[
+  {t0:E.platillo,t1:f1e,d:circ(740,1190,215,150),lab:['TU PLATILLO<br>FAVORITO',470,920]},
+  {t0:E.cafe,t1:f1e,d:circ(528,560,105,140),lab:['CAFÉ O JUGO',90,420]},
+  {t0:E.pan,t1:f1e,d:circ(700,770,150,110),lab:['PAN DULCE',730,600]},
+  {t0:f2s,t1:D.ev.cierre,d:circ(640,1300,250,170),lab:['CHILAQUILES<br>O MOLLETES',90,1030]},
+  {t0:E.cafe2,t1:D.ev.cierre,d:'',lab:['+ CAFÉ',700,1010]},
+  {t0:E.hora,t1:D.ev.cierre,d:'',lab:['DE 8 A 10 AM',330,360],w:1}];
+ const sv=document.getElementById('sv');const lb=document.getElementById('labs');
+ AN.forEach((a,i)=>{if(a.d){const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',a.d);p.setAttribute('fill','none');p.setAttribute('stroke','#f2c45c');p.setAttribute('stroke-width','12');p.setAttribute('stroke-linecap','round');p.style.filter='drop-shadow(0 3px 0 #000) drop-shadow(0 0 6px rgba(0,0,0,.8))';const L=p.getTotalLength?0:0;sv.appendChild(p);a.p=p}
+  const l=document.createElement('div');l.className='lab'+(a.w?' w':'');l.innerHTML=a.lab[0];l.style.left=a.lab[1]+'px';l.style.top=a.lab[2]+'px';lb.appendChild(l);a.l=l})}
+window.seek=async function(t){await ready;const E=D.ev;
+ const fi=Math.min(Math.round(t*30),D.nf-1);const bg=document.getElementById('bg');const src='fr/f'+String(fi).padStart(5,'0')+'.jpg';
+ if(!bg.src.endsWith(src)){bg.src=src;await bg.decode().catch(()=>{})}
+ const seg=D.tl.find(s=>t<s.t1)||D.tl[D.tl.length-1];const u=t-seg.t0;const fz=seg.n.startsWith('freeze');
+ bg.style.transform=`scale(${fz?1.06+0.02*cl(u/12):1.02+0.03*u/(seg.t1-seg.t0)}) rotate(${fz?-1.2*eo(u/0.25):0}deg)`;
+ document.getElementById('frame').style.opacity=fz?eo(u/0.2):0;document.getElementById('frame').style.transform=`rotate(${fz?-1.2*eo(u/0.25):0}deg)`;
+ document.getElementById('fl').style.opacity=(fz&&u<0.2)?0.8*(1-u/0.2):(seg.t0>0&&!fz&&u<0.1?0.3*(1-u/0.1):0);
+ // gancho
+ const hk=document.getElementById('hook');const hv=t>=E.hookq&&t<E.freeze1;const hkk=eo((t-E.hookq)/0.25);hk.style.opacity=hv?hkk:0;hk.style.transform=`scale(${1.2-0.2*hkk})`;
+ const si=document.getElementById('si');const sk=eo((t-E.hooksi)/0.18);si.style.opacity=(t>=E.hooksi&&t<E.freeze1)?sk:0;si.style.transform=`scale(${1.6-0.6*sk})`;
+ // título del paquete
+ const tt=document.getElementById('titt');const ti=document.getElementById('tit');
+ let tv=0,tx='';if(t>=E.titulo&&t<E.sep-0.1){tv=eo((t-E.titulo)/0.2);tx='DESAYUNO DEL LEGIONARIO'}else if(t>=E.express&&t<E.cierre){tv=eo((t-E.express)/0.2);tx='EXPRESS · PARA LLEVAR PRISA'}
+ if(tt.textContent!==tx)tt.textContent=tx;ti.style.opacity=tv;ti.style.transform=`scale(${1.3-0.3*tv})`;
+ const op=document.getElementById('opts');op.style.opacity=(t>=E.platillo+0.3&&t<E.sep-0.1)?eo((t-E.platillo-0.3)/0.3):0;
+ // anotaciones a mano
+ AN.forEach(a=>{const on=t>=a.t0&&t<a.t1;const k=cl((t-a.t0)/0.45);if(a.p){const L=a.p.getTotalLength();a.p.style.strokeDasharray=L;a.p.style.strokeDashoffset=on?L*(1-eo(k)):L;a.p.style.opacity=on?1:0}
+  const lk=eo((t-a.t0-0.15)/0.2);a.l.style.opacity=on?lk:0;a.l.style.transform=`scale(${on?1.3-0.3*lk:1}) rotate(-4deg)`});
+ // cuenta
+ const tk=document.getElementById('ticket');const tv2=t>=E.sep-0.15&&t<17.9;const tkk=eo((t-(E.sep-0.15))/0.25);tk.style.opacity=tv2?tkk:0;tk.style.transform=`rotate(-3deg) translateY(${60*(1-tkk)}px)`;
+ document.getElementById('dim').style.opacity=tv2?0.55*tkk:(t>=E.cierre?0:0);
+ document.getElementById('strike').style.transform=`scaleX(${t>=E.tache?eo((t-E.tache)/0.25):0}) rotate(-4deg)`;
+ const st=document.getElementById('stamp');const stk=eo((t-E.p149)/0.18);st.style.opacity=(t>=E.p149&&t<17.9)?stk:0;st.style.transform=`scale(${1.8-0.8*stk})`;
+ // subtítulos
+ const c=D.subs.find(x=>t>=x[0]&&t<x[1]);const ce=document.getElementById('cap');let h=c?'<span>'+c[2].replace(/(\$\d+|Legionario|Express|emperador)/g,'<b>$1</b>')+'</span>':'';
+ if(ce.innerHTML!==h)ce.innerHTML=h;ce.style.opacity=c?eo((t-c[0])/0.1):0;ce.style.top=t>=E.cierre?'1390px':'1610px';
+ // cierre mármol y oro
+ const en=document.getElementById('end');const ek=t>=E.cierre?eo((t-E.cierre)/0.3):0;en.style.opacity=ek;
+ document.getElementById('elogo').style.transform=`translateX(-50%) scale(${0.85+0.15*ek})`;
+ [['e1',0.3],['e2',0.55],['e3',1.2],['e4',1.7],['e5',2.6]].forEach(([id,a])=>{const e=document.getElementById(id);const k=t>=E.cierre?eo((t-E.cierre-a)/0.3):0;e.style.opacity=k;e.style.transform=`translateY(${24*(1-k)}px) scale(${id=='e2'?1.3-0.3*k:1})`});
+};
+</script></body></html>
