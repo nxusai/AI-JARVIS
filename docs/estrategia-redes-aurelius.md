@@ -103,7 +103,7 @@ Se basa en tres investigaciones del 24 dic 2026: qué convierte, casos de éxito
 | **0 a 1.5 s · Gancho** | Empezar en el clímax: el desfile llegando, el chorro de cerveza, una carcajada del equipo o una cara de sorpresa | Movimiento desde el primer cuadro. Texto de gancho de 1 línea (máx. 7 palabras) en el tercio medio. Sin logo ni intro |
 | **1.5 a 3 s · Promesa** | Qué es y cuánto: "Todo esto por $269", "Cerveza sin límite", "Sábados de karaoke" | La oferta tiene que entenderse antes del segundo 3 |
 | **3 s al final menos 3 · Prueba** | Cortes de 1 a 2 s: platillos reales, gente, reacciones | Sonido real (plancha, risas, brindis) más voz de Aurelius encima. Subtítulos siempre |
-| **Últimos 2 a 3 s · Acción** | 1 sola instrucción: "Escribe CUMPLE", "Mándaselo a con quién vienes", "Plaza Allende, Coacalco · 8 am a 11 pm" | Logo real de fondo, sin cortinilla larga. Que el final enganche con el inicio (loop) |
+| **Últimos 2 a 3 s · Acción** | 1 sola instrucción: "Escribe CUMPLE", "Mándaselo a con quién vienes", "Plaza Pasaje Allende, Coacalco · 8 am a 11 pm" | Logo real de fondo, sin cortinilla larga. Que el final enganche con el inicio (loop) |
 
 **Reglas de edición:**
 - **Formato:** 1080 × 1920, 30 fps.
@@ -259,7 +259,7 @@ Eduardo pidió estudiar cómo hacen sus volantes los restaurantes y si las letra
 ## 7. Textos (captions) y llamados a la acción
 
 - **Línea 1:** el gancho y la palabra clave local, por ejemplo "Buffet mexicano en Coacalco: todo esto por $269". Google indexa captions de cuentas profesionales desde jul 2025, según blogs (falta el anuncio oficial).
-- **Luego:** qué incluye, horario, "Plaza Allende · Coacalco" y **una** sola llamada a la acción.
+- **Luego:** qué incluye, horario, "Plaza Pasaje Allende · Coacalco" y **una** sola llamada a la acción.
 - **3 a 5 hashtags específicos:** #Coacalco #ComeTodo #BuffetMexicano #Aurelius.
 - **Llamadas a la acción que generan envíos y guardados:**
   - "Mándaselo a con quién vienes"
@@ -330,7 +330,7 @@ Eduardo pidió estudiar cómo hacen sus volantes los restaurantes y si las letra
    - Palabra clave CUMPLE en ManyChat con código.
    - Faltan las condiciones de Eduardo.
 4. **Armar la palabra clave y el código en ManyChat** para cada campaña, y anotar los canjes.
-5. **Google Business Profile completo:** horario de 8 a 23, fotos reales, menú, publicaciones de oferta. Confirmar si es Plaza o Pasaje Allende.
+5. **Google Business Profile completo:** horario de 8 a 23, fotos reales, menú, publicaciones de oferta. La dirección es "Plaza Pasaje Allende" (confirmado por Eduardo el 31 dic 2026).
 
 ---
 
@@ -386,3 +386,6 @@ Eduardo pidió estudiar cómo hacen sus volantes los restaurantes y si las letra
 
 ## 0e. Siempre "AURELIUS COACALCO" (31 dic 2026, regla de Eduardo)
 En cada pieza (video, flyer, post, descripción), además de la dirección, poner **"AURELIUS COACALCO"**. Así nos encuentran en Google y en todos los mapas buscando solo eso. En las descripciones va también 📍 Aurelius Coacalco.
+
+## 0f. La dirección es "PLAZA PASAJE ALLENDE" (31 dic 2026, confirmado por Eduardo)
+Escribirla siempre así: **Plaza Pasaje Allende · C. Ignacio Allende 20-A · Coacalco**. Nunca solo "Plaza Allende". Va junto con "AURELIUS COACALCO" (regla 0e). Las piezas anteriores al 31 dic dicen "Plaza Allende": si se vuelven a usar, corregirlas.

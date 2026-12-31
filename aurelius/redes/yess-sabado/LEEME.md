@@ -9,7 +9,7 @@
 ## Datos del evento (confirmados)
 - El sábado es el **2 de enero de 2027**: el 31 de dic de 2026 cae jueves.
 - Yess canta desde las 7 pm. Hay karaoke y la mesa ganadora se lleva una botella gratis.
-- Dirección: Plaza Allende · C. Ignacio Allende 20-A · Coacalco. **Falta confirmar si es "Plaza" o "Pasaje" Allende.**
+- Dirección: Plaza Allende · C. Ignacio Allende 20-A · Coacalco. Lo correcto es **Plaza Pasaje Allende**: el reel y el flyer dicen "Plaza Allende" y hay que corregirlos.
 
 ## Estructura del reel (estilo E y cierre 3)
 1. **0–4.6 s:** Yess cantando (su toma más cerca), "🔊 SUBE EL VOLUMEN" y "ESTE SÁBADO · EN VIVO EN AURELIUS".
@@ -48,7 +48,7 @@
 Desde las 7 pm. Y como es sábado, también hay KARAOKE: la mesa que gane se lleva una botella GRATIS 🍾
 Arranca el año cantando en el imperio del come todo.
 📍 AURELIUS COACALCO (búscanos así en Google Maps)
-Plaza Allende, C. Ignacio Allende 20-A, Coacalco
+Plaza Pasaje Allende, C. Ignacio Allende 20-A, Coacalco
 ⏰ Llega temprano, aquí no se aparta mesa.
 Solo mayores de edad. 
 #AureliusCoacalco #Coacalco #MusicaEnVivo #Karaoke #Aurelius #ConquistandoElComeTodo
