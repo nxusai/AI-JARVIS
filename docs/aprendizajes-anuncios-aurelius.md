@@ -245,3 +245,9 @@ Estados: **confirmado** (visto en pantalla o en una página oficial), **pendient
 - Eduardo eligió 2 paquetes: **Desayuno del Legionario $149** (platillo + café o jugo + pan dulce) y **Express $109** (chilaquiles o molletes con café, de 8 a 10 am). Vigencia propuesta: lunes a viernes de 8 am a 12 pm. Precios sin revisar contra costos de cocina.
 - Reel y post en `aurelius/redes/desayuno-legionario/` (estilo H, cierre 1). Para medir: cupón AUR-DESAYUNO por ManyChat con la palabra DESAYUNO, contado en caja, por 4 semanas.
 - Sigue faltando video propio de desayunos con gente; las tomas son del influencer.
+
+### Juntas de negocios (31 dic 2026)
+- Eduardo pidió promover Aurelius para juntas de negocios, "profesional, investiga primero, sorpréndeme". Reel y foto en `aurelius/redes/juntas-negocios/` (estilo G versión empresa "Orden del día", cierre 2).
+- Técnica nueva que funciona: **rastrear la pantalla del salón** (IMG_4516, OpenCV) y poner láminas propias. Sirve para contar la historia en la pantalla y para quitar a famosos de cuadro. Código en `fuente/track.py` y `fuente/edl.py`.
+- Hueco en la competencia: en la zona se rentan salas de juntas por hora (Tlalnepantla $100–200/h según clasificados; Acacias Corporativo en Coacalco), sin comida ni ambiente; casi ningún restaurante anuncia juntas.
+- Por confirmar: enlace del formulario de cotización que mencionó Eduardo (no está en el repo), si las pantallas aceptan laptop, y la capacidad.

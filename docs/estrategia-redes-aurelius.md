@@ -210,10 +210,11 @@ Eduardo, textual: "conforme hagas videos, hay que cambiar para que no todos los 
 | 26 dic 2026 | Volvimos: regreso a horario normal | D (al ritmo, Cinzel + Cormorant) | 3 |
 | 27 dic 2026 | Desayuno come todo "Empieza la semana" (tomas del influencer, voz de siempre) | B (cine, Cinzel + Montserrat) | 4 |
 | 30 dic 2026 | Desayuno del Legionario $149 + Express $109 (tomas del influencer, voz de siempre) | H (comentario del emperador: congelar y dibujar) | 1 |
+| 31 dic 2026 | Juntas de negocios "Orden del día" (pantalla rastreada con láminas, tomas 4K del lugar vacío) | G (versión empresa: puntos del orden del día) | 2 |
 | 28 dic 2026 | Eventos privados v1 "Crónica" (descartada: lenta, lugar vacío) | G | 2 |
 | 28 dic 2026 | ✅ Eventos privados v4 "POV: te tocó organizar…" (todo tipo de eventos, recorrido del lugar, vacío → lleno, voz con chistes) | F (pantalla dividida + al ritmo, Montserrat + Cinzel) | 5 |
 
-**Siguiente video:** usar C, E o G y un cierre distinto del 1 y del 5.
+**Siguiente video:** usar C o E y un cierre distinto del 1 y del 2.
 
 ---
 

@@ -1,0 +1,75 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:M;font-weight:800;src:url(assets/mont.woff2)}
+@font-face{font-family:C;font-weight:700;src:url(assets/cinzel-latin-700-normal.woff2)}
+@font-face{font-family:C5;src:url(assets/cinzel-latin-500-normal.woff2)}
+*{margin:0;padding:0;box-sizing:border-box}body{width:1080px;height:1920px;overflow:hidden;background:#000;position:relative}
+#bg{position:absolute;left:0;top:0;width:1080px;height:1920px}
+#grad{position:absolute;left:0;right:0;bottom:0;height:900px;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.62))}
+#gradt{position:absolute;left:0;right:0;top:0;height:360px;background:linear-gradient(0deg,rgba(0,0,0,0),rgba(0,0,0,.45))}
+#ag{position:absolute;left:70px;top:120px;opacity:0}
+#ag .k{font-family:C5;font-size:30px;letter-spacing:8px;color:#f2c45c}
+#ag .bars{display:flex;gap:10px;margin-top:14px}
+#ag .b{width:96px;height:5px;background:rgba(255,255,255,.28);border-radius:3px;overflow:hidden}
+#ag .b i{display:block;height:100%;width:0;background:#f2c45c}
+#ch{position:absolute;left:70px;top:1180px;opacity:0}
+#ch .n{font-family:C5;font-size:34px;letter-spacing:10px;color:#f2c45c}
+#ch .wrap{overflow:hidden;height:118px;margin-top:4px}
+#ch .t{font-family:M;font-weight:800;font-size:104px;line-height:118px;color:#fff;letter-spacing:1px;text-shadow:0 6px 30px rgba(0,0,0,.6)}
+#ch .ln{height:4px;background:linear-gradient(90deg,#f2c45c,rgba(242,196,92,0));width:0;margin-top:14px}
+#wd{position:absolute;left:60px;right:60px;top:820px;text-align:center}
+#wd .t{font-family:M;font-weight:800;font-size:96px;line-height:1.08;color:#fff;text-shadow:0 8px 40px rgba(0,0,0,.75)}
+#wd .ln{height:5px;width:0;margin:26px auto 0;background:linear-gradient(90deg,rgba(242,196,92,0),#f2c45c,rgba(242,196,92,0))}
+#wd .k{font-family:C5;font-size:30px;letter-spacing:10px;color:#f2c45c;margin-bottom:18px}
+#cap{position:absolute;left:80px;right:80px;top:1600px;text-align:center;font-family:M;font-weight:800;font-size:48px;line-height:1.3;color:#fff;text-shadow:0 3px 14px rgba(0,0,0,.95),0 0 3px #000}
+#cap b{color:#f2c45c;font-weight:800}
+#end{position:absolute;left:0;right:0;top:1180px;text-align:center;opacity:0}
+#end .k{font-family:C5;font-size:32px;letter-spacing:12px;color:#f2c45c}
+#end .t{font-family:M;font-weight:800;font-size:96px;color:#fff;margin-top:6px;text-shadow:0 8px 40px rgba(0,0,0,.7)}
+#end .ln{height:3px;width:560px;margin:22px auto;background:linear-gradient(90deg,rgba(242,196,92,0),#f2c45c,rgba(242,196,92,0))}
+#end .s{font-family:M;font-weight:800;font-size:40px;color:#eadfc8;letter-spacing:2px}
+#logo{position:absolute;right:60px;top:100px;height:120px;opacity:0;filter:drop-shadow(0 4px 16px rgba(0,0,0,.8))}
+#fl{position:absolute;inset:0;background:#fff;opacity:0}
+</style></head><body>
+<img id="bg"><div id="gradt"></div><div id="grad"></div>
+<div id="ag"><div class="k">ORDEN DEL DÍA</div><div class="bars"><div class="b"><i></i></div><div class="b"><i></i></div><div class="b"><i></i></div><div class="b"><i></i></div><div class="b"><i></i></div></div></div>
+<div id="ch"><div class="n" id="chn"></div><div class="wrap"><div class="t" id="cht"></div></div><div class="ln" id="chl"></div></div>
+<div id="wd"><div class="k" id="wdk">AURELIUS ES PARA</div><div class="t" id="wdt"></div><div class="ln" id="wdl"></div></div>
+<div id="end"><div class="k">AURELIUS · COACALCO</div><div class="t">COTIZA TU JUNTA</div><div class="ln"></div><div class="s">FORMULARIO EN NUESTRO PERFIL</div></div>
+<img id="logo" src="assets/logo.png">
+<div id="cap"></div><div id="fl"></div>
+<script>
+let D;const ready=Promise.all([fetch('tl.json').then(r=>r.json()),document.fonts.ready]).then(([a])=>{D=a});
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),eo=x=>1-Math.pow(1-cl(x),3),eio=x=>{x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
+window.seek=async function(t){await ready;
+ const fi=Math.min(Math.round(t*30),D.nf-1);const bg=document.getElementById('bg');const src='fr/f'+String(fi).padStart(5,'0')+'.jpg';
+ if(!bg.src.endsWith(src)){bg.src=src;await bg.decode().catch(()=>{})}
+ const seg=D.tl.find(s=>t<s.t1)||D.tl[D.tl.length-1];const u=t-seg.t0,L=seg.t1-seg.t0;
+ let sc=1.0+0.05*eo(1-u/0.45)+0.025*(u/L),ox='50%',oy='50%';
+ if(seg.n=='tv1'){sc=1.0+0.28*eio(u/L);ox='36%';oy='17%'}
+ if(seg.n=='tv2'){sc=1.0+0.2*eio(u/L);ox='38%';oy='15%'}
+ if(seg.n=='fin'){sc=1.2+0.12*eo(u/3.6);ox='38%';oy='15%'}
+ bg.style.transformOrigin=ox+' '+oy;bg.style.transform=`scale(${sc})`;
+ document.getElementById('fl').style.opacity=(Math.abs(t-D.clic)<0.12?0.18*(1-Math.abs(t-D.clic)/0.12):0);
+ // barra del orden del día
+ const ag=document.getElementById('ag');const agOn=t>=D.ch[0][0]&&t<D.words[0][0]-0.1;ag.style.opacity=agOn?eo((t-D.ch[0][0])/0.4)*(1-eo((t-(D.words[0][0]-0.5))/0.4)):0;
+ document.querySelectorAll('#ag .b i').forEach((e,i)=>{const s=D.ch[i][0],n=(D.ch[i+1]||[D.words[0][0]])[0];e.style.width=(100*cl((t-s)/(n-s-0.3)))+'%'});
+ // capítulo
+ const c=[...D.ch].reverse().find(x=>t>=x[0]);const ch=document.getElementById('ch');
+ if(c&&t<D.words[0][0]){const v=t-c[0];const nx=(D.ch[D.ch.indexOf(c)+1]||[D.words[0][0]])[0];const out=cl((t-(Math.min(c[0]+3.0,nx-0.35)))/0.3);
+  document.getElementById('chn').textContent='PUNTO '+c[1];document.getElementById('cht').textContent=c[2];
+  ch.style.opacity=eo(v/0.25)*(1-out);document.getElementById('cht').style.transform=`translateY(${118*(1-eo((v-0.1)/0.45))}px)`;
+  document.getElementById('chl').style.width=(520*eo((v-0.2)/0.6))+'px';ch.style.transform=`translateX(${-30*out}px)`}else ch.style.opacity=0;
+ // lista de usos
+ const w=D.words.find(x=>t>=x[0]&&t<x[1]);const wd=document.getElementById('wd');
+ if(w){const v=t-w[0];document.getElementById('wdt').textContent=w[2];wd.style.opacity=eo(v/0.15);
+  document.getElementById('wdt').style.transform=`scale(${1.12-0.12*eo(v/0.35)})`;document.getElementById('wdl').style.width=(600*eo(v/0.4))+'px';
+  document.getElementById('wdk').style.opacity=1}else wd.style.opacity=0;
+ // subtítulos
+ const s=D.subs.find(x=>t>=x[0]&&t<x[1]);const ce=document.getElementById('cap');
+ const h=s?s[2].replace(/(Aurelius|Atrium|sede|formulario|buen sabor)/g,'<b>$1</b>'):'';if(ce.innerHTML!==h)ce.innerHTML=h;
+ ce.style.opacity=s?eo((t-s[0])/0.12):0;ce.style.top=(t>=D.fin?1640:1600)+'px';
+ // cierre
+ const en=document.getElementById('end');const ek=eo((t-D.fin-0.2)/0.5);en.style.opacity=t>=D.fin?ek:0;en.style.transform=`translateY(${30*(1-ek)}px)`;
+ const lg=document.getElementById('logo');lg.style.opacity=t>=D.fin?eo((t-D.fin-0.6)/0.5):0;
+};
+</script></body></html>
