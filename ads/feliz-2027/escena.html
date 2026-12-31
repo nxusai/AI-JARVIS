@@ -1,0 +1,249 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@300;500;600;700;800&display=swap">
+<style>
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#000}
+*{box-sizing:border-box}
+#st{position:absolute;inset:0;font-family:Sora,sans-serif;color:#fff;overflow:hidden;background:#000}
+.abs{position:absolute}
+.full{position:absolute;inset:0;overflow:hidden}
+.c{position:absolute;left:0;right:0;text-align:center}
+.oro{background:linear-gradient(180deg,#fff3c4 0%,#ffd76a 38%,#e39a2b 72%,#9a5a12 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.g{background:linear-gradient(100deg,#00e5ff,#0a6cff 55%,#a01cff);-webkit-background-clip:text;background-clip:text;color:transparent}
+</style></head>
+<body><div id="st"></div>
+<script>
+const LOGO = (id, mono) => `<svg viewBox="160 310 950 620" width="100%" height="100%"><defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="177" y1="0" x2="1090" y2="0"><stop offset="0" stop-color="#00e5ff"/><stop offset=".5" stop-color="#0a6cff"/><stop offset="1" stop-color="#a01cff"/></linearGradient></defs><g fill="${mono ?? `url(#${id})`}"><polygon points="177,326 305,326 645,717 558,816 294,497 294,916 177,916"/><polygon points="496,394 663,394 1080,916 928,916"/><polygon points="943,394 1090,394 642,916 484,916"/></g></svg>`
+const W = window.PALABRAS, F = window.FRASES, T_FIN = window.T_FIN
+const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
+const sal = (t, a, d) => cl((t - a) / d)
+const ease = (k) => 1 - Math.pow(1 - k, 3)
+const io = (k) => k * k * (3 - 2 * k)
+const io4 = (k) => (k < .5 ? 8 * k * k * k * k : 1 - Math.pow(-2 * k + 2, 4) / 2)
+const back = (k) => { const c = 1.9; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2) }
+const lerp = (a, b, k) => a + (b - a) * k
+const rnd = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x) }
+const C = (re, desde = 0, n = 0) => { const m = W.filter((w) => w[0] >= desde - .01 && re.test(w[2])); return (m[n] ?? m.at(-1) ?? [desde])[0] }
+const S = F.map((f) => f[0]), FIN_VOZ = F.at(-1)[1]
+const CORTE = F[3][1] + .12            // aquí se apaga la fiesta y empieza el suspenso
+const sube = (t, a, d = .5, dy = 50) => { const k = sal(t, a, d); return `opacity:${k};transform:translateY(${(1 - ease(k)) * dy}px);` }
+const golpe = (t, a, s0 = 1.5, d = .22) => { const k = sal(t, a, d); return `opacity:${cl(k * 5)};transform:scale(${lerp(s0, 1, ease(k))});` }
+const tiembla = (t, a, f = 20, dec = 6) => { const k = t - a; if (k < 0) return [0, 0]; const e = Math.exp(-k * dec) * f; return [Math.sin(t * 71) * e, Math.cos(t * 63) * e] }
+
+/* ---------- efectos de cine ---------- */
+function fuego(x, y, t0, t, color = '255,215,106', n = 54, r = 430) {
+  const k = t - t0; if (k < 0 || k > 2.2) return ''
+  let h = k < .16 ? `<div class="abs" style="left:${x - 260}px;top:${y - 260}px;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,${.9 * (1 - k / .16)}),transparent 60%)"></div>` : ''
+  for (let i = 0; i < n; i++) {
+    const a = i / n * 6.283 + rnd(i + x) * .3, v = r * (.55 + rnd(i * 3 + y) * .6), q = 1 - Math.exp(-k * 2.6)
+    const px = x + Math.cos(a) * v * q, py = y + Math.sin(a) * v * q + k * k * 70, o = cl(1.5 - k * .85) * (.6 + .4 * Math.sin(k * 30 + i))
+    h += `<div class="abs" style="left:${px - 5}px;top:${py - 5}px;width:10px;height:10px;border-radius:50%;background:rgb(${color});opacity:${o};box-shadow:0 0 16px 5px rgba(${color},.75)"></div>`
+  }
+  return h
+}
+const destello = (x, y, w, o, color = '255,220,150') => `<div class="abs" style="left:${x - w / 2}px;top:${y - 5}px;width:${w}px;height:10px;border-radius:5px;background:linear-gradient(90deg,transparent,rgba(${color},${o}),#fff ${50}%,rgba(${color},${o}),transparent);filter:blur(2px);opacity:${cl(o * 1.6)}"></div><div class="abs" style="left:${x - w * .12}px;top:${y - w * .12}px;width:${w * .24}px;height:${w * .24}px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,${o}),rgba(${color},${o * .5}) 35%,transparent 70%)"></div>`
+const brasas = (t, n = 34, color = '255,190,90') => Array.from({ length: n }, (_, i) => { const k = (t * (.05 + rnd(i) * .07) + rnd(i + 5)) % 1; return `<div class="abs" style="left:${rnd(i + 9) * 1080 + Math.sin(t * 1.3 + i) * 30}px;top:${1960 - k * 2050}px;width:${4 + rnd(i + 2) * 7}px;height:${4 + rnd(i + 2) * 7}px;border-radius:50%;background:rgb(${color});opacity:${Math.sin(k * Math.PI) * .75};box-shadow:0 0 12px 3px rgba(${color},.6)"></div>` }).join('')
+const niebla = (t, color, o = .5) => [0, 1, 2].map((i) => `<div class="abs" style="left:${-600 + ((t * (40 + i * 22) + i * 700) % 2300) - 500}px;top:${1050 + i * 190}px;width:1500px;height:520px;border-radius:50%;background:radial-gradient(ellipse,rgba(${color},${o * (.5 + i * .2)}),transparent 68%)"></div>`).join('')
+// texto con separación de colores (falla de señal)
+const rgb = (html, dx, estilo) => `<div class="abs" style="${estilo};color:#ff2e4d;transform:translateX(${-dx}px);mix-blend-mode:screen;opacity:.85">${html}</div><div class="abs" style="${estilo};color:#1ef2ff;transform:translateX(${dx}px);mix-blend-mode:screen;opacity:.85">${html}</div><div class="abs" style="${estilo};color:#fff">${html}</div>`
+
+/* ================= ACTO 1 · gracias (cálido, rápido) ================= */
+// 0 · "2026 fue un gran año"
+function a0(t) {
+  const z = 1 + .1 * sal(t, 0, S[1])
+  const fuegos = fuego(250, 520, .15, t) + fuego(820, 380, .55, t, '255,140,90') + fuego(540, 300, 1.0, t, '255,240,200', 70, 520) + fuego(190, 1250, 1.35, t, '255,180,80') + fuego(880, 1180, 1.6, t)
+  return `<div class="full" style="background:radial-gradient(ellipse at 50% 42%,#3a2208 0%,#120a04 55%,#000 100%)">${brasas(t)}${fuegos}
+    <div class="c" style="top:560px;font:800 330px/1 Sora;letter-spacing:-.04em;transform:scale(${z});${golpe(t, .05, 1.8, .3)}"><span class="oro" style="filter:drop-shadow(0 0 60px rgba(255,190,90,.55))">2026</span></div>
+    ${destello(540, 880, 1700 * sal(t, .2, .5), .9 * (1 - sal(t, .9, 1.2) * .6))}
+    <div class="c" style="top:950px;font:600 54px Sora;letter-spacing:.34em;color:#ffe3a8;${sube(t, C(/gran/i) - .15, .4)}">UN GRAN AÑO</div></div>`
+}
+// 1+2 · el mapa: gracias Nueva Jersey y Nueva York → la cámara baja a México
+const NJ = { x: 690, y: 900 }, NY = { x: 860, y: 690 }, MX = { x: 330, y: 2450 }
+function pin(p, t, a, nombre, lado = 1, color = '255,215,106') {
+  const k = sal(t, a, .35); if (k <= 0) return ''
+  return [0, 1].map((i) => { const q = ((t - a) * .9 + i * .5) % 1; return `<div class="abs" style="left:${p.x - 130}px;top:${p.y - 130}px;width:260px;height:260px;border-radius:50%;border:5px solid rgba(${color},${.8 * (1 - q)});transform:scale(${.15 + q})"></div>` }).join('') +
+    `<div class="abs" style="left:${p.x - 26}px;top:${p.y - 26}px;width:52px;height:52px;border-radius:50%;background:#fff;box-shadow:0 0 0 10px rgba(${color},.5),0 0 70px 26px rgba(${color},.85);transform:scale(${back(k)})"></div>
+     <div class="abs" style="left:${p.x + 60 * lado}px;top:${p.y - 40}px;font:800 54px Sora;letter-spacing:.07em;white-space:nowrap;text-shadow:0 4px 30px #000;opacity:${k};transform:translateX(${lado > 0 ? 0 : -100}%) translateX(${(1 - ease(k)) * 40 * lado}px)">${nombre}</div>`
+}
+function a1(t) {
+  const tJ = C(/nueva/i, S[1]) - .12, tY = C(/nueva/i, S[1], 1) - .12, tB = C(/bienvenidos/i, S[2]), tM = C(/méxico/i, S[2]) - .2, tA = C(/abrimos/i, S[2])
+  // cámara: se queda arriba y luego sigue al rayo de luz hasta México
+  const v = io4(sal(t, S[2] - .1, tM + .35 - S[2])), cy = lerp(0, MX.y - 900, v), cx = lerp(0, MX.x - 540, v), zm = 1 + .08 * sal(t, S[1], S[2] - S[1]) - .16 * Math.sin(Math.PI * v) + .1 * sal(t, tM, 2)
+  const bl = Math.sin(Math.PI * v) * 9
+  // el rayo que viaja
+  const q = cl(v * 1.12), rx = lerp(NY.x, MX.x, q) - Math.sin(Math.PI * q) * 330, ry = lerp(NY.y, MX.y, q)
+  let rayo = ''
+  if (v > 0) for (let i = 0; i < 46; i++) { const qq = q - i * .012; if (qq < 0) break; const f = 1 - i / 46; rayo += `<div class="abs" style="left:${lerp(NY.x, MX.x, qq) - Math.sin(Math.PI * qq) * 330 - 16 * f}px;top:${lerp(NY.y, MX.y, qq) - 16 * f}px;width:${32 * f}px;height:${32 * f}px;border-radius:50%;background:rgba(255,225,150,${f});box-shadow:0 0 ${40 * f}px ${12 * f}px rgba(255,190,90,${.8 * f})"></div>` }
+  const mundo = `<div class="abs" style="left:-1000px;top:-1000px;width:3200px;height:5200px;background-image:radial-gradient(rgba(255,215,140,.26) 2.2px,transparent 3px);background-size:46px 46px"></div>
+    ${[0, 1, 2, 3].map((i) => `<div class="abs" style="left:${NY.x - 500 - i * 260}px;top:${NY.y - 500 - i * 260}px;width:${1000 + i * 520}px;height:${1000 + i * 520}px;border-radius:50%;border:2px solid rgba(255,215,140,${.12 - i * .02})"></div>`).join('')}
+    ${[0, 1, 2].map((i) => `<div class="abs" style="left:${MX.x - 420 - i * 240}px;top:${MX.y - 420 - i * 240}px;width:${840 + i * 480}px;height:${840 + i * 480}px;border-radius:50%;border:2px solid rgba(120,255,190,${.14 - i * .03})"></div>`).join('')}
+    <div class="abs" style="left:0;top:185px;width:1080px;text-align:center;font:800 200px/1 Sora;letter-spacing:.01em;${golpe(t, S[1] + .05, 1.6, .28)}"><span class="oro" style="filter:drop-shadow(0 0 50px rgba(255,190,90,.5))">GRACIAS</span></div>
+    ${pin(NJ, t, tJ, 'NUEVA JERSEY', -1)}${pin(NY, t, tY, 'NUEVA YORK', -1)}
+    <div class="abs" style="left:0;top:410px;width:1080px;text-align:center;font:600 46px Sora;letter-spacing:.3em;color:#ffe3a8;${sube(t, S[1] + .35, .4)}">A NUESTROS CLIENTES</div>
+    ${rayo}${pin(MX, t, tM + .3, 'MÉXICO', 1, '120,255,190')}
+    <div class="abs" style="left:${MX.x - 480}px;top:${MX.y - 520}px;width:960px;text-align:center;font:800 124px/1 Sora;letter-spacing:.01em;${golpe(t, tM + .35, 1.5, .25)}"><span class="oro" style="filter:drop-shadow(0 0 40px rgba(255,190,90,.5))">BIENVENIDOS</span></div>
+    <div class="abs" style="left:${MX.x - 480}px;top:${MX.y + 170}px;width:960px;text-align:center;${sube(t, tA - .1, .35)}"><span style="display:inline-block;padding:16px 40px;border-radius:50px;border:3px solid rgba(120,255,190,.8);font:700 50px Sora;letter-spacing:.16em;color:#bfffe0;background:rgba(20,60,45,.5)">ABRIMOS EN 2026</span></div>
+    ${fuego(MX.x + 420, MX.y - 260, tM + .4, t, '120,255,190', 40, 300)}${fuego(MX.x - 60, MX.y - 640, tA, t, '255,215,106', 46, 340)}`
+  return `<div class="full" style="background:radial-gradient(ellipse at 50% 40%,#2a1a08,#0c0703 60%,#000)">
+    <div class="abs" style="left:540px;top:900px;width:0;height:0;transform:scale(${zm}) translate(${-540 - cx}px,${-900 - cy}px);filter:blur(${bl}px)">${mundo}</div>${brasas(t, 16)}</div>`
+}
+// 3 · feliz 2027, con su familia
+function a3(t) {
+  const a = S[3], tF = a, tD = C(/disfrútenlo/i, a), tFa = C(/familia/i, a), rueda = io(sal(t, C(/veintisiete/i, a) - .5, .55))
+  const z = 1 + .08 * sal(t, a, CORTE - a), salto = Math.abs(Math.sin((t - a) * 5.4)) * 40
+  const fuegos = [[230, 430, .1, '255,215,106'], [860, 520, .5, '255,140,90'], [540, 330, .95, '255,240,200'], [180, 900, 1.5, '255,190,80'], [910, 980, 1.9, '255,215,106'], [540, 620, 2.4, '255,160,120'], [300, 300, 2.8, '255,240,200']].map(([x, y, d, c], i) => fuego(x, y, a + d, t, c, 56, 440)).join('')
+  const dig = (n) => `<span class="oro" style="display:block;height:300px;line-height:300px">${n}</span>`
+  return `<div class="full" style="background:radial-gradient(ellipse at 50% 38%,#4a2a0a 0%,#1a0e05 55%,#000 100%)">${brasas(t, 40)}${fuegos}
+    <div class="c" style="top:330px;font:700 96px Sora;letter-spacing:.42em;padding-left:.42em;color:#ffe3a8;${sube(t, tF - .1, .4)}">FELIZ</div>
+    <div class="c" style="top:470px;transform:scale(${z})"><div style="display:inline-flex;font:800 300px/1 Sora;letter-spacing:-.03em;filter:drop-shadow(0 0 70px rgba(255,190,90,.6))">${dig(2)}${dig(0)}${dig(2)}
+      <div style="height:300px;overflow:hidden"><div style="transform:translateY(${-rueda * 300}px);filter:blur(${Math.sin(Math.PI * rueda) * 9}px)">${dig(6)}${dig(7)}</div></div></div></div>
+    ${destello(540, 790, 1800 * sal(t, a + .1, .5), .95)}
+    <img src="pj_brazos-arriba.png" class="abs" style="left:420px;top:${1000 - salto + (1 - ease(sal(t, a + .2, .4))) * 900}px;width:240px;filter:drop-shadow(0 0 40px rgba(255,190,90,.5))">
+    <div class="c" style="top:868px;font:600 50px Sora;letter-spacing:.22em;color:#fff;${sube(t, tD - .1, .4)}">CON TU FAMILIA <span style="color:#ff6b6b">♥</span></div></div>`
+}
+
+/* ================= ACTO 2 · suspenso ================= */
+// latido en negro
+function b0(t) {
+  const k = t - CORTE, pulso = (x) => Math.exp(-Math.pow((x % .9) / .07, 2)) + .7 * Math.exp(-Math.pow(((x % .9) - .22) / .07, 2))
+  const p = pulso(k + .1)
+  return `<div class="full" style="background:#000">
+    <div class="abs" style="left:${540 - 520 * sal(k, .05, .9)}px;top:958px;width:${1040 * sal(k, .05, .9)}px;height:4px;background:linear-gradient(90deg,transparent,rgba(120,200,255,${.5 + .5 * p}),transparent);box-shadow:0 0 ${30 + 60 * p}px rgba(0,180,255,${.5 + .5 * p})"></div>
+    <div class="abs" style="left:${540 - 300}px;top:${960 - 300}px;width:600px;height:600px;border-radius:50%;background:radial-gradient(circle,rgba(0,150,255,${.22 * p}),transparent 65%)"></div></div>`
+}
+// 4 · "pero… esto apenas comienza": la silueta camina hacia la luz
+function b4(t) {
+  const a = S[4], tE = C(/esto/i, a), tC = C(/comienza/i, a)
+  const z = 1 + .12 * sal(t, a, S[5] - a), k = sal(t, a - .3, S[5] - a + .3), [sx, sy] = tiembla(t, tE, 16)
+  const rayos = Array.from({ length: 9 }, (_, i) => `<div class="abs" style="left:540px;top:640px;width:1500px;height:${60 + rnd(i) * 120}px;transform-origin:0 50%;transform:rotate(${28 + i * 15.5 + Math.sin(t * .5 + i) * 3}deg);background:linear-gradient(90deg,rgba(150,215,255,.30),transparent 75%);filter:blur(14px)"></div>`).join('')
+  const paso = Math.abs(Math.sin((t - a) * 6)) * 12
+  return `<div class="full" style="background:#020409"><div class="full" style="transform:scale(${z}) translate(${sx}px,${sy}px);transform-origin:50% 45%">
+      ${rayos}
+      <div class="abs" style="left:380px;top:300px;width:320px;height:820px;background:linear-gradient(#f2fbff,#9fdcff);box-shadow:0 0 160px 70px rgba(120,205,255,.75),0 0 420px 160px rgba(0,120,255,.42);opacity:${.55 + .45 * sal(t, a - .2, .8) + Math.sin(t * 37) * .04}"></div>
+      <div class="abs" style="left:0;right:0;top:1120px;height:800px;background:linear-gradient(rgba(60,140,220,.26),transparent 60%)"></div>
+      <div class="abs" style="left:300px;top:1120px;width:480px;height:520px;background:linear-gradient(rgba(170,225,255,.5),transparent);transform:perspective(600px) rotateX(64deg);transform-origin:50% 0;filter:blur(10px)"></div>
+      <img src="pj_caminando.png" class="abs" style="left:${lerp(60, 330, io(k))}px;top:${560 - paso}px;width:330px;filter:brightness(0) drop-shadow(0 0 26px rgba(130,210,255,.9))">
+      ${niebla(t, '120,180,255', .34)}</div>
+    <div class="c" style="top:1210px;font:300 78px Sora;letter-spacing:${lerp(.9, .5, ease(sal(t, a, 1)))}em;padding-left:.5em;opacity:${sal(t, a, .35) * cl(1 - sal(t, tE - .12, .12))}">PERO…</div>
+    ${t >= tE ? rgb('ESTO APENAS', 14 * Math.exp(-(t - tE) * 7) + 2, `left:0;right:0;top:1180px;text-align:center;font:800 104px Sora;letter-spacing:.03em`) : ''}
+    ${t >= tC ? `<div class="c" style="top:1300px;font:800 150px/1 Sora;letter-spacing:.01em;${golpe(t, tC, 1.7, .2)}"><span class="g" style="filter:drop-shadow(0 0 40px rgba(0,160,255,.8))">COMIENZA</span></div>` : ''}</div>`
+}
+// 5 · NXUS AI evoluciona por completo
+function b5(t) {
+  const a = S[5], tN = C(/nexus/i, a) - .08, tV = C(/vamos/i, a), tE = C(/evolucionar/i, a), tP = C(/por/i, tE)
+  const k = sal(t, tN, .3), [sx, sy] = tiembla(t, tN + .05, 30, 5), [ex, ey] = tiembla(t, tE, 22, 6), parp = t < tN + .5 ? (Math.sin(t * 90) > -.2 ? 1 : .35) : 1
+  const lineas = Array.from({ length: 18 }, (_, i) => `<div class="abs" style="left:${((rnd(i) * 1600 + t * (900 + rnd(i + 3) * 1600)) % 1900) - 500}px;top:${rnd(i + 7) * 1920}px;width:${220 + rnd(i + 2) * 520}px;height:${2 + rnd(i + 4) * 3}px;background:linear-gradient(90deg,transparent,rgba(120,200,255,.5),transparent)"></div>`).join('')
+  const esq = Array.from({ length: 26 }, (_, i) => { const q = (t - tN - .05) * (1.2 + rnd(i) * 1.6); if (q < 0 || q > 1.4) return ''; const an = rnd(i + 11) * 6.283; return `<div class="abs" style="left:${540 + Math.cos(an) * q * 700}px;top:${640 + Math.sin(an) * q * 700}px;width:${20 + rnd(i + 5) * 50}px;height:6px;background:#bfe9ff;opacity:${1 - q / 1.4};transform:rotate(${an * 57.3}deg)"></div>` }).join('')
+  const onda = (ta, col) => { const q = (t - ta) / .7; return q > 0 && q < 1 ? `<div class="abs" style="left:${540 - 500}px;top:${640 - 500}px;width:1000px;height:1000px;border-radius:50%;border:${14 * (1 - q)}px solid rgba(${col},${1 - q});transform:scale(${.1 + q * 1.5})"></div>` : '' }
+  const logo = (mono, dx, o) => `<div class="abs" style="left:${220 + dx}px;top:430px;width:640px;height:420px;opacity:${o};mix-blend-mode:screen">${LOGO('b5' + dx, mono)}</div>`
+  const dxl = 26 * Math.exp(-(t - tN) * 6) + (t > tE ? 14 * Math.exp(-(t - tE) * 6) : 0)
+  // "EVOLUCIONA" cortada en tiras que se desfasan
+  const tiras = t >= tE ? Array.from({ length: 6 }, (_, i) => { const d = (rnd(i + Math.floor(t * 18)) - .5) * 90 * Math.exp(-(t - tE) * 5); return `<div class="abs" style="left:0;right:0;top:990px;height:170px;clip-path:inset(${i * 16.67}% 0 ${100 - (i + 1) * 16.67}% 0);transform:translateX(${d}px);text-align:center;font:800 150px/170px Sora;letter-spacing:-.01em"><span class="g">EVOLUCIONA</span></div>` }).join('') : ''
+  return `<div class="full" style="background:radial-gradient(ellipse at 50% 34%,#0a1a3a,#02040b 62%,#000)">${lineas}
+    <div class="full" style="transform:translate(${sx + ex}px,${sy + ey}px)">
+      <div class="c" style="top:300px;font:600 56px Sora;letter-spacing:.6em;padding-left:.6em;color:#9fd8ff;opacity:${sal(t, a, .3)}">ESTE AÑO</div>
+      ${t < tN ? [0, 1, 2].map((i) => { const q = cl((t - a - i * .22) / (tN - a - i * .22)); return q > 0 ? `<div class="abs" style="left:${540 - 420}px;top:${640 - 420}px;width:840px;height:840px;border-radius:50%;border:${3 + q * 5}px solid rgba(120,205,255,${q * .9});transform:scale(${1.5 - 1.42 * q * q});box-shadow:0 0 ${40 * q}px rgba(0,160,255,.8)"></div>` : '' }).join('') + `<div class="abs" style="left:${540 - 40}px;top:${640 - 40}px;width:80px;height:80px;border-radius:50%;background:#fff;box-shadow:0 0 ${90 * sal(t, a, tN - a)}px ${40 * sal(t, a, tN - a)}px rgba(0,170,255,.9);opacity:${sal(t, a + .2, tN - a - .2) * (Math.sin(t * 80) > -.4 ? 1 : .4)};transform:scale(${.2 + .8 * sal(t, a, tN - a)})"></div>` : ''}
+      ${t >= tN ? `<div style="opacity:${parp};transform:scale(${lerp(2.6, 1, ease(k))});transform-origin:50% 33%;filter:blur(${(1 - k) * 16}px) drop-shadow(0 0 70px rgba(0,140,255,.9))">${logo('#ff2e4d', -dxl, cl(dxl / 12) * .8)}${logo('#1ef2ff', dxl, cl(dxl / 12) * .8)}${logo(undefined, 0, 1)}</div>` : ''}
+      ${onda(tN + .05, '160,225,255')}${onda(tN + .2, '160,60,255')}${onda(tE, '160,225,255')}${esq}
+      ${t >= tN ? destello(540, 640, 2200 * sal(t, tN, .35), .95 * (1 - sal(t, tN + .5, 2) * .5), '120,200,255') : ''}
+      ${tiras}
+      <div class="c" style="top:1180px;font:700 60px Sora;letter-spacing:.5em;padding-left:.5em;${sube(t, tP - .05, .3, 30)}">POR COMPLETO</div>
+      <div class="abs" style="left:${540 - 330 * sal(t, tP, .5)}px;top:1270px;width:${660 * sal(t, tP, .5)}px;height:5px;background:linear-gradient(90deg,#00e5ff,#a01cff)"></div></div></div>`
+}
+// 6 · la plataforma: verás cada avance de tu proyecto
+function b6(t) {
+  const a = S[6], tPl = C(/plataforma/i, a), tV = C(/ver/i, a), tAv = C(/avance/i, a), tPr = C(/proyecto/i, a)
+  const u = sal(t, a - .3, S[7] - a + .3), ry = lerp(-26, 14, io(u)), rx = lerp(10, 3, u), z = lerp(.86, 1.04, u), enc = ease(sal(t, a - .1, .7))
+  const pct = Math.round(72 * ease(sal(t, tV - .2, 1.6)))
+  const paso = (i, txt, est) => { const on = t > tAv - .1 + i * .28; return `<div style="display:flex;align-items:center;gap:22px;margin:17px 0;opacity:${on ? 1 : .25}"><div style="width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:800 26px Sora;background:${est === 2 ? '#2ee68c' : est === 1 ? 'linear-gradient(135deg,#00e5ff,#0a6cff)' : 'rgba(255,255,255,.1)'};color:#04121c;box-shadow:${est === 1 ? '0 0 26px rgba(0,200,255,.9)' : 'none'}">${est === 2 ? '✓' : ''}</div><div style="font:600 34px Sora">${txt}</div><div style="margin-left:auto;font:600 24px Sora;color:${est === 2 ? '#2ee68c' : est === 1 ? '#7fe9ff' : '#6f7da0'}">${['pendiente', 'en curso', 'listo'][est]}</div></div>` }
+  const barrido = ((t - a) * .55) % 1
+  const etiqueta = (x, y, txt, ta, lado) => `<div class="abs" style="left:${x}px;top:${y}px;${sube(t, ta, .3, 20)}"><div style="display:flex;align-items:center;gap:14px;flex-direction:${lado > 0 ? 'row' : 'row-reverse'}"><div style="width:16px;height:16px;border-radius:50%;background:#00e5ff;box-shadow:0 0 20px #00e5ff"></div><div style="width:90px;height:2px;background:rgba(0,229,255,.7)"></div><div style="font:700 30px Sora;letter-spacing:.2em;color:#bff3ff;white-space:nowrap">${txt}</div></div></div>`
+  return `<div class="full" style="background:radial-gradient(ellipse at 50% 46%,#0b1d42,#03060f 62%,#000)">${niebla(t, '0,120,255', .22)}
+    <div class="c" style="top:215px;font:600 46px Sora;letter-spacing:.5em;padding-left:.5em;color:#9fd8ff;${sube(t, a - .05, .35, 30)}">UNA PLATAFORMA</div>
+    <div class="c" style="top:285px;font:800 112px/1 Sora;${golpe(t, tPl + .25, 1.5, .25)}"><span class="g" style="filter:drop-shadow(0 0 36px rgba(0,150,255,.8))">DIGITAL</span></div>
+    <div class="abs" style="left:150px;top:455px;width:780px;height:820px;opacity:${enc};transform:perspective(1500px) rotateY(${ry}deg) rotateX(${rx}deg) scale(${z}) translateY(${(1 - enc) * 200}px)">
+      <div class="abs" style="inset:-3px;border-radius:46px;background:linear-gradient(135deg,#00e5ff,#0a6cff 50%,#a01cff);box-shadow:0 0 110px rgba(0,140,255,.65),0 60px 120px rgba(0,0,0,.8)"></div>
+      <div class="abs" style="inset:0;border-radius:44px;background:linear-gradient(160deg,#0d1730,#070b18);overflow:hidden">
+        <div style="display:flex;align-items:center;gap:16px;padding:26px 34px;border-bottom:1px solid rgba(255,255,255,.08)"><span style="width:70px;height:46px">${LOGO('b6')}</span><span style="font:700 32px Sora;letter-spacing:.06em">Tu proyecto</span><span style="margin-left:auto;font:600 22px Sora;letter-spacing:.16em;color:#7f8db0;border:1px solid #33415f;border-radius:10px;padding:6px 12px">CONCEPTO</span></div>
+        <div style="display:flex;align-items:center;gap:36px;padding:30px 38px 10px">
+          <div style="width:230px;height:230px;border-radius:50%;background:conic-gradient(#00e5ff ${pct * 3.6}deg,rgba(255,255,255,.08) 0);display:grid;place-items:center;box-shadow:0 0 50px rgba(0,200,255,.35)"><div style="width:176px;height:176px;border-radius:50%;background:#0a1124;display:grid;place-items:center;font:800 70px Sora">${pct}<span style="font-size:34px;color:#7fe9ff">%</span></div></div>
+          <div><div style="font:600 28px Sora;color:#8fa0c6;letter-spacing:.14em">AVANCE</div><div style="font:800 54px Sora;margin-top:6px">En marcha</div><div style="font:500 26px Sora;color:#8fa0c6;margin-top:8px">Actualizado hoy</div></div></div>
+        <div style="padding:8px 38px">${paso(0, 'Diseño', 2)}${paso(1, 'Desarrollo', 1)}${paso(2, 'Pruebas', 0)}${paso(3, 'Entrega', 0)}</div>
+        <div class="abs" style="top:0;bottom:0;left:${lerp(-40, 130, barrido)}%;width:34%;background:linear-gradient(100deg,transparent,rgba(160,225,255,.16),transparent);transform:skewX(-14deg)"></div>
+      </div></div>
+    <div class="c" style="top:1318px">${[['AVANCES', tAv - .1], ['ENTREGAS', tAv + .3], ['TODO EN UN LUGAR', tPr]].map(([x, ta]) => `<span style="display:inline-block;margin:0 8px;padding:12px 24px;border-radius:40px;border:2px solid rgba(0,229,255,.7);background:rgba(0,60,110,.45);font:700 28px Sora;letter-spacing:.16em;color:#bff3ff;${sube(t, ta, .3, 24)}">${x}</span>`).join('')}</div></div>`
+}
+// 7 · todo va a cambiar (cortes rápidos)
+function b7(t) {
+  const a = S[7], tC = C(/cambiar/i, a), k = t - a, i = Math.floor(k / .13), [sx, sy] = tiembla(t, tC, 26, 6)
+  if (t < tC) {
+    const vistas = [
+      `<div class="full" style="background:#fff"></div>`,
+      `<div class="full" style="background:#03060f"><div class="abs" style="left:140px;top:560px;width:800px;height:526px">${LOGO('b7a')}</div></div>`,
+      `<div class="full" style="background:radial-gradient(circle,#0a2a66,#000)"><div class="c" style="top:700px;font:800 380px/1 Sora;letter-spacing:-.04em"><span class="g">27</span></div></div>`,
+      `<div class="full" style="background:#000"><div class="abs" style="left:380px;top:300px;width:320px;height:900px;background:#dff4ff;box-shadow:0 0 200px 90px rgba(120,205,255,.8)"></div></div>`,
+      `<div class="full" style="background:#0a6cff"></div>`,
+      `<div class="full" style="background:#03060f"><div class="abs" style="left:-200px;top:300px;width:1480px;height:974px;opacity:.9">${LOGO('b7b', '#fff')}</div></div>`,
+    ]
+    return vistas[i % vistas.length] + `<div class="c" style="top:1210px;font:800 110px Sora;letter-spacing:.04em;mix-blend-mode:difference">${['TODO', 'TODO', 'VA', 'VA', 'A', 'A'][Math.min(5, Math.floor((t - a) / ((tC - a) / 6)))]}</div>`
+  }
+  return `<div class="full" style="background:#000"><div class="full" style="transform:translate(${sx}px,${sy}px)">
+    ${rgb('TODO VA A', 16 * Math.exp(-(t - tC) * 6) + 2, 'left:0;right:0;top:760px;text-align:center;font:700 92px Sora;letter-spacing:.2em;padding-left:.2em')}
+    <div class="c" style="top:880px;font:800 196px/1 Sora;letter-spacing:-.01em;${golpe(t, tC, 1.8, .18)}"><span class="g" style="filter:drop-shadow(0 0 50px rgba(0,150,255,.9))">CAMBIAR</span></div>
+    ${destello(540, 1100, 2000 * sal(t, tC, .3), .9, '120,200,255')}</div></div>`
+}
+// 8 · mantente al pendiente + cierre
+function b8(t) {
+  const a = S[8], k = ease(sal(t, a - .1, 1.2)), fin = FIN_VOZ + .25, m = io(sal(t, fin, .6))
+  return `<div class="full" style="background:radial-gradient(ellipse at 50% 46%,#071433,#000 65%)">${brasas(t, 22, '120,200,255')}
+    <div style="opacity:${1 - m}"><div class="c" style="top:800px;font:600 60px Sora;letter-spacing:${lerp(1.1, .46, k)}em;padding-left:.46em;opacity:${sal(t, a - .1, .5)}">MANTENTE</div>
+      <div class="c" style="top:900px;font:800 82px Sora;letter-spacing:${lerp(.6, .14, k)}em;padding-left:.14em;opacity:${sal(t, a + .25, .5)}">AL PENDIENTE</div>
+      <div class="abs" style="left:${540 - 380 * k}px;top:1050px;width:${760 * k}px;height:3px;background:linear-gradient(90deg,transparent,#7fe9ff,transparent)"></div></div>
+    <div style="opacity:${m}"><div class="abs" style="left:300px;top:${lerp(620, 560, m)}px;width:480px;height:316px;filter:drop-shadow(0 0 70px rgba(0,140,255,.9))">${LOGO('b8')}</div>
+      <div class="c" style="top:930px;font:800 150px/1 Sora;letter-spacing:.06em">2027</div>
+      <div class="c" style="top:1120px;font:600 44px Sora;letter-spacing:.62em;padding-left:.62em;color:#9fd8ff">PRÓXIMAMENTE</div>
+      ${destello(540, 1090, 1700 * m, .8, '120,200,255')}</div></div>`
+}
+
+/* ---------- subtítulos de cine: discretos, abajo ---------- */
+const CLAVE = /^ai,?$|año|gracias|jersey|york|bienvenidos|méxico|feliz|veintisiete|familia|comienza|nexus|evolucionar|completo|plataforma|digital|avance|proyecto|cambiar|pendiente/i
+const GRUPOS = []
+{ let g = []; for (const w of W) { g.push(w); if (g.length === 4 || /[.,?!:…]$/.test(w[2])) { GRUPOS.push(g); g = [] } } if (g.length) GRUPOS.push(g) }
+function subtitulos(t) {
+  if (t > F[3][1] + .1 && (t < S[6] - .05 || t > F[6][1] + .3)) return ''   // en el suspenso, las letras grandes ya lo dicen
+  const i = GRUPOS.findIndex((x, j) => t < (GRUPOS[j + 1]?.[0][0] ?? 9e9) - .04); if (i < 0) return ''
+  const g = GRUPOS[i]; if (t > g.at(-1)[1] + .5) return ''
+  const col = t < CORTE ? '#ffd76a' : '#5fe6ff'
+  return `<div class="c" style="top:1500px;font:600 46px Sora;letter-spacing:.1em;text-transform:uppercase;text-shadow:0 3px 18px #000,0 0 4px #000">${g.map((w) => {
+    const txt = w[2].replace(/^Nexus$/i, 'NXUS').replace(/[¿?¡!.,:…]/g, '').replace(/^dos$/i, '').replace(/^mil$/i, '').replace(/^veintiséis$/i, '2026').replace(/^veintisiete$/i, '2027')
+    return txt ? `<span style="display:inline-block;margin:0 9px;opacity:${t >= w[0] - .03 ? 1 : .32};color:${CLAVE.test(w[2].replace(/[.,:!¡]/g, '')) ? col : '#fff'}">${txt}</span>` : ''
+  }).join('')}</div>`
+}
+
+/* ---------- armado ---------- */
+window.render = (t) => {
+  let h = ''
+  if (t < S[1] + .25) h += a0(t)
+  if (t >= S[1] - .0 && t < S[3] + .3) { const k = sal(t, S[1], .25); h += `<div class="full" style="opacity:${k};transform:scale(${1.25 - .25 * ease(k)})">${a1(t)}</div>` }
+  if (t >= S[3] - .05 && t < CORTE) { const k = sal(t, S[3] - .05, .3); h += `<div class="full" style="clip-path:circle(${io(k) * 1400}px at 50% 40%)">${a3(t)}</div>` }
+  if (t >= CORTE && t < S[4]) h += b0(t)
+  if (t >= S[4] - .0 && t < S[5] + .0) { const k = sal(t, S[4], .5); h += `<div class="full" style="opacity:${k}">${b4(t)}</div>` }
+  if (t >= S[5] && t < S[6] - .12) h += b5(t)
+  if (t >= S[6] - .12 && t < S[7]) h += b6(t)
+  if (t >= S[7] && t < S[8] - .25) h += b7(t)
+  if (t >= S[8] - .25) { const k = sal(t, S[8] - .25, .4); h += `<div class="full" style="opacity:${k}">${b8(t)}</div>` }
+  // destellos blancos en los cortes fuertes
+  for (const [c, f, d] of [[S[1], .5, .25], [S[3], .7, .3], [S[5], .8, .2], [S[6] - .12, .6, .25], [C(/nexus/i, S[5]) - .08, .9, .25]]) { const k = (t - c) / d; if (k > 0 && k < 1) h += `<div class="full" style="background:#fff;opacity:${(1 - k) * f}"></div>` }
+  // corte a negro seco donde se apaga la fiesta
+  { const k = (t - CORTE) / .12; if (k > -1 && k < 0) h += `<div class="full" style="background:#000;opacity:${1 + k}"></div>` }
+  // viñeta y barras de cine (se cierran cuando empieza el suspenso)
+  h += `<div class="full" style="background:radial-gradient(ellipse at 50% 46%,transparent 48%,rgba(0,0,0,.72) 100%)"></div>`
+  const bar = 150 * ease(sal(t, CORTE, .35))
+  h += `<div class="abs" style="left:0;right:0;top:0;height:${bar}px;background:#000"></div><div class="abs" style="left:0;right:0;bottom:0;height:${bar}px;background:#000"></div>`
+  h += subtitulos(t)
+  h += `<div class="abs" style="left:54px;top:${74 + bar * .0}px;display:flex;align-items:center;gap:14px;font:700 28px Sora;letter-spacing:.14em;color:#fff;opacity:${t > S[8] + 1 ? 0 : .9};z-index:5"><span style="width:60px;height:40px">${LOGO('lm', t < CORTE ? '#ffe3a8' : undefined)}</span>NXUS AI</div>`
+  // fundido final
+  h += `<div class="full" style="background:#000;opacity:${sal(t, T_FIN - .45, .4)}"></div>`
+  document.getElementById('st').innerHTML = h
+}
+</script></body></html>

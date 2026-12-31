@@ -41,6 +41,7 @@ Hacer el contenido orgánico de NXUS AI: **videos** estilo "La máquina" con el 
 - Segundo video (16 nov, pendiente de que Eduardo lo apruebe): **"Punto de venta para come todo"** (43.6 s, 9:16, 2.1 créditos). Código en `ads/pos-come-todo/`.
 - Tercer video (18 nov, pendiente de que Eduardo lo apruebe): **"Mi mejor empleado no duerme"** (32.3 s, cámara que sigue a la IA, 1.65 créditos). Código en `ads/empleado-no-duerme/`.
 - Cuarto video (18 nov, pendiente de que Eduardo lo apruebe): **"El jefe que no llega a cenar"** (28.5 s, escenas dibujadas de colores distintos, una transición diferente en cada cambio). Código en `ads/jefe-estresado/`.
+- Quinto video (31 dic, pendiente de que Eduardo lo apruebe): **"Feliz 2027 · NXUS evoluciona"** (31.8 s, tráiler de Año Nuevo). Código en `ads/feliz-2027/`.
 - Ideas pendientes:
   2. "Cuánto dinero pierdes por no contestar".
   3. "Mi empleado que no duerme" (un día corrido con el reloj).
