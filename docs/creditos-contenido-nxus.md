@@ -15,3 +15,11 @@ Saldo de Higgsfield al empezar (15 nov 2026): 1,134.14 créditos, plan Ultimate.
 | 18 nov | Voz del video "El jefe que no llega a cenar" (28 s, Mark) más el cierre regrabado | Higgsfield | aprox. 1.8 (no se pidió el costo antes) | aprox. 5.55 |
 
 **Aviso (18 nov):** el saldo de la cuenta de Higgsfield bajó de 1,134.14 (15 nov) a 277.58 (18 nov). El contenido de este chat solo gastó unos 5.5; el resto se gastó en otro lado. Avisado a Eduardo.
+
+## Mes 2: 15 dic 2026 – 14 ene 2027
+
+| Fecha | Qué | Dónde | Créditos | Acumulado |
+|---|---|---|---|---|
+| 31 dic | Voz del video "Feliz 2027 · NXUS evoluciona" (30 s, Mark) más 4 tomas cortas para dejar bien el nombre | Higgsfield | aprox. 2.2 (no se pidió el costo antes) | aprox. 2.2 |
+
+Saldo de la cuenta de Higgsfield el 31 dic 2026: 965.81.
