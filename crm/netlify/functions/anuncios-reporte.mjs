@@ -69,7 +69,19 @@ export default async (req) => {
       for (const n of notas) (porLead[n.lead_id] ??= []).push(String(n.texto || '').replace(/\S+@\S+/g, '[correo]').slice(0, 300))
       leads = filas.map(({ id, ...l }) => ({ ...l, creado: String(l.creado || '').slice(0, 10), meet_inicio: Boolean(l.meet_inicio), ciudad: String(l.ciudad || '').slice(0, 60), notas_meet: porLead[id] || [] }))
     }
-    return json({ ok: true, foto, rango: enRango, cuenta, leads, semanas: await semanasGuardadas(), aprendizajes, total, motivo, al: new Date().toISOString() })
+    // Con ?empleo=1: cómo van los anuncios de EMPLEO ("MI SEMAGO | EMPLEO | …") y cuántas solicitudes han
+    // llegado al formulario /vacantes. Solo cuentas: de qué anuncio, idioma, estatus y día. Sin nombres ni datos.
+    let empleo = null
+    if (q.get('empleo')) {
+      let anuncios = []
+      if (metaListo()) {
+        const r = await graph(`${cuentaMeta()}/insights?level=ad&date_preset=maximum&fields=${CAMPOS}&filtering=${FILTRO}&limit=500`).catch(() => ({ data: [] }))
+        anuncios = (r.data || []).map(fila).filter((f) => /\|\s*EMPLEO\s*\|/i.test(f.campana))
+      }
+      const cs = await sb('/rest/v1/candidatos?select=vacante,idioma,fuente,estatus,creado&order=creado.asc&limit=5000', { servicio: true }).catch(() => [])
+      empleo = { anuncios, solicitudes: cs.map((c) => ({ ...c, creado: String(c.creado || '').slice(0, 16) })) }
+    }
+    return json({ ok: true, foto, rango: enRango, cuenta, leads, empleo, semanas: await semanasGuardadas(), aprendizajes, total, motivo, al: new Date().toISOString() })
   } catch (err) {
     return json({ ok: false, error: err.message.slice(0, 300) }, 500)
   }
