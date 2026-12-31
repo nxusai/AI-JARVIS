@@ -162,6 +162,9 @@ Se basa en tres investigaciones del 24 dic 2026: qué convierte, casos de éxito
 
 ---
 
+## 0d. Colores vivos (regla de Eduardo, 31 dic 2026)
+"No quiero que se vea opaco… que se vea vivo, que te impacte y digas wow, estos colores… super HD." En todo video e imagen de Aurelius: filtro vivo (saturación ~1.4, contraste ~1.15, un poco más de brillo, vibrance, nitidez; sin grano y con viñeta suave), sin pasarse de naranja en la comida. Dorado de las letras **#ffc72c** con brillo, no el dorado apagado #f2c45c. Exportar en alta calidad. Filtro de referencia: `aurelius/redes/juntas-negocios/fuente/edl.py` (variable G).
+
 ## 0a. Investigar siempre antes de cada pieza (regla de Eduardo, 28 dic 2026)
 "Acuérdate de siempre aplicar lo aprendido, pero siempre siempre también investigar en todo internet, las competencias, etc." Antes de cada video, imagen o anuncio: buscar qué está funcionando ahora para ese tipo de pieza (estudios, ejemplos virales, guías recientes), revisar a la competencia de Coacalco y alrededores, y anotar en el LEEME de la pieza qué se encontró, con links, y qué se cambió por eso. Hallazgos de eventos (Aubrium, 2,200 reels): ganchos POV y aspiracionales, transformación y montaje rápido; la voz plana encima de todo el video fue el peor formato. Pero Eduardo prefiere más voz con chistes (28 dic: "el primer video tenía más voz y más atracción"): la voz de la marca sí va de principio a fin, con humor y frases cortas, sobre una edición rápida al ritmo.
 

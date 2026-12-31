@@ -1,6 +1,11 @@
 # Juntas de negocios en Aurelius · reel + foto (31 dic 2026)
 
-**Estado: borrador, esperando el visto bueno de Eduardo.**
+**Estado: v2 con colores vivos (31 dic), esperando el visto bueno de Eduardo.** La v1 está en `descartado-v1-opaco/`: a Eduardo le gustó la edición, pero los colores se veían opacos ("se ve como triste… que se vea vivo, que impacte, super HD").
+
+## v2: filtro vivo
+- Más saturación (1.42), contraste (1.15), brillo y vibrance, nitidez más fuerte, sin grano y con viñeta suave. Se probaron 3 niveles (`comparacion-color.jpg`) y se tomó uno entre el B y el C, para que la comida no se vea naranja.
+- El dorado de las letras pasó de #f2c45c (apagado) a **#ffc72c** (amarillo vivo), con brillo alrededor.
+- Exportado en alta calidad (H.264 High, unos 13 Mbps). La foto va a 2160 × 2700 (doble resolución).
 
 Pedido de Eduardo: promocionar Aurelius para juntas de negocios con las tomas del restaurante vacío (pantallas, sillas…). "Debe verse profesional… investiga primero… el formulario que ya creamos también servirá… sorpréndeme."
 

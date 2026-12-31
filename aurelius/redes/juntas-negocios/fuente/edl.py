@@ -1,7 +1,7 @@
 import subprocess,json,os,shutil,cv2,numpy as np
 N='/tmp/claude-0/s/658492208400/scratchpad/nuevos/'
 I="/root/.claude/uploads/7daf6789-d907-565b-9dab-c8a7fbb734b7/a0c68ece-Promo_Aurelius_Reapertura.mp4"
-G="eq=saturation=1.08:contrast=1.10:gamma=0.96,colorbalance=rs=.03:gs=.0:bs=-.03:rh=.02:bh=-.02,unsharp=3:3:0.35,noise=alls=3:allf=t,vignette=PI/5"
+G="eq=saturation=1.42:contrast=1.15:brightness=0.035:gamma=1.07,colorbalance=rs=.035:gs=.01:bs=-.02:rm=.02:bm=-.02:rh=.03:bh=-.03,vibrance=intensity=0.3,unsharp=5:5:0.75:3:3:0.3,vignette=PI/7"
 TP=1.07
 VO=[('v1',0.2),('v2',3.85),('v3',7.85),('v4',12.6),('v5',17.55),('v6',23.6),('v7',27.2),('v8',31.0),('v9',37.4)]
 o=dict(VO)

@@ -251,3 +251,4 @@ Estados: **confirmado** (visto en pantalla o en una página oficial), **pendient
 - Técnica nueva que funciona: **rastrear la pantalla del salón** (IMG_4516, OpenCV) y poner láminas propias. Sirve para contar la historia en la pantalla y para quitar a famosos de cuadro. Código en `fuente/track.py` y `fuente/edl.py`.
 - Hueco en la competencia: en la zona se rentan salas de juntas por hora (Tlalnepantla $100–200/h según clasificados; Acacias Corporativo en Coacalco), sin comida ni ambiente; casi ningún restaurante anuncia juntas.
 - Por confirmar: enlace del formulario de cotización que mencionó Eduardo (no está en el repo), si las pantallas aceptan laptop, y la capacidad.
+- 31 dic 2026 (regla de Eduardo): "los colores se ven muy opacos… como triste… que se vea vivo, que impacte, super HD". Desde ahora, filtro vivo en todo (estrategia 0d) y dorado #ffc72c en las letras. Juntas de negocios rehecho como v2 con ese filtro.
