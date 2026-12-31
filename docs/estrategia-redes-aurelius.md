@@ -382,3 +382,7 @@ Eduardo pidió estudiar cómo hacen sus volantes los restaurantes y si las letra
 - El anuncio oficial de la indexación en Google.
 - La frecuencia "oficial" de Mosseri.
 - Ningún caso documentado con cifras de un buffet mexicano.
+
+
+## 0e. Siempre "AURELIUS COACALCO" (31 dic 2026, regla de Eduardo)
+En cada pieza (video, flyer, post, descripción), además de la dirección, poner **"AURELIUS COACALCO"**. Así nos encuentran en Google y en todos los mapas buscando solo eso. En las descripciones va también 📍 Aurelius Coacalco.

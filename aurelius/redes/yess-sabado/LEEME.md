@@ -47,7 +47,8 @@
 🎤 ESTE SÁBADO 2 DE ENERO, YESS EN VIVO EN AURELIUS 👑
 Desde las 7 pm. Y como es sábado, también hay KARAOKE: la mesa que gane se lleva una botella GRATIS 🍾
 Arranca el año cantando en el imperio del come todo.
-📍 Plaza Allende, C. Ignacio Allende 20-A, Coacalco
+📍 AURELIUS COACALCO (búscanos así en Google Maps)
+Plaza Allende, C. Ignacio Allende 20-A, Coacalco
 ⏰ Llega temprano, aquí no se aparta mesa.
 Solo mayores de edad. 
-#Coacalco #MusicaEnVivo #Karaoke #Aurelius #ConquistandoElComeTodo
+#AureliusCoacalco #Coacalco #MusicaEnVivo #Karaoke #Aurelius #ConquistandoElComeTodo
