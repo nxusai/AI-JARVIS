@@ -218,8 +218,9 @@ Eduardo, textual: "conforme hagas videos, hay que cambiar para que no todos los 
 | 28 dic 2026 | ✅ Eventos privados v4 "POV: te tocó organizar…" (todo tipo de eventos, recorrido del lugar, vacío → lleno, voz con chistes) | F (pantalla dividida + al ritmo, Montserrat + Cinzel) | 5 |
 
 | 31 dic | Yess en vivo sábado 2 ene (cantante + karaoke) | E | 3 |
+| 31 dic | Feliz Año Nuevo + el remedio (pancita y pozole, vie 1 ene 10 am) | B | 4 |
 
-**Siguiente video:** usar A, B, C, D, F o H (no E ni G seguidas) y un cierre distinto del 2 y del 3.
+**Siguiente video:** usar A, C, D, F o H y un cierre distinto del 3 y del 4.
 
 ---
 

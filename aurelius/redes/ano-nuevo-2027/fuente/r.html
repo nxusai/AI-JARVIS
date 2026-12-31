@@ -1,0 +1,103 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:M;font-weight:800;src:url(assets/mont.woff2)}
+@font-face{font-family:C;font-weight:700;src:url(assets/cinzel-latin-700-normal.woff2)}
+@font-face{font-family:C5;src:url(assets/cinzel-latin-500-normal.woff2)}
+*{margin:0;padding:0;box-sizing:border-box}body{width:1080px;height:1920px;overflow:hidden;background:#000;position:relative}
+#v{position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:hidden}
+#bg,#gh{position:absolute;left:0;top:0;width:1080px;height:1920px}
+#gh{opacity:0;mix-blend-mode:screen}
+#bt,#bb{position:absolute;left:0;right:0;background:#000;z-index:5}
+#bt{top:0;height:190px}#bb{bottom:0;height:300px}
+#fw{position:absolute;inset:0;z-index:6;pointer-events:none}
+.g{color:#ffc72c;text-shadow:0 0 26px rgba(255,199,44,.6),0 4px 16px rgba(0,0,0,.9)}
+.ct{position:absolute;left:0;right:0;text-align:center;opacity:0;z-index:7}
+#hook{top:560px}#hook .a{font-family:C;font-size:104px;line-height:1.02;letter-spacing:6px}#hook .b{font-family:C5;font-size:58px;letter-spacing:22px;color:#fff;margin-top:18px;text-shadow:0 4px 20px rgba(0,0,0,.9)}
+#word{top:820px;font-family:C;font-size:150px;letter-spacing:14px}
+#uvas{top:640px}#uvas .n{font-family:C;font-size:300px;line-height:1}#uvas .s{font-family:C5;font-size:56px;letter-spacing:14px;color:#fff;text-shadow:0 4px 20px rgba(0,0,0,.9)}#uvas .row{font-size:58px;margin-top:20px;letter-spacing:4px}
+#ding{top:520px;font-family:C;font-size:120px;letter-spacing:10px;color:#fff;text-shadow:0 0 30px rgba(255,255,255,.5),0 6px 20px rgba(0,0,0,.9)}
+#rem{top:700px}#rem .a{font-family:C5;font-size:60px;letter-spacing:14px;color:#fff;text-shadow:0 4px 20px rgba(0,0,0,.9)}#rem .b{font-family:C;font-size:120px;letter-spacing:8px;margin-top:10px;opacity:0}
+#food{top:300px}#food .a{font-family:C;font-size:118px;letter-spacing:8px;white-space:nowrap}#food .b{font-family:C5;font-size:50px;letter-spacing:8px;color:#fff;margin-top:6px;text-shadow:0 4px 20px rgba(0,0,0,.9)}
+#fecha{top:560px}#fecha .k{font-family:C5;font-size:60px;letter-spacing:18px;color:#fff;text-shadow:0 4px 20px rgba(0,0,0,.9)}#fecha .t{font-family:C;font-size:122px;line-height:1.05;letter-spacing:4px;margin-top:8px}
+#fecha .h{display:inline-block;margin-top:34px;font-family:M;font-weight:800;font-size:66px;color:#111;background:#ffc72c;padding:8px 36px;border-radius:14px;box-shadow:0 0 40px rgba(255,199,44,.55);opacity:0}
+#end{position:absolute;inset:0;opacity:0;z-index:4;background:radial-gradient(ellipse 70% 50% at 50% 42%,#1d1408 0,#000 70%)}
+#logo{position:absolute;left:50%;top:430px;height:520px;transform:translateX(-50%);filter:drop-shadow(0 0 50px rgba(255,199,44,.4))}
+.e{position:absolute;left:0;right:0;text-align:center;opacity:0;z-index:7}
+#e1{top:1010px;font-family:C;font-size:70px;letter-spacing:6px;white-space:nowrap}
+#e2{top:1110px;font-family:C;font-size:150px;letter-spacing:8px;color:#fff;text-shadow:0 0 40px rgba(255,199,44,.5)}
+#e3{top:1330px;font-family:M;font-weight:800;font-size:32px;color:#d8cbb0;letter-spacing:3px}
+#cap{position:absolute;left:60px;right:60px;top:1655px;text-align:center;font-family:M;font-weight:800;font-size:46px;line-height:1.28;color:#fff;z-index:8}
+#cap b{color:#ffc72c}
+#fl{position:absolute;inset:0;background:#fff;opacity:0;z-index:9}
+</style></head><body>
+<div id="v"><img id="bg"><img id="gh"></div><div id="end"><img id="logo" src="assets/logo.png"></div>
+<div id="dim" style="position:absolute;inset:0;z-index:3;background:radial-gradient(ellipse 80% 45% at 50% 42%,rgba(0,0,0,.55),rgba(0,0,0,0) 75%);opacity:0"></div><canvas id="fw" width="1080" height="1920"></canvas>
+<div id="bt"></div><div id="bb"></div>
+<div class="ct" id="hook"><div class="a g">FELIZ<br>AÑO NUEVO</div><div class="b">IMPERIO</div></div>
+<div class="ct g" id="word"></div>
+<div class="ct" id="uvas"><div class="n g" id="un">1</div><div class="s">DESEOS</div><div class="row" id="ur"></div></div>
+<div class="ct" id="ding">DING…</div>
+<div class="ct" id="rem"><div class="a">TRANQUILO.</div><div class="b g" id="remb">EL REMEDIO</div></div>
+<div class="ct" id="food"><div class="a g" id="fa"></div><div class="b" id="fb"></div></div>
+<div class="ct" id="fecha"><div class="k">ESTE VIERNES</div><div class="t g">1 DE ENERO</div><div class="h" id="fh">DESDE LAS 10 AM</div></div>
+<div class="e g" id="e1">AURELIUS COACALCO</div><div class="e" id="e2">¡FELIZ 2027!</div>
+<div class="e" id="e3">PLAZA PASAJE ALLENDE · C. IGNACIO ALLENDE 20-A</div>
+<div id="cap"></div><div id="fl"></div>
+<script>
+let D;const ready=Promise.all([fetch('tl.json').then(r=>r.json()),document.fonts.ready]).then(([a])=>{D=a});
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),eo=x=>1-Math.pow(1-cl(x),3),eio=x=>{x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
+function rnd(s){let x=Math.sin(s*127.1)*43758.5453;return x-Math.floor(x)}
+const BURSTS=[[0.15,300,520],[0.75,800,430],[1.45,540,330],[2.0,250,700],[30.9,280,520],[31.6,820,480],[32.45,540,380],[33.1,300,700],[33.6,800,720]];
+function fireworks(t){const c=document.getElementById('fw').getContext('2d');c.clearRect(0,0,1080,1920);c.globalCompositeOperation='lighter';
+ BURSTS.forEach(([b,x,y],k)=>{const u=t-b;if(u<0||u>1.8)return;const n=70;
+  for(let i=0;i<n;i++){const a=i/n*6.283+rnd(k*99+i)*.2,sp=(240+rnd(k*7+i*3)*260),
+   px=x+Math.cos(a)*sp*eo(u/1.2),py=y+Math.sin(a)*sp*eo(u/1.2)+90*u*u,al=cl(1-u/1.8)*(0.6+0.4*Math.sin(u*30+i));
+   const col=i%3==0?'255,240,200':'255,199,44';c.fillStyle=`rgba(${col},${al})`;c.beginPath();c.arc(px,py,3.2*(1-u/2),0,6.283);c.fill();
+   c.fillStyle=`rgba(255,199,44,${al*0.25})`;c.beginPath();c.arc(px,py,9*(1-u/2),0,6.283);c.fill()}
+  if(u<0.15){c.fillStyle=`rgba(255,230,160,${(0.15-u)/0.15*0.5})`;c.beginPath();c.arc(x,y,60,0,6.283);c.fill()}});
+ c.globalCompositeOperation='source-over'}
+function show(id,on,k){const e=document.getElementById(id);e.style.opacity=on?k:0;return e}
+window.seek=async function(t){await ready;const E=D.ev;
+ const fi=Math.min(Math.round(t*30),D.nf-1);const bg=document.getElementById('bg'),gh=document.getElementById('gh');const src='fr/f'+String(fi).padStart(5,'0')+'.jpg';
+ if(!bg.src.endsWith(src)){bg.src=src;gh.src=src;await Promise.all([bg.decode().catch(()=>{}),gh.decode().catch(()=>{})])}
+ const seg=D.tl.find(s=>t<s.t1)||D.tl[D.tl.length-1];const u=t-seg.t0,L=seg.t1-seg.t0;
+ let sc=1.04+0.06*(u/L),rot=0,tx=0;
+ if(seg.n=='hook')sc=1.12-0.08*eo(u/L);
+ if(seg.n=='cruda'){rot=3.2*Math.sin(u*2.1);sc=1.12+0.04*Math.sin(u*1.3);tx=20*Math.sin(u*1.7)}
+ if(['pozole','remedio','pancita'].includes(seg.n))sc=1.03+0.12*eio(u/L);
+ bg.style.transformOrigin='50% 50%';bg.style.transform=`translateX(${tx}px) scale(${sc}) rotate(${rot}deg)`;
+ if(seg.n=='cruda'){gh.style.opacity=0.42;gh.style.transform=`translateX(${tx+38*Math.sin(u*2.6)}px) translateY(${14*Math.cos(u*2)}px) scale(${sc*1.02}) rotate(${-rot*0.7}deg)`;bg.style.filter=`blur(${1.5+1.5*Math.abs(Math.sin(u*1.6))}px)`}
+ else{gh.style.opacity=0;bg.style.filter='none'}
+ // fundidos a negro en cambios de bloque (cine)
+ const fades=[6.45,11.2,15.7,19.5,25.8,30.2];let fb=0;fades.forEach(f=>{const d=Math.abs(t-f);if(d<0.18)fb=Math.max(fb,1-d/0.18)});
+ document.getElementById('v').style.opacity=t>=30.2?0:1-fb*0.85;
+ const cut=D.tl.some(s=>['brinda','abraza','baila'].includes(s.n)&&t>=s.t0&&t<s.t0+0.08);document.getElementById('fl').style.opacity=cut?0.25:0;
+ fireworks(t);
+ const cards=(t>=0.25&&t<2.35)||(t>=9&&t<11.2)||(t>=E.tranq&&t<19.5)||(t>=19.5&&t<30.2);document.getElementById('dim').style.opacity=cards?1:0;
+ const hk=show('hook',t>=0.25&&t<2.35,eo((t-0.25)/0.5)*cl((2.35-t)/0.2));hk.style.transform=`scale(${1.08-0.08*eo((t-0.25)/0.7)})`;hk.style.letterSpacing=(4*(1-eo((t-.25)/1)))+'px';
+ // brinda / abraza / baila
+ const wd=document.getElementById('word');const ws=[['BRINDA',6.45,7.25],['ABRAZA',7.25,8.2],['BAILA',8.2,9.0]];const w=ws.find(x=>t>=x[1]&&t<x[2]);
+ if(w){wd.textContent=w[0];const k=eo((t-w[1])/0.2);wd.style.opacity=k;wd.style.transform=`scale(${1.25-0.25*k})`}else wd.style.opacity=0;
+ // doce uvas
+ const uv=show('uvas',t>=9.0&&t<11.2,eo((t-9.0)/0.25)*cl((11.2-t)/0.15));const n=Math.max(1,Math.min(12,Math.floor((t-9.0)/0.13)+1));
+ document.getElementById('un').textContent=n;document.getElementById('ur').textContent='🍇'.repeat(n);
+ // ding
+ const dg=document.getElementById('ding');const dings=[E.camp,E.camp+1.2,E.camp+2.3];let dk=0;dings.forEach(d=>{if(t>=d&&t<d+1)dk=Math.max(dk,1-(t-d))});
+ dg.style.opacity=(t>=11.2&&t<15.7)?dk:0;dg.style.transform=`scale(${1+0.25*dk}) rotate(${6*Math.sin(t*9)*dk}deg)`;
+ // tranquilo / remedio
+ show('rem',t>=E.tranq-0.05&&t<19.5,eo((t-E.tranq)/0.3)*cl((19.5-t)/0.2));const rb=document.getElementById('remb');const rk=eo((t-E.remedio+0.1)/0.35);rb.style.opacity=t>=E.remedio-0.1?rk:0;rb.style.transform=`scale(${1.3-0.3*rk})`;
+ // comida
+ const fa=document.getElementById('fa'),fbb=document.getElementById('fb');let fd=null;
+ if(t>=19.5&&t<21.5)fd=['PANCITA','bien caliente',19.5];else if(t>=21.5&&t<23.9)fd=['POZOLE','que revive emperadores',21.5];else if(t>=23.9&&t<25.8)fd=['Y MUCHO MÁS','',23.9];
+ if(fd){fa.textContent=fd[0];fbb.textContent=fd[1];const k=eo((t-fd[2])/0.35);show('food',1,k).style.transform=`translateY(${30*(1-k)}px)`}else show('food',0,0);
+ // fecha
+ show('fecha',t>=25.8&&t<30.2,eo((t-25.9)/0.4)*cl((30.2-t)/0.2));const fh=document.getElementById('fh');const hk2=eo((t-E.diez+0.1)/0.25);fh.style.opacity=t>=E.diez-0.1?hk2:0;fh.style.transform=`scale(${1.4-0.4*hk2})`;
+ // cierre 4: el busto habla
+ const ce=t>=30.2;document.getElementById('end').style.opacity=ce?eo((t-30.2)/0.4):0;
+ const lg=document.getElementById('logo');const talk=(t>=E.aur-0.1&&t<34.3)?0.035*Math.abs(Math.sin((t-E.aur)*9.5)):0;
+ lg.style.opacity=ce?eo((t-30.25)/0.8):0;lg.style.transform=`translateX(-50%) scale(${0.9+0.1*eo((t-30.2)/1.5)+talk})`;
+ [['e1',E.aur-0.1],['e2',E.feliz-0.05],['e3',E.anio+0.5]].forEach(([id,a])=>{const k=ce&&t>=a?eo((t-a)/0.4):0;const e=document.getElementById(id);e.style.opacity=k;e.style.transform=`translateY(${20*(1-k)}px) scale(${id=='e2'?1.2-0.2*k:1})`});
+ // subtítulos
+ const s=D.subs.find(x=>t>=x[0]&&t<x[1]);const cp=document.getElementById('cap');
+ const h=s?s[2].replace(/(imperio|come todo|doce deseos|remedio|Pancita|pozole|1 de enero|10 de la mañana|Aurelius Coacalco|2027)/g,'<b>$1</b>'):'';if(cp.innerHTML!==h)cp.innerHTML=h;cp.style.opacity=s?eo((t-s[0])/0.12):0;
+};
+</script></body></html>
