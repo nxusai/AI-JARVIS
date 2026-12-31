@@ -43,3 +43,17 @@ Y si mañana amaneces con las campanadas sonando todavía en la cabeza, tranquil
 📍 AURELIUS COACALCO (búscanos así en Google Maps)
 Plaza Pasaje Allende, C. Ignacio Allende 20-A, Coacalco
 #AureliusCoacalco #Coacalco #AñoNuevo #Pozole #Pancita
+
+## Flyer "El remedio" (post de IG 4:5, 2160×2700)
+- `aurelius-el-remedio-flyer.png`. Arriba: "¿Las 12 campanadas siguen sonando? 🔔" y "EL REMEDIO · para empezar el año". En medio: pozole, michelada y chelada. Abajo: PANCITA · POZOLE · Y MÁS, "con unas cervecitas preparadas", VIERNES 1 DE ENERO · DESDE LAS 10 AM, AURELIUS COACALCO, Plaza Pasaje Allende.
+- Fotos de `menu/fotos-originales` (pozole, michelada, chelada) sobre una toma real de la barra, desenfocada. **La pancita va solo con letras:** la de `menu/fotos-desayuno/pancita.jpg` es de IA y no se usa.
+- Dice "Viernes 1 de enero" y no "mañana", porque se puede ver cualquier día.
+
+### Texto para el post del flyer
+🔔 ¿Las 12 campanadas siguen sonando? El imperio tiene EL REMEDIO.
+🍲 Pancita, pozole y mucho más, con unas cervecitas preparadas 🍺
+🗓️ Viernes 1 de enero, desde las 10 am
+📍 AURELIUS COACALCO (búscanos así en Google Maps)
+Plaza Pasaje Allende, C. Ignacio Allende 20-A, Coacalco
+Solo mayores de edad. Llega temprano, no se aparta mesa.
+#AureliusCoacalco #Coacalco #Pancita #Pozole #AñoNuevo
