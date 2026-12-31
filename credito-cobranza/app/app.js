@@ -95,9 +95,9 @@ function pagosVencidos(c, f) {
   return Math.max(0, Math.min(c.num_cuotas, n))
 }
 // Lo que tendría que pagar hoy un crédito con atraso para quedar al corriente (pagos vencidos, con el de hoy si le toca)
-function alCorriente(c) {
+function alCorriente(c, dia = DB.hoy) {
   if (!(c.dias_atraso > 0) || !(c.cuota > 0)) return 0
-  const x = pagosVencidos(c, DB.hoy) * c.cuota - (c.total_pagar - c.saldo)
+  const x = pagosVencidos(c, dia) * c.cuota - (c.total_pagar - c.saldo)
   return Math.max(0, Math.round(Math.min(c.saldo, x) * 100) / 100)
 }
 // Fecha del pago número k
@@ -130,7 +130,7 @@ const ICON = {
 }
 const NAV = [
   ['h', 'Operación'], ['tablero', 'Tablero'], ['clientes', 'Clientes'], ['originacion', 'Crear crédito'], ['solicitudes', 'Solicitudes'], ['creditos', 'Créditos'],
-  ['cobranza', 'Cobranza'], ['normalidad', 'Normalidad'], ['proyecciones', 'Proyecciones'], ['cajas', 'Cajas'], ['tesoreria', 'Tesorería'], ['reportes', 'Reportes'], ['documentos', 'Documentos'],
+  ['cobranza', 'Cobranza'], ['proyecciones', 'Proyecciones'], ['cajas', 'Cajas'], ['tesoreria', 'Tesorería'], ['reportes', 'Reportes'], ['documentos', 'Documentos'],
   ['h', 'Sistema'], ['importar', 'Importar datos'], ['admin', 'Administración'],
 ]
 
@@ -233,7 +233,7 @@ async function loadRaw(perfil) {
   try { await sb.rpc('vencer_solicitudes') } catch {}
   const desde = addDays(iso(new Date()), -400)
   const opt = async (t, b) => { try { return await fetchAll(t, b) } catch (e) { console.warn('sin acceso a', t); return [] } }
-  const [rutas, cartera, recaudo, solicitudes, movimientos, cuentas, perfiles, regiones, zonas, gerencias, oficinas, rutasT, pagos, parametros, proyecciones, personal, peticiones, documentos, permisos, condiciones, mensajes, permisosUsuario, bitacora, gestiones, comOfi, comEsq, retiros, fondos, conAval, reversos, pagosAnt] = await Promise.all([
+  const [rutas, cartera, recaudo, solicitudes, movimientos, cuentas, perfiles, regiones, zonas, gerencias, oficinas, rutasT, pagos, parametros, proyecciones, personal, peticiones, documentos, permisos, condiciones, mensajes, permisosUsuario, bitacora, gestiones, comOfi, comEsq, retiros, fondos, conAval, nombres, reversos, pagosAnt] = await Promise.all([
     fetchAll('v_rutas', (q) => q.order('ruta_id')),
     fetchAll('v_cartera', (q) => q.order('credito_id')),
     fetchAll('v_recaudo_diario', (q) => q.gte('fecha', desde).order('fecha')),
@@ -254,10 +254,11 @@ async function loadRaw(perfil) {
     opt('retiros_utilidad', (q) => q.order('solicitado', { ascending: false })),
     sb.rpc('saldos_cajas').then((r) => (r.error ? null : r.data), () => null),
     sb.from('solicitudes').select('requiere_aval').limit(1).then((r) => !r.error, () => false),
+    sb.rpc('nombres_usuarios').then((r) => (r.error ? null : r.data), () => null),
     opt('reversos', (q) => q.order('cuando', { ascending: false })),
     opt('pagos_anteriores', (q) => q.gte('pedido', addDays(iso(new Date()), -60)).order('id')),
   ])
-  return { rutas, cartera, recaudo, solicitudes, movimientos, cuentas, perfiles, est: { regiones, zonas, gerencias, oficinas, rutas: rutasT }, perfil, pagos, parametros, proyecciones, personal, peticiones, documentos, permisos, condiciones, mensajes, permisosUsuario, bitacora, gestiones, comOfi, comEsq, retiros, fondos, conAval, reversos, pagosAnt }
+  return { rutas, cartera, recaudo, solicitudes, movimientos, cuentas, perfiles, est: { regiones, zonas, gerencias, oficinas, rutas: rutasT }, perfil, pagos, parametros, proyecciones, personal, peticiones, documentos, permisos, condiciones, mensajes, permisosUsuario, bitacora, gestiones, comOfi, comEsq, retiros, fondos, conAval, nombres, reversos, pagosAnt }
 }
 async function reload() {
   if (!sb) { toast('Modo de prueba: los cambios no se guardan.'); return }
@@ -308,6 +309,8 @@ function prep(raw) {
     cambiaDocs: !sb || !(raw.documentos || []).length || (raw.documentos || []).some((d) => 'reemplazado' in d), conAval: !sb || !!raw.conAval, permisos: raw.permisos || [],
     lote10: (raw.permisos || []).some((x) => x.rol === 'contador'), lote11: (raw.permisos || []).some((x) => x.permiso === 'ver_comisiones'),
     lote15: (raw.permisos || []).some((x) => x.permiso === 'corregir_pagos'),
+    // Archivo 39: los gastos administrativos se quedan en la caja del gerente; quién registró cada pago; descartar borradores
+    l39: !sb || !!raw.nombres, nombres: new Map((raw.nombres || []).map((x) => [x.id, x.nombre])),
     lote14: (raw.permisos || []).some((x) => x.permiso === 'autorizar_pagos_anteriores'), pagosAnt: (raw.pagosAnt || []).map((x) => ({ ...x, monto: +x.monto })), reversos: raw.reversos || [],
     permisosUsuario: raw.permisosUsuario || [], bitacora: raw.bitacora || [], gestiones: (raw.gestiones || []).map((g) => ({ ...g, promesa_monto: g.promesa_monto == null ? null : +g.promesa_monto })), comOfi: raw.comOfi || [], comEsq: raw.comEsq || [], retiros: (raw.retiros || []).map((x) => ({ ...x, monto: +x.monto })),
     fondos: Array.isArray(raw.fondos) ? new Map(raw.fondos.map((x) => [x.caja, +x.saldo])) : null,
@@ -494,7 +497,7 @@ function showApp() {
   } else { bar?.remove(); document.body.classList.remove('simulando') }
   // Celular: 4 secciones principales abajo + «Más» (guías de iOS y Android: 3 a 5 destinos)
   const tabs = ({ asesor: ['tablero', 'cobranza', 'originacion', 'cajas'], mesa: ['solicitudes', 'tablero', 'clientes', 'reportes'], tesoreria: ['tablero', 'tesoreria', 'cajas', 'reportes'] }[DB.perfil.rol]
-    || ['tablero', 'cobranza', 'normalidad', 'reportes']).filter((k) => ok.includes(k))
+    || ['tablero', 'cobranza', 'clientes', 'reportes']).filter((k) => ok.includes(k))
   const corto = { tablero: 'Inicio', cobranza: 'Cobranza', clientes: 'Clientes', cajas: 'Mi caja', normalidad: 'Normalidad', reportes: 'Reportes', originacion: 'Crédito', solicitudes: 'Mesa', tesoreria: 'Tesorería' }
   $('#tabbar').innerHTML = tabs.map((k) => `<button type="button" data-tab="${k}"><svg viewBox="0 0 24 24">${ICON[k]}</svg><span>${corto[k]}</span></button>`).join('')
     .replace(/(data-tab="originacion"[^>]*>)/, nOri ? '$1<i class="dot"></i>' : '$1')
@@ -506,6 +509,8 @@ function vistasPermitidas() {
   const rol = DB.perfil.rol
   return NAV.map(([k]) => k).filter((k) => k !== 'h'
     && (['importar', 'admin'].includes(k) ? esAdmin() : k === 'documentos' ? DB.lote10 : puede('ver_' + k)))
+    // Normalidad ya no es un botón aparte: va dentro del Tablero. El asesor (su inicio son botones) la abre desde «Mi normalidad»
+    .concat(rol === 'asesor' && puede('ver_normalidad') ? ['normalidad'] : [])
 }
 function abrirMenu() { $('#side').classList.add('open'); $('#scrim').classList.add('on') }
 function cerrarMenu() { $('#side').classList.remove('open'); $('#scrim').classList.remove('on') }
@@ -514,6 +519,7 @@ function reveal() {
   const app = $('#app'); app.classList.add('reveal'); clearTimeout(reveal.t); reveal.t = setTimeout(() => app.classList.remove('reveal'), 210)
 }
 function go(view, animate = true) {
+  if (view !== VIEW) rutaAbierta = null
   VIEW = view
   $$('#nav a').forEach((a) => a.classList.toggle('on', a.dataset.view === view))
   const enTab = $$('#tabbar [data-tab]').some((b) => b.dataset.tab === view)
@@ -784,7 +790,8 @@ VIEWS.tablero = {
         <div class="card panel span2"><div class="ph"><div><h3>Recaudo vs colocación</h3><div class="sub" id="trendSub"></div></div></div><div class="chart-box" style="height:250px"><canvas id="trend"></canvas></div></div>
         <div class="card panel"><div class="ph"><div><h3>Cajas por gerente</h3><div class="sub">Cobranza recibida ${rangoTxt(this.r)}</div></div></div><div class="list" id="cajas"></div>
           <div class="auto"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Traslado automático a las ${horaCierreTxt()} · con bitácora</div></div>
-      </div>`
+      </div>
+      ${puede('ver_normalidad') ? VIEWS.normalidad.enTablero(this.r) : ''}`
   },
   init() {
     if (esInicioCampo()) return inicioCampoInit()
@@ -915,6 +922,8 @@ VIEWS.tablero = {
         plugins: { legend: { labels: { color: COL.ink2, usePointStyle: true, pointStyleWidth: 9, boxHeight: 7, font: { weight: 600 } } }, tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${peso(c.raw)}` } } },
         scales: { x: { grid: { color: COL.grid }, ticks: { color: COL.ink2, maxRotation: 0, autoSkipPadding: 14 } }, y: { grid: { color: COL.grid }, ticks: { color: COL.ink2, callback: (v) => pesoK(v) }, beginAtZero: true } } },
     })
+    // Normalidad, dentro del Tablero (ya no es un botón aparte)
+    if ($('#nk')) VIEWS.normalidad.init()
   },
 }
 
@@ -952,7 +961,7 @@ function fichaCliente(id) {
   const cr = DB.cartera.filter((c) => c.cliente_id === id).sort((a, b) => b.fecha_inicio.localeCompare(a.fecha_inicio))
   if (!cr.length) return
   const c = cr[0], act = cr.filter((x) => x.saldo > 0)
-  const pagos = (k) => DB.pagos.filter((x) => x.credito_id === k).sort((a, b) => b.fecha.localeCompare(a.fecha))
+  const pagos = (k) => DB.pagos.filter((x) => x.credito_id === k).sort((a, b) => b.fecha.localeCompare(a.fecha) || String(b.creado || '').localeCompare(String(a.creado || '')))
   const dato = (l, v) => v ? `<div class="r"><span class="k">${l}</span><span class="v">${esc(v)}</span></div>` : ''
   const ft = fotoCliente(id)
   modal(`<div class="ph"><div class="fhead">${ft ? `<img class="cfoto big" alt="" id="fFoto">` : ''}<div><h3 style="font-size:20px">${esc(c.cliente)}</h3><div class="sub">${esc(c.codigo)} · ${esc(c.ruta)} (${esc(c.asesor || '')}) · ${esc(c.gerencia)} · ${esc(c.zona)}</div></div></div><button class="x" data-close aria-label="Cerrar">×</button></div>
@@ -995,13 +1004,14 @@ function fichaCliente(id) {
   panelDocs($('#fdocs'), 'cliente', id, { puede: puede('subir_documentos'), extra: [...sols, ...cr.map((k) => ['credito', k.credito_id])], titulo: 'Documentos del expediente', volver: () => { fichaCliente(id); $('#fdocs')?.scrollIntoView({ block: 'center' }) } })
   const verPagos = (k) => {
     const L = pagos(k), x0 = cr.find((x) => x.credito_id === k), Gs = gestionesDe(k).slice().reverse()
-    const cancela = puede('cancelar_pagos') && !SIM, revierte = puede('revertir_desembolsos') && !SIM && !!x0
+    const cancela = puede('cancelar_pagos') && !SIM, revierte = puede('revertir_desembolsos') && !SIM && !!x0 && sePuedeRevertir(x0)
     $('#fpagos').innerHTML = `<div class="ph"><h3 class="sec-title">Pagos del crédito #${k}</h3><div class="toolbar">
         ${x0 && puede('corregir_pagos') ? '<button class="btn sm" type="button" id="fCorr">Corregir pagos</button>' : ''}
         <button class="btn ghost sm" type="button" id="fEdo">Estado de cuenta (PDF)</button>
         ${x0 && x0.saldo <= 0.005 ? '<button class="btn ghost sm" type="button" id="fCarta">Carta de liquidación</button>' : ''}
         ${revierte ? '<button class="btn ghost sm" type="button" id="fRev">Revertir desembolso</button>' : ''}</div></div>`
-      + tabla([{ t: 'Fecha', k: 'fecha' }, { t: 'Tipo', f: (x) => x.tipo === 'liquidacion_renovacion' ? 'Liquidado al renovar' : 'Pago' }, { t: 'Observación', f: (x) => esc(x.observacion || '') }, { t: 'Monto', num: 1, b: 1, f: P('monto'), tot: T('monto') },
+      + tabla([{ t: 'Fecha', k: 'fecha' }, { t: 'Hora en que se registró', f: (x) => (x.creado ? (fechaLocal(x.creado) === x.fecha ? horaDe(x.creado) : esc(horaLocal(x.creado))) : '—') }, { t: 'Tipo', f: (x) => x.tipo === 'liquidacion_renovacion' ? 'Liquidado al renovar' : 'Pago' },
+        ...(DB.l39 ? [{ t: 'Quién lo registró', f: (x) => esc(nombreDe(x.registrado_por) || '—') }] : []), { t: 'Observación', f: (x) => esc(x.observacion || '') }, { t: 'Monto', num: 1, b: 1, f: P('monto'), tot: T('monto') },
         ...(cancela ? [{ t: '', f: (x) => x.tipo === 'liquidacion_renovacion' ? '' : `<button class="btn ghost sm" type="button" data-cpag="${x.id}">Cancelar</button>` }] : [])], L, true)
       + (Gs.length ? `<h3 class="sec-title" style="margin-top:12px">Gestiones de cobranza</h3>` + tabla([{ t: 'Fecha', f: (g) => esc(horaLocal(g.creado)) }, { t: 'Qué pasó', f: (g) => esc(GEST[g.tipo]) }, { t: 'Promesa', f: (g) => g.promesa_fecha ? `${fechaCorta(g.promesa_fecha)} ${horaTxt(g.promesa_hora)}${g.promesa_monto ? ' · ' + peso(g.promesa_monto) : ''}` : '' }, { t: 'Nota', f: (g) => esc(g.nota || '') }, { t: 'Quién', f: (g) => esc(nombreDe(g.creado_por) || '') }], Gs) : '')
     $('#fCorr')?.addEventListener('click', () => corregirPagos(k))
@@ -1024,14 +1034,20 @@ function fichaCliente(id) {
 }
 function modal(inner, alCerrar) {
   const host = $('#modalHost')
+  if (!alCerrar && rutaAbierta && !inner.includes('id="rCobro"')) alCerrar = volverARuta
   host.innerHTML = `<div class="modal" role="dialog" aria-modal="true"><div class="card">${inner}</div></div>`
   const close = () => { host.innerHTML = ''; document.removeEventListener('keydown', onKey); if (alCerrar) setTimeout(alCerrar, 0) }
   const onKey = (e) => { if (e.key === 'Escape') close() }
+  // Una sola ventana escucha la tecla Escape: la que está a la vista (la anterior, si se reemplazó, ya no)
+  if (modal.tecla) document.removeEventListener('keydown', modal.tecla)
+  modal.tecla = onKey
   document.addEventListener('keydown', onKey)
   $('.modal', host).addEventListener('click', (e) => { if (e.target.classList.contains('modal') || e.target.closest('[data-close]')) close() })
 }
 
 // Revertir un desembolso: el cliente ya no quiso el dinero y lo regresó
+// No aplica a créditos ya liquidados ni a los que ya se renovaron (su ficha anterior)
+const sePuedeRevertir = (c) => c.saldo > 0.005 && !DB.cartera.some((x) => x.credito_anterior_id === c.credito_id)
 function revertirDesembolso(k) {
   const x0 = DB.cartera.find((x) => x.credito_id === k)
   if (!x0) { toast('Ese crédito ya no existe.', 'warn'); return }
@@ -1067,9 +1083,9 @@ function horasHabiles(a, b) {
 }
 // Desde qué día se puede entregar: lo que se captura hoy se entrega a partir de mañana (parámetro «entrega_dias»)
 const entregaDesde = (s) => addDays(s.capturada ? fechaLocal(s.capturada) : String(s.creada || DB.hoy).slice(0, 10), PARAM('entrega_dias', 1))
-// Sin fondos no se presta: el crédito sale de la caja del gerente de su ruta. Si esa caja no trae lo que se entrega, no se desembolsa
+// Sin fondos no se presta: el crédito sale de la caja del gerente de su ruta (lo que entrega en efectivo: ya sin lo que debía y sin los gastos administrativos). Si esa caja no trae lo que se entrega, no se desembolsa
 // hasta que Tesorería o el administrador le mande dinero. La cuenta que manda es la de la base (la misma que usa su candado).
-const entregaSol = (s) => { const ant = s.tipo === 'renovacion' && s.credito_anterior_id ? DB.cartera.find((c) => c.credito_id === s.credito_anterior_id) : null; return Math.max(0, (s.monto_autorizado ?? s.monto) - (ant ? ant.saldo : 0)) }
+const entregaSol = (s) => { const ant = s.tipo === 'renovacion' && s.credito_anterior_id ? DB.cartera.find((c) => c.credito_id === s.credito_anterior_id) : null; return Math.max(0, (s.monto_autorizado ?? s.monto) - (ant ? ant.saldo : 0) - (gaGer() ? gaMonto() : 0)) }
 const cajaSol = (s) => { const g = DB.R[s.ruta_id]?.gerencia_id; return g == null ? null : 'gerencia:' + g }
 const traeCaja = (k) => (DB.fondos ? DB.fondos.get(k) || 0 : sb ? Infinity : saldos().get(k) || 0)
 const faltaFondos = (s) => { const k = s.estado === 'autorizada' ? cajaSol(s) : null; if (!k) return 0; const f = entregaSol(s) - traeCaja(k); return f > 0.005 ? f : 0 }
@@ -1100,8 +1116,12 @@ const estSol = (e) => `<span class="st ${(EST_SOL[e] || ['', 'off'])[1]}">${(EST
 const esMesa = () => puede('resolver_solicitudes')
 const esZonalDe = (s) => puede('autorizar_excepciones') && (!!DB.R[s.ruta_id] || esMesa())
 const puedeDesembolsar = (s) => puede('desembolsar') && !!DB.R[s.ruta_id]
-const nombreDe = (uid) => (uid && (DB.perfiles.find((p) => p.id === uid) || {}).nombre) || (uid === DB.perfil.id ? DB.perfil.nombre : '') || ''
+const nombreDe = (uid) => (uid && (DB.perfiles.find((p) => p.id === uid) || {}).nombre) || (uid === DB.perfil.id ? DB.perfil.nombre : '') || (uid && DB.nombres?.get(uid)) || ''
 const fechaLocal = (ts) => (ts ? iso(new Date(ts)) : '')
+// Hora (sin fecha) de un movimiento, y la hora en que se entregó un crédito (la de su desembolso)
+const horaDe = (ts) => (ts ? new Date(ts).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false }) : '')
+const entregaTs = (c) => DB.solicitudes.find((s) => s.credito_id === c.credito_id)?.desembolsado || ''
+const porHora = (a, b) => String(a.ts || '9').localeCompare(String(b.ts || '9'))
 const horaLocal = (ts) => (ts ? new Date(ts).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '')
 // Modalidad y porcentaje: los fija el administrador por gerencia (o para toda la empresa)
 function condicion(rutaId, frec) {
@@ -1299,16 +1319,17 @@ function detalleSolicitud(id, tab = 'datos') {
   const notaZonal = DB.mensajes.some((m) => m.solicitud_id === s.id && ['zonal', 'regional', 'direccion', 'dueno'].includes(DB.perfiles.find((u) => u.id === m.autor)?.rol))
   if (s.estado === 'excepcion' && esZonalDe(s)) acc.push(btn('observada', 'Solicitar corrección'), btn('rechazada', 'Rechazar'), btn('autorizar', 'Autorizar excepción', ''))
   if (s.estado === 'autorizada' && (esMesa() || esZonalDe(s))) acc.push(btn('cancelada', 'Cancelar'))
-  if (s.estado === 'desembolsada' && s.credito_id && puede('revertir_desembolsos') && DB.cartera.some((c) => c.credito_id === s.credito_id)) acc.push(btn('revertir', 'Revertir desembolso'))
+  if (s.estado === 'desembolsada' && s.credito_id && puede('revertir_desembolsos') && DB.cartera.some((c) => c.credito_id === s.credito_id && sePuedeRevertir(c))) acc.push(btn('revertir', 'Revertir desembolso'))
   const falta = faltaFondos(s)
   if (falta && puedeFondear()) acc.push(btn('fondear', 'Enviar dinero al gerente'))
   if (s.estado === 'autorizada' && puedeDesembolsar(s)) acc.push(btn('nolo', 'El cliente ya no lo quiso'), esperaEntrega(s) ? `<button class="btn" type="button" disabled title="Lo que se captura hoy se entrega a partir de mañana">Se entrega desde el ${fechaCorta(entregaDesde(s))}</button>` : falta ? `<button class="btn" type="button" disabled title="La caja del gerente no trae lo suficiente">Sin fondos · faltan ${peso(falta)}</button>` : btn('desembolsar', 'Grabar video y desembolsar', ''))
   if (['borrador', 'observada'].includes(s.estado) && puede('crear_solicitudes')) acc.push(btn('editar', 'Corregir datos'), btn('revision', 'Enviar a mesa de control', ''))
+  if (DB.l39 && ['borrador', 'observada'].includes(s.estado) && !SIM && (esAdmin() || esMesa() || (puede('crear_solicitudes') && DB.R[s.ruta_id]))) acc.push(btn('descartar', 'Ya no la quieren (descartar)'))
   // Ya está en mesa pero todavía no se aprueba: se puede corregir; regresa a borrador y se vuelve a enviar
   if (s.estado === 'revision' && puede('crear_solicitudes') && DB.R[s.ruta_id] && DB.cambiaDocs) acc.push(btn('editar', 'Corregir datos'))
   modal(`<div class="ph"><div><h3 style="font-size:20px">${esc(s.cliente_nombre)}</h3><div class="sub">Solicitud #${s.id} · ${esc(s.ruta || '')} (${esc(s.asesor || '')}) · ${esc(s.gerencia || '')} · capturada ${esc(s.creada || '')}</div></div><button class="x" data-close aria-label="Cerrar">×</button></div>
     ${s.aviso_pagos ? `<div class="note-card alerta"><b>⚠ Revisar antes de autorizar: pagos adelantados.</b> ${esc(s.aviso_pagos.replace(/^Pagos adelantados antes de renovar · /, ''))} Confirma con el cliente que de verdad hizo esos pagos (pestaña «Historial»).</div>` : ''}
-    ${falta ? `<div class="note-card alerta"><b>Sin fondos para entregar este crédito.</b> La caja «${esc(cajaNombre(cajaSol(s)))}» trae ${peso(traeCaja(cajaSol(s)))} y aquí se entregan ${peso(entregaSol(s))}: faltan ${peso(falta)}. No se puede desembolsar hasta que Tesorería o el administrador le envíe dinero. El plazo de ${limiteH('autorizada')?.[0] ?? 36} horas para entregarlo sigue corriendo.</div>` : ''}
+    ${falta ? `<div class="note-card alerta"><b>Sin fondos para entregar este crédito.</b> La caja «${esc(cajaNombre(cajaSol(s)))}» trae ${peso(traeCaja(cajaSol(s)))} y aquí se entregan ${peso(entregaSol(s))}${gaGer() && gaMonto() ? ` (ya descontados los ${peso(gaMonto())} de gastos administrativos)` : ''}: faltan ${peso(falta)}. No se puede desembolsar hasta que Tesorería o el administrador le envíe dinero. El plazo de ${limiteH('autorizada')?.[0] ?? 36} horas para entregarlo sigue corriendo.</div>` : ''}
     ${esperaEntrega(s) ? `<div class="note-card"><b>Se entrega a partir del ${fechaCorta(entregaDesde(s))}.</b> Lo que se captura hoy no se entrega el mismo día, aunque mesa de control ya lo haya autorizado.${s.tipo === 'renovacion' ? ' El crédito anterior no se liquida hasta que se entregue la renovación: mientras tanto el cliente sigue pagando normal.' : ''}</div>` : ''}
     ${s.requiere_aval && ['observado', 'rechazado'].includes(s.aval_estado) && abierta ? `<div class="note-card alerta"><b>${s.aval_estado === 'rechazado' ? 'Mesa de control rechazó al aval.' : 'Mesa de control pidió corregir al aval.'}</b> ${esc(s.aval_motivo || '')} ${s.aval_estado === 'rechazado' ? 'Toca «Corregir datos» y captura a otra persona como aval; después sube sus documentos y vuelve a enviarla.' : 'Corrige sus datos o cambia sus documentos y vuelve a enviarla.'}</div>` : ''}
     ${s.estado === 'autorizada' && s.requiere_aval && !docsSol(s.id).some((d) => d.categoria === AVAL_PAGARE) ? '<div class="note-card alerta"><b>Falta el pagaré firmado por el aval.</b> Sin el pagaré no se puede entregar el dinero. Súbelo en la pestaña «Archivos» o al grabar el video de entrega.</div>' : ''}
@@ -1328,7 +1349,7 @@ function detalleSolicitud(id, tab = 'datos') {
         ${s.tipo === 'renovacion' && ant ? dato('Monto del crédito anterior (#' + s.credito_anterior_id + ')', peso(ant.monto)) + dato('Debe del crédito anterior', peso(desc)) + dato('Se le entrega', peso(monto - desc)) : s.credito_anterior_id ? dato('Crédito anterior', `#${s.credito_anterior_id} · ve la pestaña Historial`) : ''}
         ${dato('Sexo', { H: 'Hombre', M: 'Mujer', X: 'No binario' }[s.sexo] || '')}${dato('Correo', esc(s.correo || ''))}${dato('Teléfono adicional', esc(s.telefono2 || ''))}
         ${(s.referencias || []).map((r, i) => dato('Referencia ' + (i + 1), esc([r.nombre, r.parentesco, r.telefono].filter(Boolean).join(' · ')))).join('')}
-        ${dato('Gastos administrativos', peso(PARAM('seguro_monto', 150)) + ' (no cambia la deuda)')}</div>
+        ${dato('Gastos administrativos', peso(PARAM('seguro_monto', 150)) + ' (no cambia la deuda)')}${gaGer() && s.estado !== 'desembolsada' ? dato('Sale de la caja del gerente (efectivo al cliente)', `<b>${peso(Math.max(0, monto - (s.tipo === 'renovacion' && ant ? desc : 0) - gaMonto()))}</b>`) : ''}</div>
         <h3 class="sec-title" style="margin-top:12px">Ingresos, gastos y capacidad de pago</h3>
         ${s.ingresos ? `<div class="kv">${ING.map(([kk, l]) => dato(l, peso(+s.ingresos[kk] || 0))).join('')}${dato('Dependientes', String(s.ingresos.dependientes ?? 0))}</div>` : ''}
         ${capHtml(evalCapacidad(s.ingresos, monto, s.frecuencia || 'semanal', k.i, k.n))}
@@ -1390,6 +1411,10 @@ function detalleSolicitud(id, tab = 'datos') {
     if (a === 'desembolsar') { if (cierreNuevo() && cajaCerrada()) { toast(avisoCajaCerrada('Los créditos se vuelven a entregar'), 'warn'); return } return grabarVideoEntrega(s) }
     if (a === 'fondear') return formMovimiento('a_gerente', { destino: cajaSol(s), monto: Math.ceil(falta) })
     if (a === 'nolo') return clienteNoQuiso(s)
+    if (a === 'descartar') return formModal({ titulo: 'Descartar solicitud', boton: 'Descartar solicitud',
+      nota: `${esc(s.cliente_nombre)} · ${peso(s.monto)}. No se ha entregado dinero. La solicitud sale de ${s.estado === 'borrador' ? 'borradores' : 'correcciones'} y queda guardada en «Rechazadas y canceladas» con el motivo.`,
+      campos: [{ id: 'motivo', label: '¿Por qué ya no la quieren?', tipo: 'textarea', req: 1 }],
+      guardar: async (v) => { const r = await escribir(() => sb.rpc('descartar_solicitud', { p_id: s.id, p_motivo: v.motivo })); return r ? 'Solicitud descartada.' : '' } })
     if (a === 'revertir') return revertirDesembolso(s.credito_id)
     if (a === 'revision') {
       if (cierreSolicitudes()) { toast(avisoCajaCerrada('Las solicitudes se vuelven a enviar a mesa'), 'warn'); return }
@@ -1602,9 +1627,9 @@ function grabarVideoEntrega(s) {
   if (sinF) { toast(`Sin fondos: a la caja del gerente le faltan ${peso(sinF)} para entregar este crédito. Primero le deben enviar dinero.`, 'warn'); return }
   const guion = guionEntrega(s), monto = s.monto_autorizado ?? s.monto
   const ant = s.tipo === 'renovacion' && s.credito_anterior_id ? DB.cartera.find((c) => c.credito_id === s.credito_anterior_id) : null
-  const entrega = monto - (ant ? ant.saldo : 0)
+  const ga = gaGer() ? gaMonto() : 0, entrega = Math.max(0, monto - (ant ? ant.saldo : 0) - ga)
   const puedeGrabar = !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder)
-  modal(`<div class="ph"><div><h3 style="font-size:20px">Video de entrega</h3><div class="sub">${esc(s.cliente_nombre)} · entregas ${peso(entrega)}${ant ? ` (autorizado ${peso(monto)} menos ${peso(ant.saldo)} que debía)` : ''}</div></div><button class="x" data-close aria-label="Cerrar">×</button></div>
+  modal(`<div class="ph"><div><h3 style="font-size:20px">Video de entrega</h3><div class="sub">${esc(s.cliente_nombre)} · entregas ${peso(entrega)} en efectivo${ant || ga ? ` (autorizado ${peso(monto)}${ant ? ` menos ${peso(ant.saldo)} que debía` : ''}${ga ? ` menos ${peso(ga)} de gastos administrativos` : ''})` : ''}. Eso es lo que sale de la caja del gerente.</div></div><button class="x" data-close aria-label="Cerrar">×</button></div>
     <div class="guion inset"><span class="muted">Pide al cliente que diga, mirando a la cámara:</span><p>“${esc(guion)}”</p></div>
     <div class="cam"><video id="vCam" playsinline muted autoplay></video><span class="rec" id="vRec" hidden>● <b id="vT">0:00</b></span></div>
     <div class="foto inset" id="vCon"></div>
@@ -2125,12 +2150,16 @@ VIEWS.originacion = {
     return `${head('Crear crédito', 'Captura la solicitud del cliente y envíala a mesa de control. Aquí también renuevas al ' + PARAM('renovacion_pct', 80) + ' % de pagos.',
       puede('crear_solicitudes') ? '<button class="btn" type="button" id="onuevo"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nuevo crédito</button>' : '')}
       ${(() => { const A = sc.solicitudes().filter((s) => s.estado === 'autorizada'), O = sc.solicitudes().filter((s) => s.estado === 'observada')
+        // Borradores: capturadas que no se enviaron a mesa. Aquí se terminan o se descartan si ya no las quieren
+        const B = DB.l39 && puede('crear_solicitudes') ? sc.solicitudes().filter((s) => s.estado === 'borrador') : []
         const verDes = puede('desembolsar')
-        return A.length || O.length || verDes ? `<div class="grid2">
+        return A.length || O.length || B.length || verDes ? `<div class="grid2">
         ${A.length || verDes ? `<div class="card panel aviso ok"><div class="ph"><div><h3>Desembolsos pendientes</h3><div class="sub">Mesa ya las autorizó. Ve con el cliente, graba el video de entrega y desembolsa.</div></div><span class="chip g">${A.length}</span></div>
           <div class="list">${A.map((s) => `<div class="rowitem inset"><div><div class="t">${esc(s.cliente_nombre)}</div><div class="s">${peso(s.monto_autorizado ?? s.monto)} · ${TIPO[s.tipo] || 'Nuevo'} · ${esc(s.ruta || '')}${s.requiere_aval ? ` · con aval${docsSol(s.id).some((d) => d.categoria === AVAL_PAGARE) ? '' : ' (falta su pagaré firmado)'}` : ''}</div></div><div class="m"><small>${puedeDesembolsar(s) ? `${esperaEntrega(s) ? `<span class="chip a">Se entrega desde el ${fechaCorta(entregaDesde(s))}</span>` : faltaFondos(s) ? `<span class="chip r" title="La caja del gerente no trae lo suficiente: le deben enviar dinero">Sin fondos · faltan ${peso(faltaFondos(s))}</span>` : `<button class="btn sm" type="button" data-des="${s.id}">Grabar video y desembolsar</button>`} <button class="btn ghost sm" type="button" data-nolo="${s.id}">Ya no lo quiso</button>` : ''} ${relojSol(s)}</small></div></div>`).join('') || '<div class="empty"><b>Ninguno pendiente</b>Cuando mesa autorice una solicitud tuya, aparece aquí para entregar el dinero.</div>'}</div></div>` : ''}
         ${O.length ? `<div class="card panel aviso"><div class="ph"><div><h3>Mesa pidió corrección</h3><div class="sub">Corrige o sube lo que falta y vuelve a enviar.</div></div><span class="chip a">${O.length}</span></div>
-          <div class="list">${O.map((s) => `<button type="button" class="rowitem inset docrow" data-obs="${s.id}"><div><div class="t">${esc(s.cliente_nombre)}</div><div class="s">${esc(s.motivo || '')}</div></div><div class="m"><small>Abrir</small></div></button>`).join('')}</div></div>` : ''}</div>` : '' })()}
+          <div class="list">${O.map((s) => `<button type="button" class="rowitem inset docrow" data-obs="${s.id}"><div><div class="t">${esc(s.cliente_nombre)}</div><div class="s">${esc(s.motivo || '')}</div></div><div class="m"><small>Abrir</small></div></button>`).join('')}</div></div>` : ''}
+        ${B.length ? `<div class="card panel"><div class="ph"><div><h3>Borradores sin enviar</h3><div class="sub">Se capturaron pero no se mandaron a mesa. Ábrelos para terminarlos o, si ya no los quieren, para descartarlos.</div></div><span class="chip">${B.length}</span></div>
+          <div class="list">${B.map((s) => `<button type="button" class="rowitem inset docrow" data-obs="${s.id}"><div><div class="t">${esc(s.cliente_nombre)}</div><div class="s">${peso(s.monto)} · ${TIPO[s.tipo] || 'Nuevo'} · capturada ${esc(fechaCorta(s.creada))}</div></div><div class="m"><small>Abrir</small></div></button>`).join('')}</div></div>` : ''}</div>` : '' })()}
       ${(() => { const R = sc.solicitudes().filter((s) => ['rechazada', 'cancelada'].includes(s.estado) && String(s.revisado || s.creada || '').slice(0, 10) >= addDays(DB.hoy, -30)).sort((a, b) => String(b.revisado || b.creada).localeCompare(String(a.revisado || a.creada)))
         return R.length ? `<div class="card panel aviso"><div class="ph"><div><h3>Rechazadas o canceladas por mesa</h3><div class="sub">Últimos 30 días, con el motivo que escribió mesa de control.</div></div><span class="chip r">${R.length}</span></div>
           <div class="list">${R.map((s) => `<button type="button" class="rowitem inset docrow" data-obs="${s.id}"><div><div class="t">${esc(s.cliente_nombre)} · ${estSol(s.estado)}</div><div class="s">${esc(s.motivo || 'Sin motivo escrito')}</div></div><div class="m">${peso(s.monto)}<small>${esc(fechaDoc(s.revisado || s.creada))}</small></div></button>`).join('')}</div></div>` : '' })()}
@@ -2292,6 +2321,7 @@ function listaCobro(el, rutaId, est = { f: null, ordenar: false }) {
   const F = { promesas: (c) => promHoy.has(c.credito_id), todos: () => true, pendientes: (c) => c.saldo > 0 && kc(c).toca && kc(c).falta > 0.005, atraso: (c) => c.dias_atraso > 0, pagaron: (c) => pagHoy.has(c.credito_id) }
   // Al empezar el día el asesor ve primero sus promesas de pago
   if (!est.f) est = { ...est, f: promHoy.size ? 'promesas' : 'todos' }
+  if (el.id === 'rCobro' && rutaAbierta && !est.ordenar) rutaAbierta.est = { f: est.f, q: est.q }
   const ultG = (k) => gestionesDe(k).slice(-1)[0]
   const q = norm(est.q || '')
   const L = est.ordenar ? todos : todos.filter(F[est.f] || F.todos).filter((c) => !q || norm([c.cliente, c.direccion, c.colonia, c.codigo].filter(Boolean).join(' ')).includes(q))
@@ -2337,7 +2367,7 @@ function listaCobro(el, rutaId, est = { f: null, ordenar: false }) {
   $$('[data-gest]', el).forEach((b) => b.addEventListener('click', () => registrarGestion(todos.find((c) => c.credito_id === +b.dataset.gest))))
   $$('[data-renov]', el).forEach((b) => b.addEventListener('click', () => nuevaSolicitud({ renovar: +b.dataset.renov })))
   $$('[data-ficha]', el).forEach((b) => b.addEventListener('click', () => fichaCliente(+b.dataset.ficha)))
-  $$('[data-ubi]', el).forEach((b) => b.addEventListener('click', () => guardarUbicacion(todos.find((c) => c.credito_id === +b.dataset.ubi), () => listaCobro($('#miRuta') || $('#rCobro'), rutaId, { f: est.f }))))
+  $$('[data-ubi]', el).forEach((b) => b.addEventListener('click', () => guardarUbicacion(todos.find((c) => c.credito_id === +b.dataset.ubi), () => { const e = $('#miRuta') || $('#rCobro'); if (e) listaCobro(e, rutaId, { f: est.f }) })))
   const mover = (i, d) => { const j = i + d; if (j < 0 || j >= todos.length) return; [todos[i], todos[j]] = [todos[j], todos[i]]; todos.forEach((c, k) => { DB.cartera.filter((x) => x.cliente_id === c.cliente_id).forEach((x) => { x.orden_ruta = k + 1 }) }); listaCobro(el, rutaId, est) }
   $$('[data-up]', el).forEach((b) => b.addEventListener('click', () => mover(+b.dataset.up, -1)))
   $$('[data-dn]', el).forEach((b) => b.addEventListener('click', () => mover(+b.dataset.dn, 1)))
@@ -2420,21 +2450,25 @@ function reporteDia(fecha = DB.hoy, agr = 'ruta', sel = null) {
     ${rows.map((x) => `<tr class="${agr === 'ruta' ? 'click' : ''}${sel === x.k ? ' on' : ''}" data-rd="${x.k}"><td class="strong">${esc(x.nombre || '')}</td><td class="num">${x.cobN}</td><td class="num strong">${peso(x.cob)}</td><td class="num">${x.nN}</td><td class="num">${peso(x.n)}</td><td class="num">${x.rN}</td><td class="num">${peso(x.r)}</td><td class="num">${x.gN}</td><td class="num">${x.pN}</td></tr>`).join('')}
     </tbody><tfoot><tr><td>Total</td><td class="num">${T('cobN')}</td><td class="num">${peso(T('cob'))}</td><td class="num">${T('nN')}</td><td class="num">${peso(T('n'))}</td><td class="num">${T('rN')}</td><td class="num">${peso(T('r'))}</td><td class="num">${T('gN')}</td><td class="num">${T('pN')}</td></tr></tfoot></table></div>
     <div id="rdDet"></div>
-    <div class="toolbar" style="justify-content:flex-end">${puede('descargar_excel') ? '<button class="btn ghost" type="button" id="rdX">Descargar Excel</button>' : ''}</div>`)
+    <div class="toolbar" style="justify-content:flex-end">${puede('descargar_excel') ? '<button class="btn ghost" type="button" id="rdG" title="Cada pago y cada crédito del día, por hora, con celular y saldo: para confirmar con el cliente">Excel general de movimientos (por hora)</button><button class="btn ghost" type="button" id="rdX">Descargar Excel</button>' : ''}</div>`)
   $('#rdF').addEventListener('change', (e) => e.target.value && reporteDia(e.target.value, agr))
   $('#rdA').addEventListener('change', (e) => reporteDia(fecha, e.target.value))
+  // Excel general: cada pago y cada crédito del día, en el orden en que se hicieron, para que call center los confirme uno por uno
+  $('#rdG')?.addEventListener('click', () => csv('movimientos_' + fecha, [['Fecha', 'fecha'], ['Hora', 'h'], ['Asesor', 'asesor'], ['Nombre del cliente', 'cliente'], ['Tipo de movimiento', 'tipo'], ['Importe', 'importe'], ['Celular', 'celular'], ['Saldo actual', 'saldo']],
+    [...cob.filter((x) => x.c).map((x) => ({ ts: x.creado, c: x.c, tipo: 'Pago', importe: x.monto })), ...col.map((c) => ({ ts: entregaTs(c), c, tipo: c.tipo === 'renovacion' ? 'Renovación' : c.tipo === 'recompra' ? 'Recompra' : 'Crédito nuevo', importe: c.monto }))]
+      .sort(porHora).map((x) => ({ fecha, h: horaDe(x.ts), asesor: x.c.asesor || x.c.ruta || '', cliente: x.c.cliente, tipo: x.tipo, importe: x.importe, celular: x.c.celular || x.c.telefono || '', saldo: x.c.saldo }))))
   $('#rdX')?.addEventListener('click', () => csv('reporte_dia_' + fecha, [[G[2], 'nombre'], ['Cobros', 'cobN'], ['Cobrado', 'cob'], ['Nuevos', 'nN'], ['Colocado nuevos', 'n'], ['Renovaciones', 'rN'], ['Colocado renovaciones', 'r'], ['Gestiones', 'gN'], ['Promesas', 'pN']], rows))
   if (agr === 'ruta') $$('[data-rd]').forEach((tr) => tr.addEventListener('click', () => {
     const k = +tr.dataset.rd, r = DB.R[k]
     $$('[data-rd]').forEach((x) => x.classList.toggle('on', x === tr))
     const C = cob.filter((x) => x.c?.ruta_id === k), Col = col.filter((c) => c.ruta_id === k), Gs = ges.filter((g) => g.c?.ruta_id === k)
-    const GAd = sum(DB.movimientos.filter((m) => esGA(m) && m.fecha === fecha && m.caja_destino === 'ruta:' + k), (m) => m.monto), S1 = sum(C, (x) => x.monto) + GAd
-    const L = [...C.map((x) => ({ q: 'Cobro', cl: x.c.cliente, m: x.monto, t: x.observacion || '' })), ...Col.map((c) => ({ q: c.tipo === 'renovacion' ? 'Renovación' : c.tipo === 'recompra' ? 'Recompra' : 'Crédito nuevo', cl: c.cliente, m: c.monto, t: `#${c.credito_id} · entregado ${peso(c.entregado)}` })),
-      ...Gs.map((g) => ({ q: GEST[g.tipo], cl: g.c.cliente, m: g.promesa_monto || 0, t: [g.promesa_fecha ? `paga el ${fechaCorta(g.promesa_fecha)} ${horaTxt(g.promesa_hora)}` : '', g.nota || ''].filter(Boolean).join(' · ') }))]
-    setTimeout(() => { $('#rdDx')?.addEventListener('click', () => csv(`dia_${(r?.asesor || 'asesor').replace(/\W+/g, '_')}_${fecha}`, [['Qué', 'q'], ['Cliente', 'cl'], ['Monto', 'm'], ['Detalle', 't']], [...L, { q: 'Gastos administrativos', cl: '', m: GAd, t: '' }, { q: fecha < diaOp() ? 'Pasó a la caja del gerente (18:00)' : 'Pasa a la caja del gerente (18:00)', cl: '', m: S1, t: '' }])); $('#rdDet')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 30)
+    const GAd = sum(DB.movimientos.filter((m) => esGA(m) && m.fecha === fecha && m.caja_destino === 'ruta:' + k), (m) => m.monto), G = gaGer(), S1 = sum(C, (x) => x.monto) + (G ? 0 : GAd)
+    const L = [...C.map((x) => ({ ts: x.creado, q: 'Cobro', cl: x.c.cliente, m: x.monto, t: x.observacion || '' })), ...Col.map((c) => ({ ts: entregaTs(c), q: c.tipo === 'renovacion' ? 'Renovación' : c.tipo === 'recompra' ? 'Recompra' : 'Crédito nuevo', cl: c.cliente, m: c.monto, t: `#${c.credito_id} · entregado ${peso(c.entregado)}` })),
+      ...Gs.map((g) => ({ ts: g.creado, q: GEST[g.tipo], cl: g.c.cliente, m: g.promesa_monto || 0, t: [g.promesa_fecha ? `paga el ${fechaCorta(g.promesa_fecha)} ${horaTxt(g.promesa_hora)}` : '', g.nota || ''].filter(Boolean).join(' · ') }))].sort(porHora).map((x) => ({ ...x, h: horaDe(x.ts) }))
+    setTimeout(() => { $('#rdDx')?.addEventListener('click', () => csv(`dia_${(r?.asesor || 'asesor').replace(/\W+/g, '_')}_${fecha}`, [['Hora', 'h'], ['Qué', 'q'], ['Cliente', 'cl'], ['Monto', 'm'], ['Detalle', 't']], [...L, { q: 'Gastos administrativos', cl: '', m: GAd, t: G ? 'Se quedan en la caja del gerente' : '' }, { q: fecha < diaOp() ? 'Pasó a la caja del gerente (18:00)' : 'Pasa a la caja del gerente (18:00)', cl: '', m: S1, t: '' }])); $('#rdDet')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 30)
     $('#rdDet').innerHTML = `<h3 class="sec-title" style="margin-top:12px">Lo que hizo ${esc(r?.asesor || r?.ruta || '')} el ${fechaCorta(fecha)}</h3>
-      <div class="statrow">${[['Cobró', peso(sum(C, (x) => x.monto))], ['Gastos administrativos', peso(GAd)], [fecha < diaCaja() ? `Pasó al gerente (${horaCierreTxt()})` : `Pasa al gerente (${horaCierreTxt()})`, peso(S1)], ['Colocó (sale de la caja del gerente)', peso(sum(Col, (c) => c.entregado))]].map(([l, v]) => `<div class="card"><div class="lab">${l}</div><div class="val">${v}</div></div>`).join('')}</div>
-      ${puede('descargar_excel') ? '<div class="toolbar"><button class="btn ghost sm" type="button" id="rdDx">Excel: cliente por cliente</button></div>' : ''}` + (tabla([{ t: 'Qué', f: (x) => `<b>${x.q}</b>` }, { t: 'Cliente', f: (x) => esc(x.cl) }, { t: 'Monto', num: 1, f: (x) => x.m ? peso(x.m) : '—' }, { t: 'Detalle', f: (x) => esc(x.t) }], L) || '')
+      <div class="statrow">${[['Cobró', peso(sum(C, (x) => x.monto))], ...(G ? [] : [['Gastos administrativos', peso(GAd)]]), [fecha < diaCaja() ? `Pasó al gerente (${horaCierreTxt()})` : `Pasa al gerente (${horaCierreTxt()})`, peso(S1)], [G ? 'Colocó' : 'Colocó (sale de la caja del gerente)', peso(sum(Col, (c) => c.entregado))], ...(G ? [[`Salió de la caja del gerente · ya sin ${peso(GAd)} de gastos adm.`, peso(sum(Col, (c) => c.entregado) - GAd)]] : [])].map(([l, v]) => `<div class="card"><div class="lab">${l}</div><div class="val">${v}</div></div>`).join('')}</div>
+      ${puede('descargar_excel') ? '<div class="toolbar"><button class="btn ghost sm" type="button" id="rdDx">Excel: cliente por cliente</button></div>' : ''}` + (tabla([{ t: 'Hora', f: (x) => x.h || '—' }, { t: 'Qué', f: (x) => `<b>${x.q}</b>` }, { t: 'Cliente', f: (x) => esc(x.cl) }, { t: 'Monto', num: 1, f: (x) => x.m ? peso(x.m) : '—' }, { t: 'Detalle', f: (x) => esc(x.t) }], L) || '')
   }))
 }
 // Mapa de cobros: dónde registró cada pago el asesor (como en el sistema de referencia). Se toca un punto y se ve el cliente.
@@ -2461,7 +2495,7 @@ function mapaCobros(fecha = DB.hoy, ruta = '') {
   cargarLeaflet().then((Lf) => {
     const el = $('#mpMapa'); if (!el) return
     const mapa = Lf.map(el, { zoomControl: true }), pts = conGps.map((x) => [+x.lat, +x.lng])
-    Lf.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(mapa)
+    Lf.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap', referrerPolicy: 'strict-origin-when-cross-origin' }).addTo(mapa)
     Lf.polyline(pts, { color: '#2ee6cf', weight: 3, opacity: 0.7, dashArray: '6 6' }).addTo(mapa)
     conGps.forEach((x, i) => Lf.marker([+x.lat, +x.lng], { icon: Lf.divIcon({ className: 'mp-pin', html: `<span>${i + 1}</span>`, iconSize: [26, 26] }) }).addTo(mapa)
       .bindPopup(`<b>${esc(x.c?.cliente || '')}</b><br>${peso(x.monto)} · ${esc(x.creado ? horaLocal(x.creado) : x.fecha)}<br>${esc(x.c?.asesor || '')}`))
@@ -2475,30 +2509,79 @@ function imprimir(html) {
   Promise.all($$('img', host).map((im) => im.complete ? 0 : new Promise((ok) => { im.onload = im.onerror = ok }))).then(() => setTimeout(() => { window.print(); toast('Elige «Guardar como PDF» para descargarlo.') }, 150))
 }
 const fechaLarga = (f) => new Date(String(f).slice(0, 10) + 'T12:00:00').toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })
-function estadoCuentaPDF(clienteId) {
+// PDF de verdad (un archivo que se descarga o se comparte). Antes salía por «imprimir» del navegador y en el teléfono no se guardaba ni se veía.
+async function pdfHoja() {
+  const JsPDF = await cargarJsPDF(), doc = new JsPDF({ unit: 'pt', format: 'letter', compress: true })
+  const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 50, o = { doc, W, H, M, y: M }
+  try { const b = await (await fetch('logo-nexus.png')).blob(); o.logo = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b) }) } catch {}
+  o.salto = (h) => { if (o.y + h > H - M) { doc.addPage(); o.y = M } }
+  o.letra = (size, bold, color = 20) => { doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size); doc.setTextColor(color) }
+  o.t = (txt, { size = 10, bold = false, x = M, w = W - 2 * M, color = 20, align = 'left', alto = 1.5 } = {}) => {
+    o.letra(size, bold, color)
+    doc.splitTextToSize(textoPdf(txt), w).forEach((l) => { o.salto(size * alto); o.letra(size, bold, color); doc.text(l, align === 'right' ? x + w : align === 'center' ? x + w / 2 : x, o.y + size, { align }); o.y += size * alto })
+  }
+  o.logoEn = (alto, centro) => { if (!o.logo) return; try { const p = doc.getImageProperties(o.logo), w = alto * p.width / p.height; doc.addImage(o.logo, 'PNG', centro ? (W - w) / 2 : M, o.y, w, alto); o.y += alto + 8 } catch {} }
+  o.kv = (k, v) => { const y0 = o.y; o.t(k, { bold: true, w: 150 }); const y1 = o.y; o.y = y0; o.t(v, { x: M + 160, w: W - 2 * M - 160 }); o.y = Math.max(o.y, y1) + 2 }
+  o.raya = () => { doc.setDrawColor(200); doc.line(M, o.y + 2, W - M, o.y + 2); o.y += 6 }
+  // tabla sencilla: cols [título, ancho, a la derecha]
+  o.tabla = (cols, rows) => {
+    const fila = (vals, bold) => { o.salto(16); let x = M; o.letra(9.5, bold); cols.forEach(([, w, der], i) => { doc.text(textoPdf(vals[i]), der ? x + w - 4 : x, o.y + 10, { align: der ? 'right' : 'left' }); x += w }); o.y += 15 }
+    fila(cols.map((c) => c[0]), true); o.raya(); rows.forEach((r) => fila(r, false))
+  }
+  return o
+}
+function entregarPdf(doc, nombre, titulo, sub, alCerrar) {
+  const blob = doc.output('blob'), file = new File([blob], nombre, { type: 'application/pdf' }), url = URL.createObjectURL(blob)
+  const comp = !!(navigator.canShare && navigator.canShare({ files: [file] }))
+  modal(`<div class="ph"><div><h3 style="font-size:20px">${esc(titulo)}</h3><div class="sub">${esc(sub)}</div></div><button class="x" data-close aria-label="Cerrar">×</button></div>
+    <div class="note-card"><b>El PDF ya está listo.</b> «Descargar PDF» lo guarda en tu equipo${comp ? '; «Compartir» lo manda por WhatsApp o correo' : ''}; «Ver» lo abre para revisarlo o imprimirlo.</div>
+    <div class="toolbar" style="justify-content:flex-end"><a class="btn ghost" id="pdfVer" href="${url}" target="_blank" rel="noopener">Ver</a>${comp ? '<button class="btn ghost" type="button" id="pdfComp">Compartir</button>' : ''}<a class="btn" id="pdfBajar" href="${url}" download="${esc(nombre)}">Descargar PDF</a></div>`, alCerrar)
+  $('#pdfComp')?.addEventListener('click', () => navigator.share({ files: [file], title: titulo }).catch(() => {}))
+}
+const nombreArchivo = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\W+/g, '_').replace(/^_|_$/g, '')
+async function estadoCuentaPDF(clienteId) {
   const cr = DB.cartera.filter((c) => c.cliente_id === clienteId).sort((a, b) => b.fecha_inicio.localeCompare(a.fecha_inicio)), c0 = cr[0]
-  const r = (l, v) => `<tr><th>${l}</th><td>${v}</td></tr>`
-  imprimir(`<div class="pg"><img src="logo-nexus.png" alt="Nexus Capital" class="plogo"><h1>Estado de cuenta</h1>
-    <p class="psub">NEXUS CAPITAL MX · ${esc(c0.cliente)} · ${esc(c0.codigo || '')} · impreso ${new Date().toLocaleString('es-MX')}</p>
-    <table>${r('Cliente', esc(c0.cliente))}${r('Dirección', esc([c0.direccion, c0.colonia].filter(Boolean).join(', ')))}${r('Asesor / ruta', esc(`${c0.asesor || ''} · ${c0.ruta || ''} · ${c0.gerencia || ''}`))}${r('Debe hoy (todos sus créditos)', `<b>${peso(sum(cr, (x) => x.saldo))}</b>`)}</table>
-    ${cr.map((c) => {
+  if (!c0) return
+  toast('Preparando el estado de cuenta…')
+  try {
+    const o = await pdfHoja(), W = o.W, M = o.M
+    o.logoEn(44)
+    o.t('Estado de cuenta', { size: 19, bold: true })
+    o.t(`NEXUS CAPITAL MX · ${c0.cliente} · ${c0.codigo || ''} · generado ${new Date().toLocaleString('es-MX')}`, { size: 9, color: 95 }); o.y += 6
+    o.kv('Cliente', c0.cliente); o.kv('Dirección', [c0.direccion, c0.colonia].filter(Boolean).join(', ') || '-'); o.kv('Asesor / ruta', `${c0.asesor || ''} · ${c0.ruta || ''} · ${c0.gerencia || ''}`)
+    o.kv('Debe hoy (todos sus créditos)', peso(sum(cr, (x) => x.saldo)))
+    cr.forEach((c) => {
       const ps = DB.pagos.filter((x) => x.credito_id === c.credito_id).sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id - b.id)
       let sd = c.total_pagar
-      return `<h2>Crédito #${c.credito_id} · ${TIPO[c.tipo] || 'Nuevo'} · ${c.saldo > 0 ? 'vigente' : 'liquidado'}</h2>
-        <table>${r('Fecha de inicio', fechaLarga(c.fecha_inicio))}${r('Prestado', peso(c.monto))}${r('Total a pagar', peso(c.total_pagar))}${r('Pagos', `${c.cuotas_pagadas} de ${c.num_cuotas} de ${peso(c.cuota)} (${FREC_TXT[c.frecuencia] || ''})`)}${r('Saldo', `<b>${peso(c.saldo)}</b>`)}</table>
-        ${ps.length ? `<table class="pt"><tr><th>Fecha</th><th>Concepto</th><th>Abono</th><th>Saldo después</th></tr>${ps.map((x) => { sd = Math.max(0, sd - x.monto); return `<tr><td>${x.fecha}</td><td>${x.tipo === 'liquidacion_renovacion' ? 'Liquidado al renovar' : 'Pago'}</td><td>${peso(x.monto)}</td><td>${peso(sd)}</td></tr>` }).join('')}</table>` : '<p class="psub">Sin pagos registrados.</p>'}`
-    }).join('')}</div>`)
+      o.y += 10; o.salto(110); o.t(`Crédito #${c.credito_id} · ${TIPO[c.tipo] || 'Nuevo'} · ${c.saldo > 0 ? 'vigente' : 'liquidado'}`, { size: 12.5, bold: true }); o.raya()
+      o.kv('Fecha de inicio', fechaLarga(c.fecha_inicio)); o.kv('Prestado', peso(c.monto)); o.kv('Total a pagar', peso(c.total_pagar))
+      o.kv('Pagos', `${c.cuotas_pagadas} de ${c.num_cuotas} de ${peso(c.cuota)} (${FREC_TXT[c.frecuencia] || ''})`); o.kv('Saldo', peso(c.saldo)); o.y += 4
+      if (ps.length) o.tabla([['Fecha', 110], ['Concepto', (W - 2 * M) - 350], ['Abono', 120, 1], ['Saldo después', 120, 1]],
+        ps.map((x) => { sd = Math.max(0, sd - x.monto); return [x.fecha, x.tipo === 'liquidacion_renovacion' ? 'Liquidado al renovar' : 'Pago', peso(x.monto), peso(sd)] }))
+      else o.t('Sin pagos registrados.', { color: 95 })
+    })
+    entregarPdf(o.doc, `Estado_de_cuenta_${nombreArchivo(c0.cliente)}.pdf`, 'Estado de cuenta', c0.cliente, () => fichaCliente(clienteId))
+  } catch (e) { console.error(e); toast('No se pudo crear el PDF. Revisa tu conexión e intenta de nuevo.', 'warn') }
 }
-function cartaLiquidacion(c) {
+async function cartaLiquidacion(c) {
   const ult = DB.pagos.filter((x) => x.credito_id === c.credito_id).map((x) => x.fecha).sort().pop() || c.ultimo_pago || DB.hoy
   const lugar = PARAM_TXT('lugar_cartas') || c.oficina || ''
-  imprimir(`<div class="pg carta"><img src="logo-nexus.png" alt="Nexus Capital" class="plogo"><h1 style="margin-top:6px">NEXUS CAPITAL MX</h1><h2 style="border:0">Carta de liquidación de crédito</h2>
-    <p style="text-align:right;margin:26px 0">${esc(lugar)}${lugar ? ', ' : ''}${fechaLarga(DB.hoy)}</p>
-    <p><b>A quien corresponda:</b></p>
-    <p style="text-align:justify;line-height:1.8">Nexus Capital MX hace constar que <b>${esc(c.cliente)}</b> liquidó en su totalidad el crédito con folio <b>${c.credito_id}</b> el <b>${fechaLarga(ult)}</b>. El saldo pendiente de este crédito es de <b>$0.00 (cero pesos 00/100 M.N.)</b>.</p>
-    <p style="text-align:justify;line-height:1.8">Se expide la presente a solicitud del cliente como constancia de liquidación.</p>
-    <p style="margin-top:40px">Atentamente,</p>
-    <div style="margin-top:70px;border-top:1px solid #333;width:300px;padding-top:6px">${esc(DB.perfil.nombre || '')}<br>${esc(ROLES[DB.perfil.rol] || '')} · Nexus Capital MX</div></div>`)
+  toast('Preparando la carta de liquidación…')
+  try {
+    const o = await pdfHoja(), W = o.W
+    o.M = 76; o.y = 70
+    const m = { x: 76, w: W - 152 }
+    o.logoEn(66, true); o.y += 6
+    o.t('NEXUS CAPITAL MX', { ...m, size: 18, bold: true, align: 'center' }); o.t('Carta de liquidación de crédito', { ...m, size: 13, bold: true, align: 'center' }); o.y += 28
+    o.t(`${lugar}${lugar ? ', ' : ''}${fechaLarga(DB.hoy)}`, { ...m, size: 11.5, align: 'right' }); o.y += 26
+    o.t('A quien corresponda:', { ...m, size: 11.5, bold: true }); o.y += 12
+    o.t(`Nexus Capital MX hace constar que ${c.cliente} liquidó en su totalidad el crédito con folio ${c.credito_id} el ${fechaLarga(ult)}. El saldo pendiente de este crédito es de $0.00 (cero pesos 00/100 M.N.).`, { ...m, size: 11.5, alto: 1.9 }); o.y += 12
+    o.t('Se expide la presente a solicitud del cliente como constancia de liquidación.', { ...m, size: 11.5, alto: 1.9 }); o.y += 34
+    o.t('Atentamente,', { ...m, size: 11.5 }); o.y += 70
+    o.doc.setDrawColor(60); o.doc.line(m.x, o.y, m.x + 300, o.y); o.y += 4
+    o.t(DB.perfil.nombre || '', { ...m, size: 11.5 }); o.t(`${ROLES[DB.perfil.rol] || ''} · Nexus Capital MX`, { ...m, size: 11.5 })
+    entregarPdf(o.doc, `Carta_de_liquidacion_${nombreArchivo(c.cliente)}_credito_${c.credito_id}.pdf`, 'Carta de liquidación', `${c.cliente} · crédito #${c.credito_id}`, () => fichaCliente(c.cliente_id))
+  } catch (e) { console.error(e); toast('No se pudo crear el PDF. Revisa tu conexión e intenta de nuevo.', 'warn') }
 }
 const PARAM_TXT = () => ''
 // Guardar la ubicación de un cliente que ya existe, estando con él (clientes de Listo sin GPS)
@@ -2541,15 +2624,20 @@ function guardarUbicacion(c, alTerminar) {
     const b = $('#uOk'); b.disabled = true; b.textContent = 'Guardando…'
     try {
       const ok = await escribir(() => sb.rpc('guardar_ubicacion', { p_cliente: c.cliente_id, p_tipo: tipo, p_lat: pos.lat, p_lng: pos.lng, p_direccion: dir || null }))
-      if (ok) { $('#modalHost').innerHTML = ''; toast(`Ubicación ${tipo === 'cobro' ? 'de cobro' : 'del negocio'} guardada para ${c.cliente}.`); alTerminar?.() }
+      if (ok) { $('#modalHost').innerHTML = ''; volverARuta(); toast(`Ubicación ${tipo === 'cobro' ? 'de cobro' : 'del negocio'} guardada para ${c.cliente}.`); alTerminar?.() }
       else { b.disabled = false; b.textContent = 'Guardar aquí' }
     } catch (e) { $('#uErr').textContent = e.userMsg || 'No se pudo guardar.'; b.disabled = false; b.textContent = 'Guardar aquí' }
   })
 }
-function detalleRuta(rutaId) {
-  modal(`<div class="ph"><div></div><button class="x" data-close aria-label="Cerrar">×</button></div><div id="rCobro"></div>`)
-  listaCobro($('#rCobro'), rutaId)
+// La lista de una ruta abierta en ventana (Cobranza → ruta). Mientras esté abierta, al cerrar la ficha, el cobro o
+// cualquier otra ventana que salió de ella se regresa a esta lista, no al menú de Cobranza.
+let rutaAbierta = null
+function detalleRuta(rutaId, est = {}) {
+  rutaAbierta = { rutaId, est }
+  modal(`<div class="ph"><div></div><button class="x" data-close aria-label="Cerrar">×</button></div><div id="rCobro"></div>`, () => { rutaAbierta = null })
+  listaCobro($('#rCobro'), rutaId, est)
 }
+function volverARuta() { const r = rutaAbierta; if (r && !$('#modalHost').children.length && VIEW === 'cobranza') detalleRuta(r.rutaId, r.est) }
 // Registrar pago: primero se ve la información del cliente; después monto, observación y foto (opcional).
 // Al guardar se ofrece el comprobante para mandarlo al cliente por WhatsApp.
 let geoPago = null
@@ -2646,7 +2734,8 @@ const esperaDe = (k) => (DB.pagosAnt || []).filter((a) => a.credito_id === k && 
 const pideOtroDia = () => DB.lote14 && (puede('registrar_pagos') || puede('autorizar_pagos_anteriores'))
 function avisoFaltan(c, enCobro = false) {
   if (!(c.saldo > 0)) return ''
-  const E = esperaDe(c.credito_id), F = diasSinPago(c).filter((d) => !E.some((a) => a.fecha === d)), n = F.length
+  // Los días sin pago registrado sólo los ve quien puede corregir pagos (el administrador): a los empleados ya no se les avisa
+  const E = esperaDe(c.credito_id), F = puede('corregir_pagos') ? diasSinPago(c).filter((d) => !E.some((a) => a.fecha === d)) : [], n = F.length
   if (!n && !E.length && !(enCobro && pideOtroDia())) return ''
   const ult = F.at(-1), txt = !n ? '' : n === 1 ? `No tiene registrado el pago del <b>${diaLargo(ult)}</b>` : n <= 3 ? `No tiene registrados los pagos del <b>${F.map(diaLargo).join('</b>, <b>')}</b>` : `<b>${n} días</b> sin pago registrado · el último, <b>${diaLargo(ult)}</b>`
   const b = pideOtroDia() && (n || enCobro) ? `<button class="btn ghost sm" type="button" data-otrodia="${c.credito_id}" data-fecha="${ult || ''}">${!n ? 'Es un pago de otro día' : n === 1 ? 'Sí me pagó' : 'Sí me pagó uno'}</button>` : ''
@@ -2836,17 +2925,18 @@ VIEWS.cajas = {
     const paso = (t, d) => `<div class="node inset"><b>${t}</b><span>${d}</span></div>`
     return `${head('Cajas', `Lo que cobra cada asesor entra a su caja y a las ${horaCierreTxt()} pasa solo a la caja de su gerente. Lo que se coloca sale de la caja del gerente.`, btns)}
       <div class="card panel"><h3 class="sec-title">Flujo del efectivo</h3>
-        <div class="flow">${[paso('Asesor cobra en ruta', 'pagos y gastos administrativos entran a su caja'), paso(`Cierre ${horaCierreTxt()}`, 'pasa solo a su gerente'), paso('Caja del gerente', 'de aquí sale lo que se coloca'), paso('Tesorería', 'recibe el excedente del gerente'), paso('Nexus Capital MX', 'la empresa')].join('<div class="arr">→</div>')}</div></div>
+        <div class="flow">${[paso('Asesor cobra en ruta', gaGer() ? 'los pagos entran a su caja' : 'pagos y gastos administrativos entran a su caja'), paso(`Cierre ${horaCierreTxt()}`, 'pasa solo a su gerente'), paso('Caja del gerente', gaGer() ? 'de aquí sale lo que se entrega; aquí se quedan los gastos administrativos' : 'de aquí sale lo que se coloca'), paso('Tesorería', 'recibe el excedente del gerente'), paso('Nexus Capital MX', 'la empresa')].join('<div class="arr">→</div>')}</div></div>
       <div class="ph" style="margin:4px 2px 0"><div><h3 class="sec-title" style="margin:0">Reporte del día · ${fechaCorta(dia)}</h3><div class="sub">${tarde ? (nuevo ? `La caja cerró a las ${hc}: lo cobrado ya pasó a los gerentes y no se registran pagos ni entregas hasta mañana.` : 'Ya pasó el cierre de las 18:00: lo que se registre ahora cuenta para mañana.') : `Se va llenando conforme cobran y colocan; a las ${hc} se cierra solo.`}</div></div></div>
-      <div class="statrow">${[['Cobrado', tCob], ['Gastos administrativos', tGa], [tarde ? (nuevo ? `Pasó a gerentes (cierre de las ${hc})` : 'Pasa a gerentes (cierre de mañana)') : `Pasa a gerentes a las ${hc}`, tCob + tGa], ['Colocado', tCol]].map(([l, v]) => `<div class="card"><div class="lab">${l}</div><div class="val">${peso(v)}</div></div>`).join('')}</div>
+      <div class="statrow">${[['Cobrado', tCob], ...(gaGer() ? [] : [['Gastos administrativos', tGa]]), [tarde ? (nuevo ? `Pasó a gerentes (cierre de las ${hc})` : 'Pasa a gerentes (cierre de mañana)') : `Pasa a gerentes a las ${hc}`, tCob + (gaGer() ? 0 : tGa)], ['Colocado', tCol], ...(gaGer() ? [[`Salió de las cajas de los gerentes · colocado menos ${peso(tGa)} de gastos adm.`, tCol - tGa]] : [])].map(([l, v]) => `<div class="card"><div class="lab">${l}</div><div class="val">${peso(v)}</div></div>`).join('')}</div>
       <div class="grid3">${ger.map((g) => {
         const rg = sc.rutas().filter((r) => r.gerencia_id === g.id)
         const filas = rg.map((r) => ({ r, c: sum(rec.filter((x) => x.ruta_id === r.ruta_id), (x) => x.monto), sg: gaDe(r.ruta_id), k: sum(col.filter((x) => x.ruta_id === r.ruta_id), (x) => x.entregado) }))
-        const cob = sum(filas, (f) => f.c + f.sg), colg = sum(filas, (f) => f.k)
+        const G = gaGer(), cob = sum(filas, (f) => f.c + (G ? 0 : f.sg)), colg = sum(filas, (f) => f.k), gag = sum(filas, (f) => f.sg)
         return `<div class="card panel lift"><div class="ph"><div><h3>${esc(g.resp || g.nombre)}</h3><div class="sub">${esc(g.nombre)}</div></div>${verCaja ? `<div class="cajag"><small>En su caja</small><b>${peso(S.get('gerencia:' + g.id) || 0)}</b></div>` : ''}</div>
-          <div class="kv">${filas.map((f) => `<div class="r"><span class="k">${esc(f.r.asesor || f.r.ruta)}<div class="muted" style="font-size:12px">Cobrado ${peso(f.c)}${f.sg ? ' · gastos adm. ' + peso(f.sg) : ''}</div></span><span class="v">${peso(f.c + f.sg)}</span></div>`).join('')}
+          <div class="kv">${filas.map((f) => `<div class="r"><span class="k">${esc(f.r.asesor || f.r.ruta)}<div class="muted" style="font-size:12px">Cobrado ${peso(f.c)}${f.sg && !G ? ' · gastos adm. ' + peso(f.sg) : ''}</div></span><span class="v">${peso(f.c + (G ? 0 : f.sg))}</span></div>`).join('')}
           <div class="r"><span class="k strong">Total cobrado<div class="muted" style="font-size:12px;font-weight:500">pasa a la caja del gerente a las ${horaCierreTxt()}</div></span><span class="v strong" style="color:var(--teal)">${peso(cob)}</span></div>
-          <div class="r"><span class="k strong">Colocado<div class="muted" style="font-size:12px;font-weight:500">${filas.filter((f) => f.k).map((f) => `${esc(f.r.asesor || f.r.ruta)} ${peso(f.k)}`).join(' · ') || 'sale de la caja del gerente'}</div></span><span class="v strong" style="color:var(--amber)">${peso(colg)}</span></div></div></div>`
+          <div class="r"><span class="k strong">Colocado<div class="muted" style="font-size:12px;font-weight:500">${filas.filter((f) => f.k).map((f) => `${esc(f.r.asesor || f.r.ruta)} ${peso(f.k)}`).join(' · ') || 'sale de la caja del gerente'}</div></span><span class="v strong" style="color:var(--amber)">${peso(colg)}</span></div>
+          ${G && gag ? `<div class="r"><span class="k">Gastos administrativos<div class="muted" style="font-size:12px">se quedan en la caja del gerente: de su caja salieron ${peso(colg - gag)}</div></span><span class="v">${peso(gag)}</span></div>` : ''}</div></div>`
       }).join('') || '<div class="card panel"><div class="empty"><b>Sin rutas en este ámbito</b></div></div>'}</div>
       <div class="card panel"><div class="ph"><div><h3>Bitácora de traslados automáticos</h3><div class="sub" id="kbsub"></div></div><div class="toolbar">${rangoHtml(this.r, 'krango')}${puede('descargar_excel') ? '<button class="btn ghost sm" type="button" id="kbx">Excel</button>' : ''}</div></div><div id="kbit"></div></div>`
   },
@@ -2859,9 +2949,9 @@ VIEWS.cajas = {
   bitacora() {
     const L = trasladosCierre(this.r.desde, this.r.hasta >= DB.hoy ? TODO : this.r.hasta)
     $('#kbsub').textContent = `Lo que cada asesor le pasó a su gerente en el cierre de las ${horaCierreTxt()}, día por día · ${rangoTxt(this.r)} · ${scopeLabel()}`
-    const bx = $('#kbx'); if (bx) bx.onclick = () => csv('traslados_cierre', [['Fecha', 'fecha'], ['Asesor', 'asesor'], ['Ruta', 'ruta'], ['Gerente', 'gerente'], ['Cobranza', 'cobrado'], ['Gastos administrativos', 'ga'], ['Pasó al gerente', 'total'], ['Estado', 'e', (y) => (y.cerrado ? 'Trasladado 18:00' : 'Pendiente del cierre')]], L)
+    const bx = $('#kbx'); if (bx) bx.onclick = () => csv('traslados_cierre', [['Fecha', 'fecha'], ['Asesor', 'asesor'], ['Ruta', 'ruta'], ['Gerente', 'gerente'], ['Cobranza', 'cobrado'], [gaGer() ? 'Gastos administrativos (se quedaron con el gerente)' : 'Gastos administrativos', 'ga'], ['Pasó al gerente', 'total'], ['Estado', 'e', (y) => (y.cerrado ? 'Trasladado 18:00' : 'Pendiente del cierre')]], L)
     $('#kbit').innerHTML = L.length ? tabla([{ t: 'Fecha', f: (y) => fechaCorta(y.fecha) }, { t: 'Asesor', b: 1, f: (y) => esc(y.asesor) }, { t: 'Gerente que recibe', f: (y) => esc(y.gerente) },
-      { t: 'Cobranza', num: 1, f: P('cobrado'), tot: () => T('cobrado')(L) }, { t: 'Gastos adm.', num: 1, f: P('ga'), tot: () => T('ga')(L) }, { t: 'Pasó al gerente', num: 1, b: 1, f: P('total'), tot: () => T('total')(L) },
+      { t: 'Cobranza', num: 1, f: P('cobrado'), tot: () => T('cobrado')(L) }, { t: gaGer() ? 'Gastos adm. (ya con el gerente)' : 'Gastos adm.', num: 1, f: P('ga'), tot: () => T('ga')(L) }, { t: 'Pasó al gerente', num: 1, b: 1, f: P('total'), tot: () => T('total')(L) },
       { t: 'Estado', f: (y) => `<span class="st ${y.cerrado ? 'ok' : 'wait'}">${y.cerrado ? 'Trasladado al cierre' : 'Pendiente del cierre'}</span>` }], L.slice(0, 400), true)
       + (L.length > 400 ? '<div class="note">Se ven los primeros 400 renglones; el Excel trae todos.</div>' : '')
       : `<div class="empty"><b>Sin cobranza ${esc(rangoTxt(this.r))}</b><span>Cambia las fechas para ver otros días.</span></div>`
@@ -2963,7 +3053,7 @@ function filaPlanilla(c, hoy) {
 // Reportes que el asesor no ve (confidencialidad)
 const OCULTO_ASESOR = ['seguros']
 const esAsesor = () => DB.perfil.rol === 'asesor'
-const REP_OCULTO = { asesor: ['seguros', 'zona', 'gerente'], gerente: ['zona', 'gerente'], zonal: ['zona'] }
+const REP_OCULTO = { asesor: ['seguros', 'zona', 'gerente', 'estructura'], gerente: ['zona', 'gerente', 'estructura'], zonal: ['zona', 'estructura'], regional: ['estructura'] }
 const REP_PERMISO = { utilidad: 'ver_utilidad', contabilidad: 'ver_contabilidad', comisiones: 'ver_comisiones' }
 // El contador sólo ve sus reportes; utilidad y contabilidad, sólo quien tenga ese permiso
 const repOculto = (k) => (REP_OCULTO[DB.perfil.rol] || []).includes(k) || (REP_PERMISO[k] ? !puede(REP_PERMISO[k]) : DB.perfil.rol === 'contador')
@@ -3022,19 +3112,19 @@ VIEWS.reportes = {
         n('nN', 'Nuevos'), { t: 'Colocado nuevos', num: 1, f: P('nM'), tot: T('nM') }, n('rN', 'Renovaciones'), { t: 'Renovado (total)', num: 1, f: P('rM'), tot: T('rM') }, { t: 'Renovado (dinero entregado)', num: 1, f: P('rE'), tot: T('rE') },
         n('qN', 'Recompras'), { t: 'Colocado recompras', num: 1, f: P('qM'), tot: T('qM') }]
       const det = this.cdet
-      const cobros = P0.slice().sort((a, b) => a.fecha.localeCompare(b.fecha) || String(a.c.asesor).localeCompare(String(b.c.asesor)))
+      const cobros = P0.slice().sort((a, b) => a.fecha.localeCompare(b.fecha) || String(a.c.asesor).localeCompare(String(b.c.asesor)) || String(a.creado || '').localeCompare(String(b.creado || '')))
       const coloc = C0.slice().sort((a, b) => a.fecha_inicio.localeCompare(b.fecha_inicio))
       body = `<div class="card panel">${hdr(rapido + fechas)}${tabla(cols, rows, true)}
         <div class="toolbar"><button class="btn ghost sm" type="button" id="rcdet">${det ? 'Ocultar' : 'Ver'} cliente por cliente</button>${puede('descargar_excel') ? '<button class="btn ghost sm" type="button" id="rcx1">Excel: cobros cliente por cliente</button><button class="btn ghost sm" type="button" id="rcx2">Excel: colocación cliente por cliente</button>' : ''}</div>
-        ${det ? `<h3 class="sec-title" style="margin-top:10px">Cobros (${cobros.length})</h3>${tabla([{ t: 'Fecha', k: 'fecha' }, { t: 'Asesor', f: (x) => esc(x.c.asesor || '') }, { t: 'Cliente', f: (x) => `<b>${esc(x.c.cliente)}</b>` }, { t: 'Crédito', f: (x) => '#' + x.credito_id }, { t: 'Monto', num: 1, b: 1, f: P('monto'), tot: T('monto') }], cobros.slice(0, 400), true)}
-          <h3 class="sec-title" style="margin-top:10px">Colocación (${coloc.length})</h3>${tabla([{ t: 'Fecha', k: 'fecha_inicio' }, { t: 'Asesor', k: 'asesor' }, { t: 'Cliente', f: (c) => `<b>${esc(c.cliente)}</b>` }, { t: 'Tipo', f: (c) => tipoChip(c.tipo) }, { t: 'Monto', num: 1, f: P('monto'), tot: T('monto') }, { t: 'Entregado', num: 1, b: 1, f: P('entregado'), tot: T('entregado') }], coloc, true)}` : ''}
+        ${det ? `<h3 class="sec-title" style="margin-top:10px">Cobros (${cobros.length})</h3>${tabla([{ t: 'Fecha', k: 'fecha' }, { t: 'Hora', f: (x) => horaDe(x.creado) || '—' }, { t: 'Asesor', f: (x) => esc(x.c.asesor || '') }, { t: 'Cliente', f: (x) => `<b>${esc(x.c.cliente)}</b>` }, { t: 'Crédito', f: (x) => '#' + x.credito_id }, { t: 'Monto', num: 1, b: 1, f: P('monto'), tot: T('monto') }], cobros.slice(0, 400), true)}
+          <h3 class="sec-title" style="margin-top:10px">Colocación (${coloc.length})</h3>${tabla([{ t: 'Fecha', k: 'fecha_inicio' }, { t: 'Hora', f: (c) => horaDe(entregaTs(c)) || '—' }, { t: 'Asesor', k: 'asesor' }, { t: 'Cliente', f: (c) => `<b>${esc(c.cliente)}</b>` }, { t: 'Tipo', f: (c) => tipoChip(c.tipo) }, { t: 'Monto', num: 1, f: P('monto'), tot: T('monto') }, { t: 'Entregado', num: 1, b: 1, f: P('entregado'), tot: T('entregado') }], coloc, true)}` : ''}
         <div class="note">Del ${fechaCorta(this.desde)} al ${fechaCorta(this.hasta)}. «Renovado (total)» es el monto del nuevo crédito; «dinero entregado» ya descuenta lo que debía. ${esAsesor() ? 'Ves sólo lo tuyo.' : 'Cada quien ve sólo lo de su ámbito.'}</div></div>`
       exp = () => csv('cobranza_y_colocacion', [['Asesor', 'asesor'], ['Ruta', 'ruta'], ['Cobrado', 'cobrado'], ['Pagos', 'pagos'], ['Nuevos', 'nN'], ['Colocado nuevos', 'nM'], ['Renovaciones', 'rN'], ['Renovado total', 'rM'], ['Renovado entregado', 'rE'], ['Recompras', 'qN'], ['Colocado recompras', 'qM']], rows)
-      this._cx = [() => csv('cobros_cliente_por_cliente', [['Fecha', 'fecha'], ['Asesor', 'a', (x) => x.c.asesor], ['Ruta', 'r', (x) => x.c.ruta], ['Cliente', 'cl', (x) => x.c.cliente], ['Crédito', 'credito_id'], ['Monto', 'monto']], cobros),
-        () => csv('colocacion_cliente_por_cliente', [['Fecha', 'fecha_inicio'], ['Asesor', 'asesor'], ['Ruta', 'ruta'], ['Cliente', 'cliente'], ['Tipo', 't', (c) => TIPO[c.tipo] || 'Nuevo'], ['Monto', 'monto'], ['Entregado', 'entregado']], coloc)]
+      this._cx = [() => csv('cobros_cliente_por_cliente', [['Fecha', 'fecha'], ['Hora', 'h', (x) => horaDe(x.creado)], ['Asesor', 'a', (x) => x.c.asesor], ['Ruta', 'r', (x) => x.c.ruta], ['Cliente', 'cl', (x) => x.c.cliente], ['Crédito', 'credito_id'], ['Monto', 'monto']], cobros),
+        () => csv('colocacion_cliente_por_cliente', [['Fecha', 'fecha_inicio'], ['Hora', 'h', (c) => horaDe(entregaTs(c))], ['Asesor', 'asesor'], ['Ruta', 'ruta'], ['Cliente', 'cliente'], ['Tipo', 't', (c) => TIPO[c.tipo] || 'Nuevo'], ['Monto', 'monto'], ['Entregado', 'entregado']], coloc)]
     } else if (this.tab === 'general') {
       const tot = sum(act, (c) => c.saldo), at = sum(act.filter((c) => c.dias_atraso > 0), (c) => c.saldo)
-      const tiles = [['Clientes con préstamo', NUM.format(new Set(act.map((c) => c.cliente_id)).size)], ['Créditos activos', NUM.format(act.length)], ['Total prestado (activos)', peso(sum(act, (c) => c.monto))],
+      const tiles = [['Clientes con préstamo', NUM.format(new Set(act.map((c) => c.cliente_id)).size)], ['Créditos activos', NUM.format(act.length)], ['Total activos', peso(sum(act, (c) => c.monto))],
         ['Deuda total', peso(tot)], ['Deuda con atraso', peso(at)], ['% con atraso', pct(at, tot) + '%'], ['Cuota promedio', peso(act.length ? sum(act, (c) => c.cuota) / act.length : 0)], ['Rutas', NUM.format(sc.rutas().length)]]
       const est = ESTADOS.map((e) => ({ estado: e.n, creditos: act.filter((c) => c.estado === e.k).length, clientes: new Set(act.filter((c) => c.estado === e.k).map((c) => c.cliente_id)).size, saldo: sum(act.filter((c) => c.estado === e.k), (c) => c.saldo) }))
       const cols = [{ t: 'Estado', k: 'estado', b: 1 }, { t: 'Clientes', k: 'clientes', num: 1, tot: (r) => sum(r, (x) => x.clientes) }, { t: 'Créditos', k: 'creditos', num: 1, tot: (r) => sum(r, (x) => x.creditos) }, { t: 'Saldo', num: 1, b: 1, f: P('saldo'), tot: T('saldo') }, { t: '% del total', num: 1, f: (r) => pct(r.saldo, tot) + '%', tot: () => '100%' }]
@@ -3770,6 +3860,7 @@ function formModal({ titulo, nota = '', campos, guardar, boton = 'Guardar', borr
       const msg = await guardar(v)
       if (borrador) borradorQuitar(borrador)
       $('#modalHost').innerHTML = ''
+      volverARuta()
       if (msg) toast(msg)
     } catch (err) {
       if (!err.html) { console.error(err); $('#fmErr').textContent = err.userMsg || 'No se pudo guardar. Revisa los datos e intenta de nuevo.' }
@@ -3959,22 +4050,25 @@ function pintarTraslado(el) {
 // Tablero → toca un color: quiénes son esos clientes (con el ámbito elegido) y Excel
 function clientesPorEstado(k, dia = DB.hoy) {
   const e = ESTADO[k]; if (!e) return
-  const L = porCliente(carteraAl(sc.cartera(), dia)).filter((c) => c.estado === k).sort((a, b) => b.dias - a.dias || b.saldo - a.saldo)
+  const CA = carteraAl(sc.cartera(), dia), alC = new Map()
+  // Pago para estar al corriente: los pagos atrasados; si ese día le toca pago, también ése (sólo en cuentas con atraso)
+  CA.forEach((c) => { if (c.saldo > 0) alC.set(c.cliente_id, (alC.get(c.cliente_id) || 0) + alCorriente(c, dia)) })
+  const L = porCliente(CA).filter((c) => c.estado === k).sort((a, b) => b.dias - a.dias || b.saldo - a.saldo).map((c) => ({ ...c, corriente: alC.get(c.cliente_id) || 0 }))
   const reasig = false // el traslado de clientes se hace en Administración → «Traslado de clientes»
   const rutas = sc.rutas()
   modal(`<div class="ph"><div><h3 style="font-size:20px"><span class="dot" style="background:${e.c};display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px"></span>${e.n} · ${NUM.format(L.length)} clientes</h3>
       <div class="sub">${dia === DB.hoy ? '' : 'Al ' + fechaCorta(dia) + ' · '}${e.s} · deben ${peso(sum(L, (c) => c.saldo))} · ${esc(scopeLabel())} (cambia el ámbito en el tablero para filtrar por asesor, gerencia o zona)</div></div><button class="x" data-close aria-label="Cerrar">×</button></div>
     <div class="toolbar"><div class="seg" id="ceSeg">${ESTADOS.map((x) => `<button type="button" data-k="${x.k}" class="${x.k === k ? 'on' : ''}">${x.n}</button>`).join('')}</div>
       ${puede('descargar_excel') ? '<button class="btn ghost sm" type="button" id="ceX"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 11l4 4 4-4M4 21h16"/></svg>Exportar cartera (Excel)</button>' : ''}</div>
-    <div class="tablewrap"><table class="tbl"><thead><tr>${reasig ? '<th><input type="checkbox" id="ceAll" aria-label="Seleccionar todos"></th>' : ''}<th>Cliente</th><th>Ruta / asesor</th><th>Gerencia</th><th class="num">Debe</th><th class="num">Atraso</th><th>Teléfono</th><th>Dirección</th></tr></thead><tbody>
+    <div class="tablewrap"><table class="tbl"><thead><tr>${reasig ? '<th><input type="checkbox" id="ceAll" aria-label="Seleccionar todos"></th>' : ''}<th>Cliente</th><th>Ruta / asesor</th><th>Gerencia</th><th class="num">Debe</th><th class="num">Atraso</th><th class="num">Para estar al corriente</th><th>Teléfono</th><th>Dirección</th></tr></thead><tbody>
     ${L.slice(0, 500).map((c) => `<tr class="click" data-cli="${c.cliente_id}">${reasig ? `<td><input type="checkbox" data-sel="${c.cliente_id}" aria-label="Seleccionar"></td>` : ''}<td class="strong">${esc(c.cliente)}</td><td>${esc(c.ruta)}<div class="muted" style="font-size:12px">${esc(c.asesor || '')}</div></td><td>${esc(c.gerencia)}</td>
-      <td class="num strong">${peso(c.saldo)}</td><td class="num">${c.dias} d</td><td>${esc(c.celular || c.telefono || '')}</td><td>${esc([c.direccion, c.colonia].filter(Boolean).join(', '))}</td></tr>`).join('') || `<tr><td colspan="8"><div class="empty"><b>Nadie en ${e.n.toLowerCase()}</b></div></td></tr>`}
+      <td class="num strong">${peso(c.saldo)}</td><td class="num">${c.dias} d</td><td class="num">${c.corriente ? peso(c.corriente) : '—'}</td><td>${esc(c.celular || c.telefono || '')}</td><td>${esc([c.direccion, c.colonia].filter(Boolean).join(', '))}</td></tr>`).join('') || `<tr><td colspan="9"><div class="empty"><b>Nadie en ${e.n.toLowerCase()}</b></div></td></tr>`}
     </tbody></table></div>
     ${reasig && L.length ? `<div class="toolbar reasig"><span class="muted" id="ceN">Selecciona clientes para asignárselos a otro asesor</span><div class="field sel"><label>Pasar a la ruta</label><select class="ctl" id="ceR">${rutas.map((r) => `<option value="${r.ruta_id}">${esc(r.ruta)} · ${esc(r.asesor || '')}</option>`).join('')}</select></div><button class="btn" type="button" id="ceGo" disabled>Reasignar</button></div>` : ''}`)
   $$('#ceSeg button').forEach((b) => b.addEventListener('click', () => clientesPorEstado(b.dataset.k, dia)))
   $$('[data-cli]').forEach((tr) => tr.addEventListener('click', (ev) => { if (ev.target.closest('input')) return; fichaCliente(+tr.dataset.cli) }))
   $('#ceX')?.addEventListener('click', () => csv(`cartera_${k}_${dia}`, [['Cliente', 'cliente'], ['Código', 'codigo'], ['Ruta', 'ruta'], ['Asesor', 'asesor'], ['Oficina', 'oficina'], ['Gerencia', 'gerencia'], ['Zona', 'zona'],
-    ['Debe', 'saldo'], ['Días de atraso', 'dias'], ['Teléfono', 'telefono'], ['Celular', 'celular'], ['Dirección', 'direccion'], ['Colonia', 'colonia'], ['Negocio', 'direccion_negocio']], L))
+    ['Debe', 'saldo'], ['Días de atraso', 'dias'], ['Pago para estar al corriente', 'corriente'], ['Teléfono', 'telefono'], ['Celular', 'celular'], ['Dirección', 'direccion'], ['Colonia', 'colonia'], ['Negocio', 'direccion_negocio']], L))
   const sel = () => $$('[data-sel]:checked').map((x) => +x.dataset.sel)
   const upd = () => { const n = sel().length; if ($('#ceN')) $('#ceN').textContent = n ? `${n} cliente(s) seleccionado(s)` : 'Selecciona clientes para asignárselos a otro asesor'; if ($('#ceGo')) $('#ceGo').disabled = !n }
   $$('[data-sel]').forEach((x) => x.addEventListener('change', upd))
@@ -4598,8 +4692,16 @@ VIEWS.normalidad = {
     const mes = hoy.slice(0, 7), mesAnt = addDays(hoy.slice(0, 8) + '01', -1).slice(0, 7), anio = +hoy.slice(0, 4)
     if (!this.A || (this.comp === 'anio' && ['asesor', 'gerente'].includes(DB.perfil.rol))) this.ajustarComp()
     return `${head('Normalidad', `Cartera al día ÷ cartera total, en dinero. Meta: ${PARAM('meta_normalidad', 95)} %.`,
-      diaHtml(this.r, 'nrango'))}
-      <section class="kpis" id="nk"></section>
+      diaHtml(this.r, 'nrango'))}${this.cuerpo()}`
+  },
+  // Lo mismo, pero dentro del Tablero: sigue el día que se elige arriba del Tablero
+  enTablero(r) {
+    this.r = r; this.fechas()
+    if (!this.A || (this.comp === 'anio' && ['asesor', 'gerente'].includes(DB.perfil.rol))) this.ajustarComp()
+    return `<div class="ph" id="tnorm" style="margin:14px 2px 0"><div><h2 style="margin:0;font-size:22px">Normalidad</h2><div class="sub">Cartera al día ÷ cartera total, en dinero. Meta: ${PARAM('meta_normalidad', 95)} %. Sigue el día que eliges arriba.</div></div></div>${this.cuerpo()}`
+  },
+  cuerpo() {
+    return `<section class="kpis" id="nk"></section>
       <div class="card panel"><div class="ph"><div><h3>Normalidad por día</h3><div class="sub" id="ngsub"></div></div></div><div class="chart-box" style="height:250px"><canvas id="nchart"></canvas></div></div>
       <div class="card panel"><div class="ph"><div><h3>Comparar periodos</h3><div class="sub">Un día contra otro, un mes contra otro o un año contra otro</div></div>
         <div class="seg" id="ncomp">${[['dia', 'Día vs día'], ['mes', 'Mes vs mes'], ['anio', 'Año vs año']].filter(([k]) => !(['asesor', 'gerente'].includes(DB.perfil.rol) && k === 'anio')).map(([k, t]) => `<button type="button" data-c="${k}" class="${this.comp === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>
@@ -4905,24 +5007,29 @@ function cajasAmbito() {
 // Cierre de las 18:00: lo que entró a la caja de un asesor en días ya cerrados está en la caja de su gerente;
 // el asesor sólo trae lo del día en curso. Lo que se coloca sale de la caja del gerente.
 const TODO = '9999-12-31'
+// Gastos administrativos: el gerente los descuenta al entregar el crédito, así que se quedan en SU caja desde ese momento
+// (el movimiento sigue apuntando a la ruta para saber de qué asesor fue el crédito). Antes del archivo 39 pasaban por la caja del asesor.
+const gaGer = () => !!DB.l39
+const cajaGerDe = (k) => { const r = k.startsWith('ruta:') ? DB.R[k.slice(5)] : null; return r ? 'gerencia:' + r.gerencia_id : k }
+const gaMonto = () => +PARAM('seguro_monto', 150) || 0
 function saldos(hasta = TODO) {
   const s = new Map(), add = (k, v) => s.set(k, (s.get(k) || 0) + v), abierto = diaCaja()
   const caja = (k, f) => { if (!k.startsWith('ruta:') || f >= abierto) return k; const r = DB.R[k.slice(5)]; return r ? 'gerencia:' + r.gerencia_id : k }
-  DB.movimientos.forEach((m) => { if (m.fecha > hasta) return; if (m.caja_destino !== 'externo') add(caja(m.caja_destino, m.fecha), m.monto); if (m.caja_origen !== 'externo') add(caja(m.caja_origen, m.fecha), -m.monto) })
+  DB.movimientos.forEach((m) => { if (m.fecha > hasta) return; if (m.caja_destino !== 'externo') add(gaGer() && esGA(m) ? cajaGerDe(m.caja_destino) : caja(m.caja_destino, m.fecha), m.monto); if (m.caja_origen !== 'externo') add(caja(m.caja_origen, m.fecha), -m.monto) })
   DB.recaudo.forEach((r) => { if (r.fecha <= hasta) add(caja('ruta:' + r.ruta_id, r.fecha), r.monto) })
   DB.cartera.forEach((c) => { if (c.fecha_inicio <= hasta) add('gerencia:' + c.gerencia_id, -c.entregado) })
   // Lo de este momento es lo que dice la base (la misma cuenta que usa el candado de «sin fondos»)
   if (hasta === TODO && DB.fondos) DB.fondos.forEach((v, k) => s.set(k, v))
   return s
 }
-// Lo que cada asesor le pasó (o le pasa hoy a las 18:00) a su gerente: cobranza + gastos administrativos, día por día
+// Lo que cada asesor le pasó (o le pasa hoy a las 18:00) a su gerente, día por día: la cobranza. Los gastos administrativos se quedan con el gerente desde la entrega
 function trasladosCierre(desde, hasta) {
   const rutas = new Map(sc.rutas().map((r) => [r.ruta_id, r])), m = new Map()
   const fila = (f, rid) => { const k = f + '|' + rid; let y = m.get(k); if (!y) { const r = rutas.get(rid); m.set(k, (y = { fecha: f, ruta_id: rid, asesor: r.asesor || r.ruta, ruta: r.ruta, gerencia_id: r.gerencia_id, gerente: r.gerente || r.gerencia, cobrado: 0, ga: 0 })) } return y }
   DB.recaudo.forEach((r) => { if (r.fecha >= desde && r.fecha <= hasta && rutas.has(r.ruta_id)) fila(r.fecha, r.ruta_id).cobrado += r.monto })
   DB.movimientos.forEach((x) => { if (!esGA(x) || x.fecha < desde || x.fecha > hasta || !x.caja_destino.startsWith('ruta:')) return; const rid = +x.caja_destino.slice(5); if (rutas.has(rid)) fila(x.fecha, rid).ga += x.monto })
   const abierto = diaCaja()
-  return [...m.values()].map((y) => ({ ...y, total: y.cobrado + y.ga, cerrado: y.fecha < abierto })).sort((a, b) => b.fecha.localeCompare(a.fecha) || a.gerente.localeCompare(b.gerente) || a.asesor.localeCompare(b.asesor))
+  return [...m.values()].map((y) => ({ ...y, total: y.cobrado + (gaGer() ? 0 : y.ga), cerrado: y.fecha < abierto })).sort((a, b) => b.fecha.localeCompare(a.fecha) || a.gerente.localeCompare(b.gerente) || a.asesor.localeCompare(b.asesor))
 }
 const TIPO_MOV = { traslado: 'Traslado', egreso: 'Gasto', ingreso: 'Ingreso', fondeo: 'Inversión de capital', retiro: 'Retiro de utilidades', deposito: 'Depósito' }
 VIEWS.tesoreria = {
@@ -5016,9 +5123,9 @@ VIEWS.tesoreria = {
     DB.movimientos.filter((m) => m.fecha >= desde && m.fecha <= hasta && (set.has(m.caja_origen) || set.has(m.caja_destino)) && (this.tipo === 'todos' || m.tipo === this.tipo)).forEach((m) => {
       if (!esGA(m)) return L0.push(m)
       const y = ga.get(m.fecha) || { fecha: m.fecha, tipo: 'ingreso', caja_origen: m.caja_origen, cajas: new Set(), monto: 0, n: 0, id: 0 }
-      y.monto += m.monto; y.n++; y.cajas.add(m.caja_destino); ga.set(m.fecha, y)
+      y.monto += m.monto; y.n++; y.cajas.add(gaGer() ? cajaGerDe(m.caja_destino) : m.caja_destino); ga.set(m.fecha, y)
     })
-    ga.forEach((y) => L0.push({ ...y, caja_destino: y.cajas.size === 1 ? [...y.cajas][0] : '', destinoTxt: y.cajas.size > 1 ? `${y.cajas.size} asesores` : '', concepto: `Gastos administrativos · ${y.n} crédito${y.n > 1 ? 's' : ''}`, categoria: 'Total del día' }))
+    ga.forEach((y) => L0.push({ ...y, caja_destino: y.cajas.size === 1 ? [...y.cajas][0] : '', destinoTxt: y.cajas.size > 1 ? `${y.cajas.size} ${gaGer() ? 'gerentes' : 'asesores'}` : '', concepto: `Gastos administrativos · ${y.n} crédito${y.n > 1 ? 's' : ''}`, categoria: 'Total del día' }))
     const LL = L0.sort((a, b) => b.fecha.localeCompare(a.fecha) || (b.id || 0) - (a.id || 0)), L = LL.slice(0, 200)
     $('#tmsub').textContent = `${LL.length} movimiento${LL.length === 1 ? '' : 's'} · ${rangoTxt(this.r)}${LL.length > L.length ? ' · se ven los primeros 200' : ''}`
     // Excel: todos los movimientos del filtro (no sólo los que se ven)
