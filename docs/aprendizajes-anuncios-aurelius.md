@@ -252,3 +252,9 @@ Estados: **confirmado** (visto en pantalla o en una página oficial), **pendient
 - Hueco en la competencia: en la zona se rentan salas de juntas por hora (Tlalnepantla $100–200/h según clasificados; Acacias Corporativo en Coacalco), sin comida ni ambiente; casi ningún restaurante anuncia juntas.
 - Por confirmar: enlace del formulario de cotización que mencionó Eduardo (no está en el repo), si las pantallas aceptan laptop, y la capacidad.
 - 31 dic 2026 (regla de Eduardo): "los colores se ven muy opacos… como triste… que se vea vivo, que impacte, super HD". Desde ahora, filtro vivo en todo (estrategia 0d) y dorado #ffc72c en las letras. Juntas de negocios rehecho como v2 con ese filtro.
+
+
+## Cantante invitada sin videos en Aurelius (31 dic 2026)
+- Sus videos eran de otro lugar y en baja resolución. Pegarla en el escenario de Aurelius se veía falso: descartado. Eduardo: "si se verá feo, mejor no". Lo que sí funcionó fue poner su video **dentro de la pantalla real del salón** (seguimiento de cámara) y alternar con tomas de Aurelius.
+- Con permiso de Eduardo, se usó su voz cantando como audio principal. Los covers tienen riesgo de derechos si se pautan.
+- Fuentes en `aurelius/redes/yess-sabado/LEEME.md`.

@@ -1,0 +1,99 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:M;font-weight:800;src:url(assets/mont.woff2)}
+@font-face{font-family:C;font-weight:700;src:url(assets/cinzel-latin-700-normal.woff2)}
+@font-face{font-family:C5;src:url(assets/cinzel-latin-500-normal.woff2)}
+*{margin:0;padding:0;box-sizing:border-box}body{width:1080px;height:1920px;overflow:hidden;background:#000;position:relative}
+#bg{position:absolute;left:0;top:0;width:1080px;height:1920px}
+#gb{position:absolute;left:0;right:0;bottom:0;height:820px;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.6))}
+#gt{position:absolute;left:0;right:0;top:0;height:420px;background:linear-gradient(0deg,rgba(0,0,0,0),rgba(0,0,0,.5))}
+#leak{position:absolute;inset:0;background:radial-gradient(ellipse 60% 40% at 80% 10%,rgba(255,170,40,.35),rgba(0,0,0,0) 70%);mix-blend-mode:screen;opacity:0}
+.gold{color:#ffc72c;text-shadow:0 0 22px rgba(255,199,44,.55),0 4px 14px rgba(0,0,0,.9)}
+#vol{position:absolute;left:0;right:0;top:150px;text-align:center;opacity:0}
+#vol span{display:inline-block;font-family:M;font-weight:800;font-size:34px;color:#111;background:#ffc72c;padding:10px 24px;border-radius:40px;box-shadow:0 0 30px rgba(255,199,44,.5)}
+#hook{position:absolute;left:0;right:0;top:1230px;text-align:center;opacity:0}
+#hook .k{font-family:C;font-size:64px;letter-spacing:12px}
+#hook .t{font-family:M;font-weight:800;font-size:92px;line-height:1.02;color:#fff;text-shadow:0 8px 30px rgba(0,0,0,.85);margin-top:8px}
+#ly{position:absolute;left:50px;right:50px;top:1420px;text-align:center;font-family:M;font-weight:800;font-size:60px;line-height:1.25}
+#ly .w{color:rgba(255,255,255,.92);text-shadow:0 4px 16px rgba(0,0,0,.95)}
+#ly .w.on{color:#ffc72c;text-shadow:0 0 24px rgba(255,199,44,.7),0 4px 16px rgba(0,0,0,.95)}
+#ly .note{font-size:40px}
+#lt{position:absolute;left:70px;top:1180px;opacity:0}
+#lt .n{font-family:M;font-weight:800;font-size:170px;line-height:1;color:#fff;letter-spacing:4px;text-shadow:0 8px 40px rgba(0,0,0,.7)}
+#lt .s{font-family:C5;font-size:40px;letter-spacing:9px;margin-top:6px}
+#lt .ln{height:5px;width:0;background:linear-gradient(90deg,#ffc72c,rgba(255,199,44,0));margin-top:16px}
+#dt{position:absolute;left:0;right:0;top:230px;text-align:center;opacity:0}
+#dt .k{font-family:C;font-size:52px;letter-spacing:10px}
+#dt .t{font-family:M;font-weight:800;font-size:120px;line-height:1;color:#fff;text-shadow:0 8px 40px rgba(0,0,0,.8);margin-top:6px}
+#dt .h{display:inline-block;margin-top:22px;font-family:M;font-weight:800;font-size:64px;color:#111;background:#ffc72c;padding:6px 34px;border-radius:14px;opacity:0;box-shadow:0 0 40px rgba(255,199,44,.5)}
+#kk{position:absolute;left:0;right:0;top:250px;text-align:center;opacity:0}
+#kk .t{font-family:M;font-weight:800;font-size:130px;color:#fff;letter-spacing:6px;text-shadow:0 8px 40px rgba(0,0,0,.8)}
+#kk .b{display:inline-block;margin-top:20px;font-family:M;font-weight:800;font-size:58px;color:#111;background:#ffc72c;padding:12px 30px;border-radius:14px;opacity:0;box-shadow:0 0 40px rgba(255,199,44,.5)}
+#kk .s{font-family:M;font-weight:800;font-size:40px;color:#fff;margin-top:16px;opacity:0;text-shadow:0 4px 14px rgba(0,0,0,.9)}
+#cap{position:absolute;left:80px;right:80px;top:1640px;text-align:center;font-family:M;font-weight:800;font-size:48px;line-height:1.3;color:#fff;text-shadow:0 3px 14px rgba(0,0,0,.95),0 0 3px #000}
+#cap b{color:#ffc72c}
+#end{position:absolute;inset:0;opacity:0;text-align:center}
+#elogo{position:absolute;left:50%;top:300px;height:340px;transform:translateX(-50%);filter:drop-shadow(0 0 40px rgba(255,199,44,.35))}
+.e{position:absolute;left:0;right:0;opacity:0}
+#e1{top:720px;font-family:C;font-size:58px;line-height:1.3;color:#ffc72c;letter-spacing:3px;text-shadow:0 0 26px rgba(255,199,44,.5)}
+#e2{top:900px;font-family:M;font-weight:800;font-size:72px;color:#fff}
+#e3{top:1000px}#e3 span{display:inline-block;font-family:M;font-weight:800;font-size:56px;color:#111;background:#ffc72c;padding:8px 30px;border-radius:12px}
+#e4{top:1110px;font-family:M;font-weight:800;font-size:40px;color:#eadfc8;letter-spacing:2px}
+#e5{top:1175px;font-family:M;font-weight:800;font-size:30px;color:#9c917c;letter-spacing:2px}
+#fl{position:absolute;inset:0;background:#fff;opacity:0}
+</style></head><body>
+<img id="bg"><div id="leak"></div><div id="gt"></div><div id="gb"></div>
+<div id="vol"><span>🔊 SUBE EL VOLUMEN</span></div>
+<div id="hook"><div class="k gold">ESTE SÁBADO</div><div class="t">EN VIVO<br>EN AURELIUS</div></div>
+<div id="lt"><div class="n">YESS</div><div class="s gold">LA VOZ DEL SÁBADO</div><div class="ln"></div></div>
+<div id="dt"><div class="k gold">SÁBADO</div><div class="t">2 DE ENERO</div><div class="h" id="dth">7 PM</div></div>
+<div id="kk"><div class="t">🎤 KARAOKE</div><div class="b" id="kkb">🍾 BOTELLA GRATIS</div><div class="s" id="kks">para la mesa ganadora</div></div>
+<div id="ly"></div>
+<div id="end"><img id="elogo" src="assets/logo.png">
+<div class="e" id="e1">Este sábado, la voz<br>del imperio es suya</div>
+<div class="e" id="e2">YESS EN VIVO + KARAOKE</div>
+<div class="e" id="e3"><span>SÁBADO 2 DE ENERO · 7 PM</span></div>
+<div class="e" id="e4">PLAZA ALLENDE · COACALCO</div>
+<div class="e" id="e5">SOLO MAYORES DE EDAD</div></div>
+<div id="cap"></div><div id="fl"></div>
+<script>
+let D;const ready=Promise.all([fetch('tl.json').then(r=>r.json()),document.fonts.ready]).then(([a])=>{D=a});
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),eo=x=>1-Math.pow(1-cl(x),3),eio=x=>{x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
+function vis(id,on,k){const e=document.getElementById(id);e.style.opacity=on?k:0;return e}
+window.seek=async function(t){await ready;const E=D.ev;
+ const fi=Math.min(Math.round(t*30),D.nf-1);const bg=document.getElementById('bg');const src='fr/f'+String(fi).padStart(5,'0')+'.jpg';
+ if(!bg.src.endsWith(src)){bg.src=src;await bg.decode().catch(()=>{})}
+ const seg=D.tl.find(s=>t<s.t1)||D.tl[D.tl.length-1];const u=t-seg.t0,L=seg.t1-seg.t0;
+ let sc=1.0+0.06*eo(1-u/0.4)+0.04*(u/L),ox='50%',oy='45%';
+ if(seg.n=='tv'){sc=1.0+0.3*eio(u/L);ox='36%';oy='17%'}
+ if(seg.n=='hook'){sc=1.08-0.06*eo(u/L)}
+ bg.style.transformOrigin=ox+' '+oy;bg.style.transform=`scale(${sc})`;
+ // destello en cortes
+ const cut=D.tl.some(s=>s.t0>0&&t>=s.t0&&t<s.t0+0.1);document.getElementById('fl').style.opacity=cut?0.22*(1-(t-seg.t0)/0.1):0;
+ document.getElementById('leak').style.opacity=(seg.n=='escenario'||seg.n=='hook'||seg.n=='remate')?0.6+0.4*Math.sin(t*2.2):0;
+ // gancho
+ vis('vol',t<4.4,eo((t-0.1)/0.25));const hk=vis('hook',t>=0.5&&t<4.5,eo((t-0.5)/0.35));hk.style.transform=`translateY(${40*(1-eo((t-0.5)/0.4))}px)`;
+ // letra estilo karaoke
+ const ly=document.getElementById('ly');let line=null;
+ for(const Ln of D.ly){const a=Ln[0].s-0.35,b=Ln[Ln.length-1].e+0.4;if(t>=a&&t<b){line=Ln;break}}
+ if(line&&((t>=4.6&&t<16.6)||(t>=30.9&&t<36.6))){ly.innerHTML='<span class="note gold">♪ </span>'+line.map(w=>`<span class="w${t>=w.s?' on':''}">${w.t}</span>`).join(' ');ly.style.opacity=1;ly.style.top=(seg.n=='tv'?1180:1420)+'px'}else{ly.innerHTML='';}
+ // nombre
+ const lt=vis('lt',t>=E.yess-0.1&&t<18.3,eo((t-E.yess+0.1)/0.3));lt.querySelector('.ln').style.width=(520*eo((t-E.yess)/0.6))+'px';
+ lt.querySelector('.n').style.transform=`scale(${1.15-0.15*eo((t-E.yess+0.1)/0.4)})`;lt.querySelector('.n').style.transformOrigin='0 50%';
+ // fecha
+ const dt=vis('dt',t>=E.fecha-0.1&&t<25.15,eo((t-E.fecha+0.1)/0.35));dt.style.transform=`scale(${1.1-0.1*eo((t-E.fecha)/0.4)})`;
+ const h=document.getElementById('dth');h.style.opacity=t>=E.siete?eo((t-E.siete)/0.2):0;h.style.transform=`scale(${t>=E.siete?1.4-0.4*eo((t-E.siete)/0.3):1})`;
+ // karaoke
+ const kk=vis('kk',t>=E.karaoke-0.1&&t<30.9,eo((t-E.karaoke+0.1)/0.3));
+ const kb=document.getElementById('kkb');const kbk=eo((t-E.botella)/0.25);kb.style.opacity=t>=E.botella?kbk:0;kb.style.transform=`scale(${1.5-0.5*kbk}) rotate(-2deg)`;
+ document.getElementById('kks').style.opacity=t>=E.botella+0.3?eo((t-E.botella-0.3)/0.3):0;
+ // subtítulos de la voz
+ const s=D.subs.find(x=>t>=x[0]&&t<x[1]);const ce=document.getElementById('cap');
+ const hh=s?s[2].replace(/(Yess|Aurelius|karaoke|botella gratis|2 de enero|7 de la noche)/g,'<b>$1</b>'):'';if(ce.innerHTML!==hh)ce.innerHTML=hh;ce.style.opacity=s?eo((t-s[0])/0.12):0;
+ ce.style.top=(t>=E.cierre?1420:1640)+'px';
+ // cierre: negro, frase en Cinzel y logo que aparece despacio
+ const en=document.getElementById('end');en.style.opacity=t>=E.cierre?1:0;
+ document.getElementById('elogo').style.opacity=t>=E.cierre?eo((t-E.cierre)/1.4):0;
+ document.getElementById('elogo').style.transform=`translateX(-50%) scale(${0.92+0.08*eo((t-E.cierre)/2)})`;
+ [['e1',0.5],['e2',1.4],['e3',1.8],['e4',2.3],['e5',2.6]].forEach(([id,a])=>{const k=t>=E.cierre?eo((t-E.cierre-a)/0.5):0;const e=document.getElementById(id);e.style.opacity=k;e.style.transform=`translateY(${20*(1-k)}px)`});
+};
+</script></body></html>
