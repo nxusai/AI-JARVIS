@@ -77,3 +77,8 @@ Enfoque: orden y estilo para espacios chicos, Estados Unidos, dropshipping. Trat
 - Candidatos: cajones deslizables para gabinete (VEVOR 4 piezas $79.90; Amazon $89.99, 2K+ al mes), lámparas sin cable (Amazon 2 piezas $73.99, 2K+), zapatera angosta (VEVOR $84.90; Amazon $99.99, 1K+). Ninguno pasa al precio público de VEVOR.
 - Costo máximo con envío para que queden $50: venta $79 → $18, $99 → $35, $119 → $53, $129 → $62, $149 → $79.
 - Prompt para revisar CJ con la extensión de Chrome: `tienda/prompt-chrome-analizar-cj.txt`. Falta pegar aquí su reporte.
+
+## Centro de mando (1 ene 2027) — solo vista previa, no construido
+- Propuesto: tienda y cobros en Shopify; encima, un centro de mando propio y privado, aparte de NEX y de los clientes, con ganancia real, visitas en vivo, pedidos, anuncios, caja y rastreador. Imagen con datos de ejemplo: `tienda/vista-centro-de-mando.png`.
+- Shopify ya trae Live View: mundo 3D con visitas y pedidos y botón de pantalla completa (falta confirmar en qué planes).
+- Rastreador propuesto: mira varias categorías; lista de hogar y lista "fuera de nicho" (se prueba solo si sube 3 semanas, pasa los $50 y supera al mejor de hogar).
