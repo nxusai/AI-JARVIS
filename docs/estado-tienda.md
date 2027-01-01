@@ -18,3 +18,26 @@
 - Gratis: Meta Ad Library, TikTok Creative Center, Google Trends, Amazon Movers & Shakers.
 - Las reglas para cortar un anuncio varían según la fuente (de 1.5 a 3 veces el costo objetivo por venta sin ventas). Se escribe antes de prender.
 - Estudio citado antes (30 tiendas de dropshipping): margen mediano 9.3% y 14 en pérdida.
+
+## Investigación de mercado (1 ene 2027) — propuesta, falta que Eduardo la confirme
+**Orden de países:** Estados Unidos primero; luego Canadá, Reino Unido y Australia (mismo idioma, mismos anuncios). Europa después: impuesto desde el primer euro y €3 por artículo de bajo valor desde jul 2026. Impresiones de Meta (CPM jul 2026, Lebesgue vía paceads): EE. UU. $16.08, RU $11.81, AUS $11.63, CAN $11.47, ALE $9.05 (otras fuentes dan hasta el doble).
+
+**Estructura:** un nicho, una marca, un producto estrella y complementos. No tienda general.
+
+**Regla de precio:** el costo mediano por compra en Meta es cerca de $39 (Triple Whale); mascotas $38.51 (Flighted). Por eso el pedido debe andar en $80 o más. Los más vendidos de Amazon en mascotas son casi todos consumibles de marcas grandes de $10 a $30: no sirven para anuncios.
+
+**Nicho propuesto: perros grandes y mayores (auto y movilidad).** Mascotas EE. UU.: $158 mil millones en 2025, $34.4 mil millones en accesorios y medicinas sin receta (APPA).
+
+| Producto | Amazon 1 ene 2027 ("comprados el mes pasado") | Nota |
+|---|---|---|
+| Extensor de asiento trasero, base dura | $39.99 6K+, $69.99 3K+, Shark Tank $169.99 5K+ | Mayoreo $10–27 sin envío. Quejas: no cabe en todos los autos. Hay patentes de diseño: D1005742, D1046315, D1064669 |
+| Escalera o rampa plegable para camioneta | $79.98 2K+, $129.99 1K+ | Pesada: cotizar envío. Alpha Paw reporta $32–35M de ventas acumuladas con rampas (dicho por su dueño, son ventas, no ganancia) |
+| Arnés de apoyo para perro mayor | $32.99 500+, $27.99 700+ | Ticket bajo: complemento |
+
+**Descartados:** walking pads ($66–130, saturado y pesado), terapia de luz roja (promesas de salud), organizadores y quitapelos (ticket bajo).
+
+**Cuenta supuesta (sin cotización):** extensor solo a $89, costo con envío $34, queda $43 antes de anuncios (≈$4 con venta a $39). Paquete a $119, costo $43, quedan $60 (≈$21). Falta cotización real.
+
+**Aranceles:** la mayoría de lo chino paga 12.5% de Sección 301 desde 24 jul 2026, más 7.5% o 25% según lista; hay audiencia el 25 ene 2027 para subirlos.
+
+**Falta:** cotización puesta en EE. UU., muestra, revisión de patentes por un profesional, tope de dinero de Eduardo.
