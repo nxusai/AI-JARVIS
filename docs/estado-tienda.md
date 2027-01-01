@@ -54,3 +54,9 @@
 - Contracargos: blogs citan que con 1.5% en 90 días Shopify retiene 10% de los pagos. Meta nuestra: menos de 1%.
 - FTC: hay que poder enviar en el plazo anunciado, o 30 días si no se anuncia; si no, avisar y ofrecer reembolso.
 - Escalera a $129 con costo $70.90: quedan ~$41 antes de anuncios (con 10% de reserva por devoluciones). No llega a nuestra regla de $50 si no baja el costo de revendedor.
+
+## Comparación de nichos y nombre (1 ene 2027) — propuesta, falta que Eduardo elija
+Datos de Meta por categoría (27five, 2026), costo por compra / retorno: Auto $34.15 / 2.54; Deportes $43.89 / 2.28; Hogar $46.46 / 2.18; Bebé $30.04 / 2.17; **Mascotas $38.18 / 1.58** (mediana general 1.86). Mascotas en general rinde bajo; por eso el enfoque es **perros + auto**, con pedido de $100 o más, no artículos sueltos de mascota.
+- Orden propuesto: 1) auto, 2) hogar, 3) mascotas, 4) deportes, 5) bebé (riesgo de seguridad). Apuesta: cruce de 1 y 3.
+- Las conexiones (CJ, DSers, Shopify) se hacen cuando esté lista la tienda (lo pidió Eduardo).
+- Nombres con .com sin registrar: moremilesdog, loyalhaul, goodoldhound, roadhoundco, stillgoodboy. Recomendado: **More Miles Dog**. Falta revisar marca registrada en USPTO.
