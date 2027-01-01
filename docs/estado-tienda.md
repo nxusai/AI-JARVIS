@@ -41,3 +41,16 @@
 **Aranceles:** la mayoría de lo chino paga 12.5% de Sección 301 desde 24 jul 2026, más 7.5% o 25% según lista; hay audiencia el 25 ene 2027 para subirlos.
 
 **Falta:** cotización puesta en EE. UU., muestra, revisión de patentes por un profesional, tope de dinero de Eduardo.
+
+## Decisión de Eduardo (1 ene 2027)
+- Le gusta el nicho **perros grandes y mayores**, en **dropshipping**: no compramos ni almacenamos inventario.
+
+## Cómo se hace dropshipping hoy (1 ene 2027)
+- **DSers sigue vivo**: gratis, $19.90 y $49.90/mes; conecta AliExpress, 1688, Alibaba y agentes, y tiene conexión oficial (MCP) para Claude. 5.0 con 6,528 reseñas en Shopify.
+- **CJ Dropshipping**: sin mensualidad, bodega en EE. UU. según el producto, también con conexión para Claude. Su buscador bloqueó la lectura automática: los precios se ven con cuenta.
+- **VEVOR** (directo o por Doba): escalera de auto de 5 pasos a $70.90 en su tienda; programa para revendedores (Pro Member). Doba dice 3.43 días de entrega promedio desde EE. UU. (sin comprobar). El mismo producto está en Walmart desde ~$66.
+- Zendrop $29/$49/$79 en Shopify; AutoDS desde $26.90; TopDawg desde $34.99 (pago anual).
+- **Regla nuestra: solo producto con existencia en bodega de EE. UU.** Motivos: aranceles, fin del envío barato sin impuesto, entrega rápida y menos contracargos.
+- Contracargos: blogs citan que con 1.5% en 90 días Shopify retiene 10% de los pagos. Meta nuestra: menos de 1%.
+- FTC: hay que poder enviar en el plazo anunciado, o 30 días si no se anuncia; si no, avisar y ofrecer reembolso.
+- Escalera a $129 con costo $70.90: quedan ~$41 antes de anuncios (con 10% de reserva por devoluciones). No llega a nuestra regla de $50 si no baja el costo de revendedor.
