@@ -71,3 +71,9 @@ Comprobado en fichas de vevor.com (tienda EE. UU., precio al público, 1 ene 202
 - CJ bloquea lectura automática: falta verlo con la cuenta de Eduardo. Falta precio de revendedor de VEVOR (Pro Member).
 
 Propuesta: tienda de auto, con el extensor como primer producto. Falta que Eduardo confirme.
+
+## Decisión de Eduardo (1 ene 2027): vamos con HOGAR
+Enfoque: orden y estilo para espacios chicos, Estados Unidos, dropshipping. Trato propuesto: no cambiar de nicho hasta probar tres productos. El extensor para perro queda como plan B.
+- Candidatos: cajones deslizables para gabinete (VEVOR 4 piezas $79.90; Amazon $89.99, 2K+ al mes), lámparas sin cable (Amazon 2 piezas $73.99, 2K+), zapatera angosta (VEVOR $84.90; Amazon $99.99, 1K+). Ninguno pasa al precio público de VEVOR.
+- Costo máximo con envío para que queden $50: venta $79 → $18, $99 → $35, $119 → $53, $129 → $62, $149 → $79.
+- Prompt para revisar CJ con la extensión de Chrome: `tienda/prompt-chrome-analizar-cj.txt`. Falta pegar aquí su reporte.
