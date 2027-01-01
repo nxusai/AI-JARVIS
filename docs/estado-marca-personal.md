@@ -1,5 +1,7 @@
 # Estado: marca personal de Eduardo
 
+> **1 ene 2027: cambio de rumbo.** Eduardo decidió poner una **tienda en línea** (retoma el dropshipping / e-commerce). El curso "Vende Sistemas" y el perfil @sistemasconedu quedan en pausa, no cancelados. Lo de la tienda vive en `docs/estado-tienda.md`.
+
 Última actualización: 28 de diciembre de 2026. Leer completo antes de crear cualquier cosa de este proyecto (contenido, web, curso o anuncio).
 
 ## Qué decidió Eduardo
