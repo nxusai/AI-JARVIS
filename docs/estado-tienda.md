@@ -65,7 +65,7 @@ Datos de Meta por categoría (27five, 2026), costo por compra / retorno: Auto $3
 Eduardo reclamó, con razón, que él tuvo que corregir el rumbo (auto rinde mejor que perros). **Regla nueva: no se recomienda ningún producto sin proveedor en EE. UU., existencia y costo comprobados.** Un producto pasa solo si quedan $50 o más por pedido antes de anuncios (restando comisión y 10% de reserva por devoluciones).
 
 Comprobado en fichas de vevor.com (tienda EE. UU., precio al público, 1 ene 2027):
-- Extensor de asiento para perro: $63.99, en existencia, 41 reseñas. A $129 quedan $52; a $119, $39. **El más cercano a pasar.** Para $119 el costo debe ser $53 o menos.
+- Extensor de asiento para perro: $63.99, en existencia, 41 reseñas. A $129 quedan $48; a $119, $39. **El más cercano, pero todavía no pasa.** Para $119 el costo debe ser $53 o menos.
 - Rampa 63": $56.99 (a $99 quedan $29). Escalera 4 pasos: desde $65.90 (a $129 quedan $46). Bolsa de techo: $68.90 a $74.90 (a $99 no pasa).
 - Pantalla CarPlay portátil para auto: VEVOR no mostró (solo moto). CJ lista una de 7" a $30.68–35.66 sin envío y sin confirmar bodega EE. UU.; a $89 el costo total tendría que ser $27 o menos: **no pasa**.
 - CJ bloquea lectura automática: falta verlo con la cuenta de Eduardo. Falta precio de revendedor de VEVOR (Pro Member).
