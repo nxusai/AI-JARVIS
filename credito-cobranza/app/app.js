@@ -1253,8 +1253,8 @@ const BANDEJAS = [
   ['videos', 'Videos de entrega', '#2bb7d6', (s) => s.estado === 'desembolsada' && !!s.video_path && fechaLocal(s.desembolsado) >= addDays(DB.hoy, -7), 'Se quedan 7 días junto con las desembolsadas. El cliente dice en video cuánto recibe y cómo va a pagar.'],
   ['observada', 'Corrección solicitada', '#ff9f43', (s) => s.estado === 'observada', 'Regresaron al asesor para corregir.'],
   ['borrador', 'Borradores', '#8892a6', (s) => s.estado === 'borrador', 'Capturadas, sin enviar a mesa.'],
-  ['no', 'Rechazadas y canceladas', '#ff6b6b', (s) => ['rechazada', 'cancelada'].includes(s.estado), 'Se guardan con su motivo, como piden las regulaciones.'],
-  ['vencida', 'Vencidas', '#e0566b', (s) => s.estado === 'vencida', 'Autorizadas que no se desembolsaron a tiempo. Si el cliente sigue interesado, se captura de nuevo.'],
+  ['no', 'Rechazadas y canceladas', '#ff6b6b', (s) => ['rechazada', 'cancelada'].includes(s.estado), 'Se guardan con su motivo, como piden las regulaciones. Las que el sistema rechazó por tiempo las puede reactivar el administrador: ábrela y toca «Reactivar solicitud».'],
+  ['vencida', 'Vencidas', '#e0566b', (s) => s.estado === 'vencida', 'Autorizadas que no se desembolsaron a tiempo. Si el cliente sigue interesado, el administrador la abre y toca «Reactivar solicitud».'],
   ['archivada', 'Borradores archivados', '#6b7385', (s) => s.estado === 'archivada', 'Borradores que no se enviaron a mesa en 48 horas.'],
   ['desembolsada', 'Historial de desembolsadas', '#1fb5a6', (s) => s.estado === 'desembolsada', 'Ya son créditos.'],
 ]
@@ -1297,6 +1297,14 @@ const dupHtml = (L) => L.length ? `<div class="note-card" style="background:rgba
   ${L.map((d) => `<div>${d.origen === 'cliente' ? 'Cliente' : 'Solicitud'}: ${esc(d.nombre)} · ruta ${esc(d.ruta)} · ${esc(EST_SOL[d.estado]?.[0] || d.estado)}</div>`).join('')}</div>` : ''
 // Ficha de la solicitud: Datos · Archivos · Historial · Conversación (como la mesa que usan hoy)
 // Una vez autorizada por mesa de control, la conversación del expediente se cierra
+// Solicitudes que el sistema cerró sola por tiempo: el administrador las regresa al paso en que estaban (archivo 40)
+const REACTIVA = [
+  ['rechazada', /^Rechazo por vencimiento: más de/, 'revision', 'a «Pendientes de mesa»', 'Mesa de control la vuelve a ver en sus pendientes y el tiempo de mesa empieza de nuevo.'],
+  ['rechazada', /^Rechazo por vencimiento: renovación con excepción/, 'excepcion', 'con el gerente zonal', 'El gerente zonal la vuelve a ver para autorizar la excepción; tiene 12 horas.'],
+  ['rechazada', /^Rechazo por falta de corrección/, 'observada', 'a «Mesa pidió corrección»', 'El asesor la vuelve a ver en «Crear crédito» para corregirla y enviarla a mesa; tiene 24 horas.'],
+  ['vencida', /./, 'autorizada', 'a «Autorizada · falta desembolsar»', 'Sigue autorizada por el mismo monto y el tiempo para entregarla empieza de nuevo.'],
+  ['archivada', /^Archivada: borrador sin enviar/, 'borrador', 'a borradores', 'El asesor la vuelve a ver en «Crear crédito» para terminarla y enviarla a mesa.']]
+const reactivable = (s) => REACTIVA.find(([e, re]) => s.estado === e && re.test(s.motivo || 'x'))
 const chatCerrado = (s) => ['autorizada', 'desembolsada', 'vencida', 'cancelada'].includes(s.estado)
 function detalleSolicitud(id, tab = 'datos') {
   const s = DB.solicitudes.find((x) => x.id === id); if (!s) return
@@ -1325,10 +1333,12 @@ function detalleSolicitud(id, tab = 'datos') {
   if (s.estado === 'autorizada' && puedeDesembolsar(s)) acc.push(btn('nolo', 'El cliente ya no lo quiso'), esperaEntrega(s) ? `<button class="btn" type="button" disabled title="Lo que se captura hoy se entrega a partir de mañana">Se entrega desde el ${fechaCorta(entregaDesde(s))}</button>` : falta ? `<button class="btn" type="button" disabled title="La caja del gerente no trae lo suficiente">Sin fondos · faltan ${peso(falta)}</button>` : btn('desembolsar', 'Grabar video y desembolsar', ''))
   if (['borrador', 'observada'].includes(s.estado) && puede('crear_solicitudes')) acc.push(btn('editar', 'Corregir datos'), btn('revision', 'Enviar a mesa de control', ''))
   if (DB.l39 && ['borrador', 'observada'].includes(s.estado) && !SIM && (esAdmin() || esMesa() || (puede('crear_solicitudes') && DB.R[s.ruta_id]))) acc.push(btn('descartar', 'Ya no la quieren (descartar)'))
+  if (DB.l39 && esAdmin() && !SIM && reactivable(s)) acc.push(btn('reactivar', 'Reactivar solicitud', ''))
   // Ya está en mesa pero todavía no se aprueba: se puede corregir; regresa a borrador y se vuelve a enviar
   if (s.estado === 'revision' && puede('crear_solicitudes') && DB.R[s.ruta_id] && DB.cambiaDocs) acc.push(btn('editar', 'Corregir datos'))
   modal(`<div class="ph"><div><h3 style="font-size:20px">${esc(s.cliente_nombre)}</h3><div class="sub">Solicitud #${s.id} · ${esc(s.ruta || '')} (${esc(s.asesor || '')}) · ${esc(s.gerencia || '')} · capturada ${esc(s.creada || '')}</div></div><button class="x" data-close aria-label="Cerrar">×</button></div>
     ${s.aviso_pagos ? `<div class="note-card alerta"><b>⚠ Revisar antes de autorizar: pagos adelantados.</b> ${esc(s.aviso_pagos.replace(/^Pagos adelantados antes de renovar · /, ''))} Confirma con el cliente que de verdad hizo esos pagos (pestaña «Historial»).</div>` : ''}
+    ${reactivable(s) ? `<div class="note-card"><b>El sistema la cerró por tiempo.</b> ${esc(s.motivo || '')}. ${DB.l39 && esAdmin() ? 'Si el cliente sigue interesado, toca «Reactivar solicitud»: regresa ' + reactivable(s)[3] + ' con sus mismos datos y documentos.' : 'Si el cliente sigue interesado, el administrador puede reactivarla sin capturarla otra vez.'}</div>` : ''}
     ${falta ? `<div class="note-card alerta"><b>Sin fondos para entregar este crédito.</b> La caja «${esc(cajaNombre(cajaSol(s)))}» trae ${peso(traeCaja(cajaSol(s)))} y aquí se entregan ${peso(entregaSol(s))}${gaGer() && gaMonto() ? ` (ya descontados los ${peso(gaMonto())} de gastos administrativos)` : ''}: faltan ${peso(falta)}. No se puede desembolsar hasta que Tesorería o el administrador le envíe dinero. El plazo de ${limiteH('autorizada')?.[0] ?? 36} horas para entregarlo sigue corriendo.</div>` : ''}
     ${esperaEntrega(s) ? `<div class="note-card"><b>Se entrega a partir del ${fechaCorta(entregaDesde(s))}.</b> Lo que se captura hoy no se entrega el mismo día, aunque mesa de control ya lo haya autorizado.${s.tipo === 'renovacion' ? ' El crédito anterior no se liquida hasta que se entregue la renovación: mientras tanto el cliente sigue pagando normal.' : ''}</div>` : ''}
     ${s.requiere_aval && ['observado', 'rechazado'].includes(s.aval_estado) && abierta ? `<div class="note-card alerta"><b>${s.aval_estado === 'rechazado' ? 'Mesa de control rechazó al aval.' : 'Mesa de control pidió corregir al aval.'}</b> ${esc(s.aval_motivo || '')} ${s.aval_estado === 'rechazado' ? 'Toca «Corregir datos» y captura a otra persona como aval; después sube sus documentos y vuelve a enviarla.' : 'Corrige sus datos o cambia sus documentos y vuelve a enviarla.'}</div>` : ''}
@@ -1415,6 +1425,11 @@ function detalleSolicitud(id, tab = 'datos') {
       nota: `${esc(s.cliente_nombre)} · ${peso(s.monto)}. No se ha entregado dinero. La solicitud sale de ${s.estado === 'borrador' ? 'borradores' : 'correcciones'} y queda guardada en «Rechazadas y canceladas» con el motivo.`,
       campos: [{ id: 'motivo', label: '¿Por qué ya no la quieren?', tipo: 'textarea', req: 1 }],
       guardar: async (v) => { const r = await escribir(() => sb.rpc('descartar_solicitud', { p_id: s.id, p_motivo: v.motivo })); return r ? 'Solicitud descartada.' : '' } })
+    if (a === 'reactivar') { const R = reactivable(s); return formModal({ titulo: 'Reactivar solicitud', boton: 'Sí, reactivar', campos: [],
+      nota: `${esc(s.cliente_nombre)} · ${peso(s.monto_autorizado ?? s.monto)}. El sistema la cerró por tiempo: «${esc(s.motivo || '')}». Regresa ${R[3]} con sus mismos datos, fotos y documentos; no hay que capturarla otra vez. ${R[4]}`,
+      guardar: async () => { const r = await escribir(async () => { const x = await sb.rpc('reactivar_solicitud', { p_id: s.id })
+        if (x.error && (x.error.code === 'PGRST202' || /could not find the function/i.test(x.error.message || ''))) throw new Error('Esta función todavía no está activada en la base de datos.')
+        return x }); return r ? `Solicitud reactivada: regresó ${R[3]}.` : '' } }) }
     if (a === 'revertir') return revertirDesembolso(s.credito_id)
     if (a === 'revision') {
       if (cierreSolicitudes()) { toast(avisoCajaCerrada('Las solicitudes se vuelven a enviar a mesa'), 'warn'); return }
